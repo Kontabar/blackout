@@ -81,6 +81,7 @@
     <div class="bar">
       <h1>Blackout</h1>
       <span id="connDot" style="margin-left:auto;margin-right:10px;font-size:12px;color:var(--muted)"></span>
+      <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none">🔔</button>
       <button class="ic" title="Mi identidad" onclick="openIdentity()">🔑</button>
     </div>
     <div class="scroll" id="chatlist"></div>
@@ -241,6 +242,7 @@ async function init(){
   renderIdentity();
   renderList();
   subscribe();
+  initPush();
   handleInviteLink();
 }
 function saveContacts(){
@@ -266,6 +268,50 @@ function subscribe(){
   es.onmessage=ev=>{ try{ handle(JSON.parse(ev.data)); }catch(e){} };
   es.onerror=()=>{ conn(false); };
 }
+// ---- Avisos al teléfono (sin contenido: solo "Tienes un mensaje") ----
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone=(navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+function pushSupported(){ return ("serviceWorker" in navigator)&&("PushManager" in window)&&("Notification" in window); }
+function b64uToBytes(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4)s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
+function bellVisibility(){
+  const b=$("#bellBtn"); if(!b) return;
+  const show = pushSupported() ? (Notification.permission!=="granted") : (isIOS&&!isStandalone);
+  b.style.display = show ? "" : "none";
+}
+async function registerPush(){
+  const reg=await navigator.serviceWorker.ready;
+  const key=(await (await fetch(API+"/vapid-public",{cache:"no-store"})).text()).trim();
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){
+    const cur=sub.options&&sub.options.applicationServerKey;
+    const same=cur && btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")===key;
+    if(!same){ await sub.unsubscribe(); sub=null; }
+  }
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(key)});
+  const r=await fetch(API+"/push-subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId,endpoint:sub.endpoint})});
+  return r.ok;
+}
+async function enablePush(){
+  if(!pushSupported()){
+    alert(isIOS&&!isStandalone
+      ? "En iPhone: pulsa Compartir (cuadrado con flecha) → «Añadir a pantalla de inicio», abre Blackout desde ese icono y pulsa 🔔 otra vez."
+      : "Este navegador no permite avisos.");
+    return;
+  }
+  try{
+    const p=await Notification.requestPermission();
+    if(p!=="granted"){ alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
+    const ok=await registerPush();
+    alert(ok?"Avisos activados: te llegará «Tienes un mensaje» (sin contenido).":"No se pudieron activar los avisos. Inténtalo de nuevo.");
+  }catch(e){ alert("No se pudieron activar los avisos: "+(e&&e.message||e)); }
+  bellVisibility();
+}
+function initPush(){
+  bellVisibility();
+  // Si ya diste permiso antes, re-registra con la identidad actual (cambia si cierras la pestaña).
+  if(pushSupported() && Notification.permission==="granted"){ registerPush().catch(()=>{}); }
+}
+
 function handleInviteLink(){
   const m=(location.hash||"").match(/[#&]i=([^&]+)/);
   if(!m) return;

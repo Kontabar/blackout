@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v2";
+const CACHE = "blackout-v3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -14,10 +14,32 @@ self.addEventListener("activate", e => {
   self.clients.claim();
 });
 
+// Aviso push SIN contenido: solo dice que hay algo nuevo. Si la app está abierta y a la vista
+// no se muestra nada (en iPhone sí se muestra siempre, Safari lo exige).
+self.addEventListener("push", e => {
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
+    if (!ios && cs.some(c => c.visibilityState === "visible" && c.focused)) return;
+    await self.registration.showNotification("Blackout", {
+      body: "Tienes un mensaje", tag: "blackout-msg", renotify: true
+    });
+  })());
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (cs.length) return cs[0].focus();
+    return self.clients.openWindow("./");
+  })());
+});
+
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // No interceptar el relay (mensajes/llamadas en vivo) ni lo que no sea GET.
-  if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send") return;
+  if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send" ||
+      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe") return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();
