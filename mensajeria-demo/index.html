@@ -213,14 +213,38 @@ function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 
+// Identidad y lista de contactos viven en sessionStorage: sobreviven a una recarga o a que el
+// móvil descarte la pestaña mientras estás en WhatsApp, pero se borran al cerrar la pestaña.
+// Nunca se guardan mensajes ni fotos.
 async function init(){
-  const kp=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
-  const pubB64=b64(await crypto.subtle.exportKey("raw",kp.publicKey));
-  me={priv:kp.privateKey, pubB64, routingId:await rid(pubB64)};
+  let kpPriv=null, pubB64=null;
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("bo_id")||"null");
+    if(saved){
+      kpPriv=await crypto.subtle.importKey("jwk",saved.priv,{name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
+      pubB64=saved.pub;
+    }
+  }catch(e){ kpPriv=null; pubB64=null; }
+  if(!kpPriv){
+    const kp=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
+    pubB64=b64(await crypto.subtle.exportKey("raw",kp.publicKey));
+    kpPriv=kp.privateKey;
+    try{ sessionStorage.setItem("bo_id",JSON.stringify({priv:await crypto.subtle.exportKey("jwk",kp.privateKey),pub:pubB64})); }catch(e){}
+  }
+  me={priv:kpPriv, pubB64, routingId:await rid(pubB64)};
+  try{
+    const saved=JSON.parse(sessionStorage.getItem("bo_ct")||"[]");
+    for(const s of saved){
+      try{ contacts.set(s.pub,{alias:s.alias,routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
+    }
+  }catch(e){}
   renderIdentity();
   renderList();
   subscribe();
   handleInviteLink();
+}
+function saveContacts(){
+  try{ sessionStorage.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,verified:!!c.verified})))); }catch(e){}
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
@@ -292,6 +316,7 @@ async function addContact(){
 function initial(name){ return (name.trim()[0]||"#").toUpperCase(); }
 
 function renderList(){
+  saveContacts();
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="empty">Sin chats todavía.<br>Pulsa ＋ para añadir un contacto con su código o QR.</div>'; return; }
   el.innerHTML="";
@@ -338,9 +363,14 @@ async function sendMsg(){
   const c=contacts.get(cur);
   const id=crypto.randomUUID();
   const blob=await enc(c.key,text);
-  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
-    body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
-  c.msgs.push({id,dir:"out",text,status:"enviado"});
+  let st="enviado";
+  try{
+    const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
+    const t=await r.text();
+    st = !r.ok ? "no enviado ⚠" : (t==="delivered" ? "entregado ✓" : "en espera ⏳ (no está conectado)");
+  }catch(e){ st="no enviado ⚠"; }
+  c.msgs.push({id,dir:"out",text,status:st});
   outIndex.set(id,cur);
   $("#msg").value=""; renderMessages(); renderList();
 }
@@ -617,8 +647,6 @@ async function onCallSignal(d){
 
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
-  let swReloaded=false;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(swReloaded)return; swReloaded=true; location.reload(); });
 }
 init();
 </script>

@@ -50,7 +50,7 @@ http.createServer((req, res) => {
     let b = "";
     req.on("data", c => (b += c));
     req.on("end", () => {
-      try { const { to, data } = JSON.parse(b); deliver(to, data); res.writeHead(200); res.end("ok"); }
+      try { const { to, data } = JSON.parse(b); const ok = deliver(to, data); res.writeHead(200); res.end(ok ? "delivered" : "queued"); }
       catch (e) { res.writeHead(400); res.end("bad"); }
     });
     return;
