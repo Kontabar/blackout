@@ -80,6 +80,7 @@
   <div id="scr-list" class="screen on">
     <div class="bar">
       <h1>Blackout</h1>
+      <span id="connDot" style="margin-left:auto;margin-right:10px;font-size:12px;color:var(--muted)"></span>
       <button class="ic" title="Mi identidad" onclick="openIdentity()">🔑</button>
     </div>
     <div class="scroll" id="chatlist"></div>
@@ -219,6 +220,7 @@ async function init(){
   renderIdentity();
   renderList();
   subscribe();
+  handleInviteLink();
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
@@ -230,10 +232,26 @@ function renderIdentity(){
 }
 function openIdentity(){ idstatus(""); show("scr-id"); }
 
+let es=null;
+function conn(ok){ const e=$("#connDot"); if(e) e.textContent = ok ? "🟢 conectado" : "🟡 conectando…"; }
 function subscribe(){
-  const es=new EventSource(API+"/subscribe?id="+me.routingId);
-  es.onmessage=ev=>handle(JSON.parse(ev.data));
-  es.onerror=()=>{};
+  try{ if(es) es.close(); }catch(e){}
+  conn(false);
+  es=new EventSource(API+"/subscribe?id="+me.routingId);
+  es.onopen=()=>conn(true);
+  es.onmessage=ev=>{ try{ handle(JSON.parse(ev.data)); }catch(e){} };
+  es.onerror=()=>{ conn(false); };
+}
+function handleInviteLink(){
+  const m=(location.hash||"").match(/[#&]i=([^&]+)/);
+  if(!m) return;
+  try{
+    const code=decodeURIComponent(m[1]);
+    history.replaceState(null,"",location.pathname);
+    const f=$("#peercode"); if(f) f.value=code;
+    show("scr-id");
+    addContact();
+  }catch(e){}
 }
 
 async function deriveKey(pubB64){
@@ -264,6 +282,8 @@ async function addContact(){
     const key=await deriveKey(memberPub);
     const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):("Anónimo "+memberPub.slice(0,6)));
     contacts.set(memberPub,{alias,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
+    const rc=contacts.get(memberPub);
+    fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:rc.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{});
     $("#peercode").value="";$("#peeralias").value="";
     renderList(); openChat(memberPub);
   }catch(e){idstatus("código no válido.");}
@@ -361,7 +381,8 @@ async function showSafety(){
 
 function myCode(){ return membership? membership.cert : me.pubB64; }
 function shareMsg(){
-  return "Añádeme en Blackout (mensajería cifrada). Abre este enlace, pulsa + y pega mi código:\n\n"+location.origin+"\n\nMi código:\n"+myCode();
+  const link=location.origin+"/#i="+encodeURIComponent(myCode());
+  return "Te invito a Blackout (mensajería cifrada). Abre este enlace y te añado automáticamente:\n\n"+link+"\n\n(Si no se abre solo, copia este código y pégalo en «Añadir contacto»:)\n"+myCode();
 }
 function sharestatus(t){ const e=$("#sharestatus"); if(e) e.textContent=t; }
 function openLink(url){
@@ -468,6 +489,13 @@ async function handle(d){
     if(cur===from){ renderMessages(); markRead(from,m); }
     else { c.unread++; }
     renderList();
+  }
+  else if(d.k==="hi"){
+    const from=d.from;
+    if(from && from!==me.pubB64 && !contacts.has(from)){
+      contacts.set(from,{alias:"Anónimo "+from.slice(0,6),routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
+      renderList();
+    }
   }
   else if(d.k==="c"){ onCallSignal(d); }
   else if(d.k==="r"){

@@ -35,12 +35,14 @@ http.createServer((req, res) => {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       "Connection": "keep-alive",
+      "X-Accel-Buffering": "no",
     });
     res.write("\n");
     subs.set(id, res);
     const q = queue.get(id) || []; queue.delete(id);
     for (const d of q) res.write("data: " + JSON.stringify(d) + "\n\n");
-    req.on("close", () => { if (subs.get(id) === res) subs.delete(id); });
+    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
+    req.on("close", () => { clearInterval(ping); if (subs.get(id) === res) subs.delete(id); });
     return;
   }
 
