@@ -1,5 +1,6 @@
-// Relay mínimo: reenvía bloques cifrados y NO los guarda tras entregarlos.
-// Solo ve IDs de enrutado (hash) y ruido cifrado. Nada en disco.
+// Relay mínimo: reenvía bloques cifrados. Solo ve IDs de enrutado (hash) y ruido cifrado.
+// Guarda los últimos mensajes cifrados 10 min SOLO EN MEMORIA (para reenviar si la conexión del
+// móvil se cortó sin avisar). Nada en disco; se pierde al reiniciar.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -17,8 +18,14 @@ const TYPES = {
 
 const crypto = require("crypto");
 
-const subs = new Map();   // routingId -> response SSE abierta
-const queue = new Map();  // routingId -> [data] mientras está desconectado (solo en memoria)
+const subs = new Map();   // routingId -> Set de conexiones SSE abiertas (una por pestaña/dispositivo)
+// Búfer de reenvío (solo en memoria, solo bloques cifrados, 10 min): en móvil la conexión se corta
+// sin avisar al pasar a segundo plano; al reconectar el cliente pide lo que le falta con ?last=<seq>.
+const bufs = new Map();   // routingId -> [{seq, t, data}]
+const BUF_TTL_MS = 10 * 60 * 1000, BUF_MAX_PER_ID = 200, BUF_MAX_TOTAL = 20000;
+const BUFFERED_KINDS = new Set(["m", "hi", "r"]); // mensajes, saludo, acuse de lectura (no señales de llamada)
+let lastSeq = 0, bufTotal = 0;
+const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
 // ---- Avisos push (sin contenido) -------------------------------------------------
 // El aviso NO lleva texto del mensaje: solo despierta al teléfono ("Tienes un mensaje").
@@ -67,12 +74,32 @@ function pushNotify(id) {
   }
 }
 
+function pruneBuf(id) {
+  const arr = bufs.get(id); if (!arr) return;
+  const lim = Date.now() - BUF_TTL_MS;
+  let i = 0; while (i < arr.length && arr[i].t < lim) i++;
+  if (i) { arr.splice(0, i); bufTotal -= i; }
+  if (!arr.length) bufs.delete(id);
+}
+function evt(seq, data) { return "id: " + seq + "\ndata: " + JSON.stringify(Object.assign({}, data, { _s: seq })) + "\n\n"; }
+
+// Devuelve true si había alguna conexión abierta (no garantiza que no esté muerta: por eso el búfer).
 function deliver(id, data) {
-  const res = subs.get(id);
-  if (res) { res.write("data: " + JSON.stringify(data) + "\n\n"); return true; }
-  if (!queue.has(id)) queue.set(id, []);
-  queue.get(id).push(data);
-  return false;
+  const seq = nextSeq();
+  if (data && BUFFERED_KINDS.has(data.k)) {
+    pruneBuf(id);
+    if (!bufs.has(id)) bufs.set(id, []);
+    const arr = bufs.get(id);
+    arr.push({ seq, t: Date.now(), data }); bufTotal++;
+    if (arr.length > BUF_MAX_PER_ID) { arr.shift(); bufTotal--; }
+    while (bufTotal > BUF_MAX_TOTAL && bufs.size) { // tope global: descarta los más antiguos
+      const k = bufs.keys().next().value; bufTotal -= bufs.get(k).length; bufs.delete(k);
+    }
+  }
+  const set = subs.get(id);
+  if (!set || !set.size) return false;
+  for (const r of set) { try { r.write(evt(seq, data)); } catch (e) {} }
+  return true;
 }
 
 http.createServer((req, res) => {
@@ -87,11 +114,19 @@ http.createServer((req, res) => {
       "X-Accel-Buffering": "no",
     });
     res.write("\n");
-    subs.set(id, res);
-    const q = queue.get(id) || []; queue.delete(id);
-    for (const d of q) res.write("data: " + JSON.stringify(d) + "\n\n");
-    const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
-    req.on("close", () => { clearInterval(ping); if (subs.get(id) === res) subs.delete(id); });
+    if (!subs.has(id)) subs.set(id, new Set());
+    subs.get(id).add(res);
+    // Reenvía lo que el cliente aún no tiene (seq > last). Sin "last" = todo lo que haya en el búfer.
+    const last = Number(u.searchParams.get("last")) || 0;
+    pruneBuf(id);
+    for (const e of (bufs.get(id) || [])) if (e.seq > last) res.write(evt(e.seq, e.data));
+    // Latido visible para el cliente: si deja de llegar, la app sabe que la conexión murió y reconecta.
+    const ping = setInterval(() => { try { res.write("event: ping\ndata: 1\n\n"); } catch (e) {} }, 20000);
+    res.write("event: ping\ndata: 1\n\n");
+    req.on("close", () => {
+      clearInterval(ping);
+      const set = subs.get(id); if (set) { set.delete(res); if (!set.size) subs.delete(id); }
+    });
     return;
   }
 

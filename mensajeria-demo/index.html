@@ -249,6 +249,7 @@ async function init(){
       try{ contacts.set(s.pub,{alias:s.alias,routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
     }
   }catch(e){}
+  try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   renderList();
   subscribe();
@@ -269,16 +270,31 @@ function renderIdentity(){
 }
 function openIdentity(){ idstatus(""); show("scr-id"); }
 
-let es=null;
+let es=null, beat=0, lastSeq=0;
 function conn(ok){ const e=$("#connDot"); if(e) e.textContent = ok ? "🟢 conectado" : "🟡 conectando…"; }
+// Reconexión robusta: en móvil la conexión se corta sin avisar al pasar a segundo plano.
+// Cada mensaje trae un número de secuencia (_s); al reconectar pedimos lo que falta (?last=).
 function subscribe(){
   try{ if(es) es.close(); }catch(e){}
-  conn(false);
-  es=new EventSource(API+"/subscribe?id="+me.routingId);
-  es.onopen=()=>conn(true);
-  es.onmessage=ev=>{ try{ handle(JSON.parse(ev.data)); }catch(e){} };
+  conn(false); beat=Date.now();
+  es=new EventSource(API+"/subscribe?id="+me.routingId+"&last="+lastSeq);
+  es.onopen=()=>{ beat=Date.now(); conn(true); };
+  es.addEventListener("ping",()=>{ beat=Date.now(); conn(true); });
+  es.onmessage=ev=>{
+    try{
+      const d=JSON.parse(ev.data);
+      if(d._s){ if(d._s<=lastSeq) return; lastSeq=d._s; try{ store.setItem("bo_seq_"+me.routingId,String(lastSeq)); }catch(e){} }
+      handle(d);
+    }catch(e){}
+  };
   es.onerror=()=>{ conn(false); };
 }
+function resub(){ if(me && document.visibilityState!=="hidden") subscribe(); }
+document.addEventListener("visibilitychange",resub);
+window.addEventListener("online",resub);
+window.addEventListener("pageshow",resub);
+window.addEventListener("focus",resub);
+setInterval(()=>{ if(me && document.visibilityState!=="hidden" && Date.now()-beat>45000) subscribe(); },10000);
 // ---- Avisos al teléfono (sin contenido: solo "Tienes un mensaje") ----
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
 const isStandalone=(navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
