@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Blackout — Documento de proyecto</title>
+<meta name="claude:search" content="Página de presentación del proyecto Blackout, una app de mensajería cifrada para gente importante que busca la máxima privacidad: personas públicas, directivos y grandes patrimonios. Explica qué hace, qué protege y qué no, su arquitectura, estado, costes y la parte legal. Es un one-pager o dossier de producto con estética oscura, estilo landing de proyecto.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#070a0d; --bg2:#0d1319; --card:#111920; --line:#1e2a33;
+    --txt:#e9eef3; --muted:#9a9a92; --green:#d8b45a; --green2:#4a3a1a;
+    --warn:#ffb020; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.65 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  a{color:var(--green)}
+  header{padding:64px 0 40px;text-align:center;border-bottom:1px solid var(--line);
+    background:radial-gradient(120% 90% at 50% 0,#191407 0,#070a0d 60%)}
+  .logo{width:76px;height:76px;margin:0 auto 18px;display:block}
+  h1{font-size:40px;margin:0 0 6px;letter-spacing:-.02em;font-weight:700}
+  .tag{color:var(--muted);font-size:17px;max-width:560px;margin:0 auto}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+  .pill{font-size:12.5px;color:var(--green);border:1px solid #4a3a1a;background:#1a1507;
+    border-radius:999px;padding:5px 12px;font-weight:600}
+  .state{display:inline-block;margin-top:20px;font-size:13px;color:var(--muted);
+    border:1px dashed var(--line);border-radius:10px;padding:8px 14px}
+  section{padding:40px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--green);
+    margin:0 0 18px;font-weight:700}
+  h3{font-size:20px;margin:0 0 10px}
+  p{margin:0 0 14px;color:#d4dde4}
+  .lead{font-size:18px;color:var(--txt)}
+  ul{margin:0 0 14px;padding-left:20px}
+  li{margin:6px 0;color:#d4dde4}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.grid{grid-template-columns:1fr}h1{font-size:32px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{font-size:16px;margin-bottom:6px}
+  .card p{font-size:14.5px;color:var(--muted);margin:0}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:4px 0 8px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+  td.n{text-align:right;color:var(--green);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:620px){.two{grid-template-columns:1fr}}
+  .ok{border-left:3px solid var(--green)}
+  .no{border-left:3px solid var(--red)}
+  .ok h3{color:#ecd9a0}.no h3{color:#ff9a9a}
+  .quote{background:#120f08;border:1px solid #3a2e12;border-radius:12px;padding:16px 18px;
+    color:#f0e2c4;font-size:15px;margin:16px 0}
+  .quote b{color:var(--warn)}
+  footer{padding:36px 0 60px;text-align:center;color:var(--muted);font-size:13px}
+  .label{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <svg class="logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="512" height="512" rx="112" fill="#0a0d10"/>
+      <path d="M256 120c-57 0-104 44-104 98v34h-10c-17 0-30 13-30 29v118c0 16 13 29 30 29h228c17 0 30-13 30-29V281c0-16-13-29-30-29h-10v-34c0-54-47-98-104-98zm-64 98c0-33 29-60 64-60s64 27 64 60v34H192z" fill="#d8b45a"/>
+      <circle cx="256" cy="330" r="24" fill="#0a0d10"/>
+      <rect x="245" y="345" width="22" height="50" rx="11" fill="#0a0d10"/>
+    </svg>
+    <h1>Blackout</h1>
+    <p class="tag">Mensajería cifrada para gente importante que busca la máxima privacidad: personas públicas, directivos y cualquiera con información sensible que proteger.</p>
+    <div class="pills">
+      <span class="pill">Cifrado de extremo a extremo</span>
+      <span class="pill">Identidad anónima</span>
+      <span class="pill">Se borra a los 15 s</span>
+      <span class="pill">Capturas en negro</span>
+      <span class="pill">Solo por invitación</span>
+    </div>
+    <div class="state">Estado: prototipo funcional probado</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <h2>Resumen</h2>
+    <p class="lead">Blackout cifra de extremo a extremo igual que Signal o WhatsApp. Su valor no está en “cifrar mejor” —eso ya está resuelto y es gratis— sino en estar hecha y vendida para un público exigente: gente de alto perfil que paga por privacidad, discreción y funciones concretas.</p>
+    <p class="label">Lo que la diferencia de Signal:</p>
+    <ul>
+      <li>Identidad anónima, sin número de teléfono ni nombre.</li>
+      <li>Mensajes y fotos que se autodestruyen 15 s después de leerse, en los dos aparatos.</li>
+      <li>Bloqueo de capturas de pantalla (negro en Android).</li>
+      <li>Llamadas de voz cifradas con duración limitada a 2 minutos.</li>
+      <li>Red cerrada, <b>solo por invitación del administrador</b>: una organización da de alta a sus miembros, sin cuentas basura ni suplantadores.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Para quién</h2>
+    <div class="grid">
+      <div class="card"><h3>Personas públicas y famosos</h3><p>Evitar filtraciones: bloqueo de capturas, borrado automático y sin rastro.</p></div>
+      <div class="card"><h3>Directivos y empresas</h3><p>Proteger información sensible y comunicaciones delicadas, con cuentas gestionadas por invitación.</p></div>
+      <div class="card"><h3>Grandes patrimonios / VIP</h3><p>Discreción total: anonimato, mínimo rastro y red cerrada.</p></div>
+      <div class="card"><h3>El mercado</h3><p>Gente importante que <b>paga</b> por privacidad y por no usar la misma app que todo el mundo.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué hace (probado)</h2>
+    <ul>
+      <li><b>Cifrado de extremo a extremo</b> (ECDH P-256 + AES-GCM 256). El servidor solo ve ruido.</li>
+      <li><b>Identidad anónima</b>: cada usuario genera su clave en su móvil; su “código” es su clave pública, con QR para añadir en persona. El alias es local y privado.</li>
+      <li><b>Autodestrucción a los 15 s</b> tras confirmarse la lectura, en ambos aparatos.</li>
+      <li><b>Fotos</b> con el mismo cifrado y borrado; no se guardan en la galería.</li>
+      <li><b>Cuentas por invitación del administrador</b>: el admin firma la identidad de cada miembro; la app lo verifica y, en modo “solo invitación”, rechaza a quien no pertenezca.</li>
+      <li><b>Código de seguridad</b> por contacto, para confirmar que no hay suplantación sin revelar identidades.</li>
+      <li><b>Llamadas de voz</b> cifradas punto a punto (WebRTC) con corte automático a los 2 minutos.</li>
+      <li>Interfaz estilo WhatsApp.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Qué protege y qué no</h2>
+    <div class="two">
+      <div class="card ok">
+        <h3>Protege (el 99 % de los ataques)</h3>
+        <ul>
+          <li>Espías en la red, wifi u operador.</li>
+          <li>Un atacante que reviente el servidor: solo ruido y metadatos mínimos.</li>
+          <li>Robo del móvil bloqueado.</li>
+        </ul>
+      </div>
+      <div class="card no">
+        <h3>No protege (ni Signal puede)</h3>
+        <ul>
+          <li>Un móvil ya infectado con espía de nivel estado (tipo Pegasus).</li>
+          <li>La foto a la pantalla con otro móvil.</li>
+          <li>Lo que haga el otro interlocutor con lo que recibe.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="quote">Se promete <b>“máxima privacidad y mínimo rastro”</b>, nunca “imposible de interceptar por nadie, ni con orden judicial”. Esa segunda frase fue el eslogan de EncroChat y Sky ECC, y acabó en los tribunales. La honestidad es también el mejor argumento de venta ante un cliente exigente.</div>
+  </section>
+
+  <section>
+    <h2>Arquitectura</h2>
+    <ul>
+      <li><b>Cliente</b>: app web envuelta en nativo con Capacitor (Android e iOS, un solo código).</li>
+      <li><b>Cifrado</b>: WebCrypto (ECDH P-256 → AES-GCM 256), claves solo en memoria.</li>
+      <li><b>Relay</b>: servidor mínimo que reenvía bloques cifrados y los borra al entregarlos. No puede leerlos; no guarda logs.</li>
+      <li><b>Cuentas por invitación</b>: clave de organización ECDSA; el admin firma la identidad de cada miembro y el resto verifica esa firma.</li>
+      <li><b>Llamadas</b>: WebRTC (DTLS-SRTP) punto a punto; TURN para redes restrictivas.</li>
+      <li><b>Bloqueo de capturas</b>: FLAG_SECURE en Android (negro); en iOS, tapado en segundo plano + aviso de captura.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Estado y hoja de ruta</h2>
+    <div class="two">
+      <div class="card ok"><h3>Hecho y probado</h3><p>Cifrado, mensajes y fotos efímeros, cuentas por invitación, código de seguridad, llamadas con tope de 2 min, identidad anónima con QR, interfaz WhatsApp, cáscara Capacitor y relay desplegable con Docker.</p></div>
+      <div class="card"><h3>Falta para producción</h3><p>Compilar y probar el bloqueo de capturas en un móvil real, reforzar la red cerrada en el servidor, hospedar relay + TURN con credenciales temporales, iconos PNG, auditoría externa, empresa y RGPD. Opcional: cifrado post-cuántico.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Costes aproximados</h2>
+    <table>
+      <tr><th>Concepto</th><th style="text-align:right">Coste</th></tr>
+      <tr><td>Cuenta Apple Developer</td><td class="n">99 €/año</td></tr>
+      <tr><td>Cuenta Google Play</td><td class="n">25 € único</td></tr>
+      <tr><td>Servidores (relay + TURN), al inicio</td><td class="n">20–200 €/mes</td></tr>
+      <tr><td>Desarrollo hasta producción (freelance)</td><td class="n">40.000–120.000 €</td></tr>
+      <tr><td>Auditoría de seguridad externa</td><td class="n">10.000–50.000 €</td></tr>
+      <tr><td>Empresa + abogado + RGPD</td><td class="n">1.000–5.000 €</td></tr>
+      <tr><td>Comisión de Apple / Google</td><td class="n">15–30 %</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Modelo de negocio</h2>
+    <p>Cobrar a particulares <b>1,99 €/mes es difícil</b>: compites con Signal, que es gratis y muy seguro, y te quedan ~1,40–1,70 € tras comisiones.</p>
+    <p>Donde hay negocio es en el <b>público premium</b>: personas de alto perfil y organizaciones que pagan por privacidad, discreción y control. Threema demuestra que se puede cobrar cuando te ganas la confianza.</p>
+    <p><b>Acceso solo por invitación del administrador.</b> Una red cerrada, exclusiva y gestionada: la organización da de alta a sus miembros, se evitan cuentas falsas y suplantadores, y transmite control y seriedad. Es una medida de confianza y gestión, no de cifrado, y se vende como tal.</p>
+  </section>
+
+  <section>
+    <h2>Legal y cumplimiento</h2>
+    <ul>
+      <li>Montar una app de mensajería segura es <b>legal</b> (Signal, Threema, Proton).</li>
+      <li>Lo ilegal es ofrecerla sabiendo que los clientes son delincuentes o anunciarla para eludir a la policía: a EncroChat, Sky ECC y Ghost los procesaron por diseñar el producto para eso, no por programar.</li>
+      <li>En la UE: cumplir el RGPD (base en la UE/Suiza, contrato de tratamiento, política de privacidad) y atender órdenes judiciales, aunque solo puedas entregar lo poco que guardas.</li>
+      <li>Lo que decide la legalidad es <b>qué prometes y a quién</b>, no el código.</li>
+    </ul>
+  </section>
+
+  <section style="border-bottom:none">
+    <h2>Riesgos</h2>
+    <ul>
+      <li><b>Confianza</b>: sin auditoría externa nadie serio debería fiarse. Es el gasto clave, no opcional.</li>
+      <li><b>Competencia</b>: Signal es gratis y excelente; el diferenciador es el público premium, la red cerrada y la experiencia, no la cripto.</li>
+      <li><b>Reputación</b>: evitar cualquier mensaje tipo “inviolable por la policía”.</li>
+      <li><b>Mantenimiento</b>: TURN, servidores y actualizaciones son coste continuo.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>Blackout · Documento de proyecto · prototipo</footer>
+</body>
+</html>

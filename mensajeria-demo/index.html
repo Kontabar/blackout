@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Blackout</title>
+<script src="qrcode.js"></script>
+<style>
+  :root{
+    --bg:#0c0d10; --header:#18191e; --panel:#141519; --line:#272930;
+    --out:#403512; --in:#1d1f25; --txt:#e9edef; --muted:#9a9a92; --green:#d8b45a;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  .app{max-width:460px;margin:0 auto;height:100vh;position:relative;background:var(--bg);overflow:hidden;border-left:1px solid #000;border-right:1px solid #000}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column}
+  .screen.on{display:flex}
+  .bar{background:var(--header);display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:56px}
+  .bar h1{font-size:18px;margin:0;font-weight:600;flex:1}
+  .bar .ic{background:none;border:0;color:var(--txt);font-size:20px;cursor:pointer;padding:4px;line-height:1}
+  .back{font-size:22px}
+  .scroll{flex:1;overflow:auto}
+  .green{color:var(--green)}
+  /* lista de chats */
+  .row{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #141f26}
+  .row:hover{background:#101a20}
+  .av{width:46px;height:46px;border-radius:50%;background:#2a3942;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;color:#aebac1;flex-shrink:0}
+  .rtext{flex:1;min-width:0}
+  .rtop{display:flex;justify-content:space-between;gap:8px}
+  .rname{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsnip{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{background:var(--green);color:#1a1405;border-radius:999px;font-size:12px;font-weight:700;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+  .empty{color:var(--muted);text-align:center;padding:50px 24px;font-size:14px}
+  .fab{position:absolute;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:var(--green);color:#1a1405;border:0;font-size:26px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  /* conversación */
+  #msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px;
+    background:var(--bg)}
+  .msg{max-width:80%;padding:6px 9px 5px;border-radius:9px;font-size:14.5px;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.3)}
+  .in{align-self:flex-start;background:var(--in);border-top-left-radius:3px}
+  .out{align-self:flex-end;background:var(--out);border-top-right-radius:3px}
+  .photo{max-width:210px;max-height:220px;border-radius:7px;display:block}
+  .meta{font-size:10.5px;color:#8696a0cc;text-align:right;margin-top:2px}
+  .out .meta{color:#e6cf92aa}
+  .vanishing{animation:fade 15s linear forwards}
+  @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
+  .composer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--header)}
+  .composer input[type=text]{flex:1;background:#2a3942;border:0;color:var(--txt);border-radius:20px;padding:10px 14px;font-size:15px}
+  .composer .ic{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:4px}
+  .send{background:var(--green)!important;color:#1a1405!important;width:42px;height:42px;border-radius:50%;font-size:18px;flex-shrink:0}
+  .banner{display:none;align-items:center;gap:8px;padding:9px 14px;font-size:14px}
+  .banner.on{display:flex}
+  .banner button{background:var(--green);color:#1a1405;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer}
+  .banner button.sec{background:#2a3942;color:var(--txt)}
+  #incoming{background:#241d0a}
+  #callpanel{background:#241d0a;color:#ecd9a0}
+  /* identidad / añadir */
+  .sect{padding:16px 16px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  .box{margin:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .qrwrap{background:#fff;border-radius:12px;padding:12px;width:fit-content;margin:0 auto}
+  .qrwrap svg{display:block;width:200px;height:200px}
+  .mycode{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--muted);margin-top:12px;text-align:center}
+  .btn{background:var(--green);color:#1a1405;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:10px}
+  .btn.sec{background:#2a3942;color:var(--txt)}
+  .fld{width:100%;background:#2a3942;border:0;color:var(--txt);border-radius:10px;padding:11px;font-size:14px;margin-top:8px}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .safety{font-family:var(--mono);font-size:13px;color:#ecd9a0;background:#241d0a;border-radius:10px;padding:10px 12px;margin:0 12px 8px;display:none;white-space:pre-wrap;word-break:break-word}
+  .status{font-size:12px;color:var(--muted);padding:4px 14px;min-height:0}
+  audio{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- PANTALLA: LISTA DE CHATS -->
+  <div id="scr-list" class="screen on">
+    <div class="bar">
+      <h1>Blackout</h1>
+      <button class="ic" title="Mi identidad" onclick="openIdentity()">🔑</button>
+    </div>
+    <div class="scroll" id="chatlist"></div>
+    <button class="fab" title="Nuevo contacto" onclick="openIdentity()">＋</button>
+  </div>
+
+  <!-- PANTALLA: CONVERSACIÓN -->
+  <div id="scr-chat" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="show('scr-list')">‹</button>
+      <div class="av" id="chatav">#</div>
+      <h1 id="chatname" style="font-size:16px">Chat</h1>
+      <button class="ic" title="Llamar" onclick="startCall()">📞</button>
+      <button class="ic" title="Código de seguridad" onclick="showSafety()">🛡️</button>
+    </div>
+    <div class="safety" id="safety"></div>
+    <div class="banner" id="incoming">
+      <span style="flex:1">📞 Llamada entrante…</span>
+      <button onclick="acceptCall()">Aceptar</button>
+      <button class="sec" onclick="rejectCall()">Rechazar</button>
+    </div>
+    <div class="banner" id="callpanel">
+      <span id="callstatus" style="flex:1">…</span>
+      <button class="sec" onclick="hangup(true)">Colgar</button>
+    </div>
+    <div id="msgs"></div>
+    <div class="status" id="status"></div>
+    <input type="file" id="photo" accept="image/*" style="display:none" onchange="if(this.files[0])sendPhoto(this.files[0]);this.value='';">
+    <div class="composer">
+      <button class="ic" title="Enviar foto" onclick="document.getElementById('photo').click()">📷</button>
+      <input type="text" id="msg" placeholder="Mensaje" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="ic send" title="Enviar" onclick="sendMsg()">➤</button>
+    </div>
+    <audio id="remote" autoplay></audio>
+  </div>
+
+  <!-- PANTALLA: IDENTIDAD / AÑADIR -->
+  <div id="scr-id" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="show('scr-list')">‹</button>
+      <h1 style="font-size:17px">Mi identidad</h1>
+    </div>
+    <div class="scroll">
+      <div class="sect">Tu código QR (que te lo escaneen en persona)</div>
+      <div class="box">
+        <div class="qrwrap" id="myqr"></div>
+        <div class="mycode" id="mycode">generando…</div>
+        <button class="btn" onclick="shareCode()">Copiar / compartir mi código</button>
+        <div class="hint" id="memberline"></div>
+        <div class="hint">Anónimo: no lleva tu número ni tu nombre. Se pierde al recargar.</div>
+        <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
+      </div>
+      <div class="sect">Añadir contacto</div>
+      <div class="box">
+        <button class="btn sec" onclick="scanHint()">📷 Escanear QR del contacto</button>
+        <input class="fld" id="peercode" placeholder="…o pega aquí su código">
+        <input class="fld" id="peeralias" placeholder="Ponle un alias (solo lo ves tú)">
+        <button class="btn" onclick="addContact()">Añadir</button>
+        <div class="hint" id="idstatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: ORGANIZACIÓN -->
+  <div id="scr-org" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="show('scr-id')">‹</button>
+      <h1 style="font-size:17px">Organización</h1>
+    </div>
+    <div class="scroll">
+      <div class="sect">Soy administrador</div>
+      <div class="box" id="admin-no">
+        <div class="hint" style="margin-top:0">Crea tu organización para invitar a tus miembros. Solo quien tenga una invitación firmada por ti podrá añadirse.</div>
+        <input class="fld" id="orgname" placeholder="Nombre de la organización">
+        <button class="btn" onclick="createOrg()">Crear organización</button>
+      </div>
+      <div class="box" id="admin-yes" style="display:none">
+        <h3 id="orgtitle" style="margin:0 0 6px"></h3>
+        <div class="label">Clave pública de tu organización:</div>
+        <div class="mycode" id="orgpub" style="text-align:left"></div>
+        <div class="label" style="margin-top:14px">Invitar a un miembro (pega su código de identidad):</div>
+        <input class="fld" id="invcode" placeholder="código del nuevo miembro">
+        <button class="btn" onclick="issueInvite()">Generar invitación</button>
+        <textarea class="fld" id="invout" style="display:none;min-height:72px" readonly placeholder="aquí sale la invitación firmada"></textarea>
+        <div class="hint" id="orgstatus"></div>
+      </div>
+
+      <div class="sect">Soy miembro</div>
+      <div class="box">
+        <div class="label" id="member-state"></div>
+        <input class="fld" id="joincode" placeholder="pega aquí tu invitación">
+        <button class="btn" onclick="joinOrg()">Unirme con mi invitación</button>
+        <div class="hint" id="orgstatus2"></div>
+      </div>
+
+      <div class="sect">Seguridad de la red</div>
+      <div class="box">
+        <label style="display:flex;gap:10px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="inviteonly" onchange="toggleInviteOnly(this.checked)">
+          <span>Solo aceptar contactos con invitación de mi organización</span>
+        </label>
+        <div class="hint">Medida de confianza y gestión, no de cifrado: evita cuentas falsas y suplantadores.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rid=async s=>{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16);};
+const DELETE_MS=15000;
+// Relay: "" = mismo origen (web). En la app nativa define window.BLACKOUT_RELAY.
+const API=(typeof window!=="undefined" && window.BLACKOUT_RELAY) || "";
+
+let me=null;
+const contacts=new Map();
+let cur=null;
+const outIndex=new Map();
+
+function show(id){ for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function status(m){$("#status").textContent=m||"";}
+function idstatus(m){$("#idstatus").textContent=m||"";}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+async function init(){
+  const kp=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
+  const pubB64=b64(await crypto.subtle.exportKey("raw",kp.publicKey));
+  me={priv:kp.privateKey, pubB64, routingId:await rid(pubB64)};
+  renderIdentity();
+  renderList();
+  subscribe();
+}
+function renderIdentity(){
+  $("#mycode").textContent=me.pubB64;
+  const ml=$("#memberline"); if(ml) ml.textContent = membership? ("✓ Miembro verificado de "+(membership.orgName||"—")) : "";
+  try{
+    const qr=qrcode(0,"M"); qr.addData(me.pubB64); qr.make();
+    $("#myqr").innerHTML=qr.createSvgTag({cellSize:5,margin:1});
+  }catch(e){ $("#myqr").innerHTML='<div style="color:#900;padding:20px">QR no disponible</div>'; }
+}
+function openIdentity(){ idstatus(""); show("scr-id"); }
+
+function subscribe(){
+  const es=new EventSource(API+"/subscribe?id="+me.routingId);
+  es.onmessage=ev=>handle(JSON.parse(ev.data));
+  es.onerror=()=>{};
+}
+
+async function deriveKey(pubB64){
+  const pub=await crypto.subtle.importKey("raw",unb64(pubB64),{name:"ECDH",namedCurve:"P-256"},true,[]);
+  return crypto.subtle.deriveKey({name:"ECDH",public:pub},me.priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function enc(key,text){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(text));
+  return b64(iv)+":"+b64(ct);
+}
+async function dec(key,blob){
+  const [iv,ct]=blob.split(":");
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(ct));
+  return new TextDecoder().decode(pt);
+}
+
+async function addContact(){
+  const raw=$("#peercode").value.trim();
+  const customAlias=$("#peeralias").value.trim();
+  if(!raw){idstatus("falta el código.");return;}
+  let memberPub=raw, verified=false, orgName="";
+  const v=await parseCert(raw);
+  if(v){ memberPub=v.memberPub; orgName=v.orgName; verified=!!(membership && v.orgPub===membership.orgPubB64); }
+  if(inviteOnly && !verified){ idstatus("solo contactos con invitación válida de tu organización."); return; }
+  if(memberPub===me.pubB64){idstatus("ese es tu propio código.");return;}
+  try{
+    const key=await deriveKey(memberPub);
+    const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):("Anónimo "+memberPub.slice(0,6)));
+    contacts.set(memberPub,{alias,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
+    $("#peercode").value="";$("#peeralias").value="";
+    renderList(); openChat(memberPub);
+  }catch(e){idstatus("código no válido.");}
+}
+
+function initial(name){ return (name.trim()[0]||"#").toUpperCase(); }
+
+function renderList(){
+  const el=$("#chatlist");
+  if(!contacts.size){ el.innerHTML='<div class="empty">Sin chats todavía.<br>Pulsa ＋ para añadir un contacto con su código o QR.</div>'; return; }
+  el.innerHTML="";
+  for(const [pub,c] of contacts){
+    const last=c.msgs[c.msgs.length-1];
+    const snip=last? (last.img?"📷 Foto":esc(last.text||"")) : "Toca para chatear";
+    const d=document.createElement("div"); d.className="row";
+    d.innerHTML='<div class="av">'+esc(initial(c.alias))+'</div>'+
+      '<div class="rtext"><div class="rtop"><span class="rname">'+esc(c.alias)+'</span>'+
+      (c.unread?'<span class="badge">'+c.unread+'</span>':'')+'</div>'+
+      '<div class="rsnip">'+snip+'</div></div>';
+    d.onclick=()=>openChat(pub);
+    el.appendChild(d);
+  }
+}
+
+function openChat(pub){
+  cur=pub; const c=contacts.get(pub); c.unread=0;
+  $("#chatname").textContent=c.alias;
+  $("#chatav").textContent=initial(c.alias);
+  $("#safety").style.display="none";
+  show("scr-chat"); renderMessages(); renderList();
+  for(const m of c.msgs) if(m.dir==="in"&&!m.read) markRead(pub,m);
+}
+
+function renderMessages(){
+  const log=$("#msgs"); log.innerHTML="";
+  const c=contacts.get(cur);
+  if(!c||!c.msgs.length){ log.innerHTML='<div class="empty">Sin mensajes. Lo que escribáis se borra 15 s después de leerse.</div>'; return; }
+  for(const m of c.msgs){
+    const d=document.createElement("div");
+    d.className="msg "+(m.dir==="in"?"in":"out")+(m.vanishing?" vanishing":"");
+    const body=m.img?'<img class="photo" src="'+m.img+'" oncontextmenu="return false">':esc(m.text);
+    d.innerHTML=body+'<div class="meta">'+(m.dir==="out"?(m.status||"enviado"):"")+'</div>';
+    d.dataset.id=m.id;
+    log.appendChild(d);
+  }
+  log.scrollTop=log.scrollHeight;
+}
+
+async function sendMsg(){
+  if(!cur){return;}
+  const text=$("#msg").value.trim(); if(!text)return;
+  const c=contacts.get(cur);
+  const id=crypto.randomUUID();
+  const blob=await enc(c.key,text);
+  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
+  c.msgs.push({id,dir:"out",text,status:"enviado"});
+  outIndex.set(id,cur);
+  $("#msg").value=""; renderMessages(); renderList();
+}
+
+async function downscale(file){
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});
+  const max=800, scale=Math.min(1,max/Math.max(img.width,img.height));
+  const cv=document.createElement("canvas"); cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  URL.revokeObjectURL(img.src);
+  return cv.toDataURL("image/jpeg",0.7);
+}
+async function sendPhoto(file){
+  if(!cur){return;}
+  status("cifrando foto…");
+  const c=contacts.get(cur), id=crypto.randomUUID();
+  const dataUrl=await downscale(file);
+  const blob=await enc(c.key,dataUrl);
+  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:c.routingId,data:{k:"m",t:"img",id,from:me.pubB64,blob}})});
+  c.msgs.push({id,dir:"out",img:dataUrl,status:"enviado"});
+  outIndex.set(id,cur); renderMessages(); renderList(); status("");
+}
+
+async function safetyCode(a,b){
+  const [x,y]=[a,b].sort();
+  const d=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(x+"|"+y)));
+  let g=[]; for(let i=0;i<20;i+=2) g.push(((d[i]<<8|d[i+1])%10000).toString().padStart(4,"0"));
+  return g.join(" ");
+}
+async function showSafety(){
+  if(!cur){return;}
+  const el=$("#safety");
+  if(el.style.display==="block"){el.style.display="none";return;}
+  el.textContent="Léelo con tu contacto. Si coincide, habláis con quien creéis:\n\n"+await safetyCode(me.pubB64,cur);
+  el.style.display="block";
+}
+
+function shareCode(){
+  // Si eres miembro, compartes tu invitación firmada (para que te verifiquen); si no, tu código.
+  const code = membership? membership.cert : me.pubB64;
+  if(navigator.clipboard){ navigator.clipboard.writeText(code).then(()=>idstatus(membership?"invitación copiada.":"código copiado."),()=>{}); }
+  else idstatus("cópialo a mano desde arriba.");
+}
+function scanHint(){
+  idstatus("La cámara para escanear QR funciona en la app del móvil; aquí pega el código a mano.");
+}
+
+// ---- Organización: cuentas por invitación del administrador ----
+// El admin firma (ECDSA) la clave de cada miembro; los demás verifican esa firma.
+let admin=null;       // {signPriv, signPubB64, name}
+let membership=null;  // {cert, orgPubB64, orgName}
+let inviteOnly=false;
+
+function openOrg(){ renderOrg(); show("scr-org"); }
+function toggleInviteOnly(c){ inviteOnly=c; }
+
+async function signData(priv,str){
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},priv,new TextEncoder().encode(str));
+  return b64(sig);
+}
+async function verifyData(pubB64,str,sigB64){
+  const pub=await crypto.subtle.importKey("raw",unb64(pubB64),{name:"ECDSA",namedCurve:"P-256"},true,["verify"]);
+  return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},pub,unb64(sigB64),new TextEncoder().encode(str));
+}
+function certPayload(memberPub,orgPub,name){ return memberPub+"|"+orgPub+"|"+(name||""); }
+
+async function createOrg(){
+  const name=$("#orgname").value.trim()||"Mi organización";
+  const kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+  admin={signPriv:kp.privateKey, signPubB64:b64(await crypto.subtle.exportKey("raw",kp.publicKey)), name};
+  renderOrg();
+}
+async function issueInvite(){
+  if(!admin)return;
+  const mpub=$("#invcode").value.trim();
+  if(!mpub){ $("#orgstatus").textContent="pega el código del nuevo miembro."; return; }
+  const sig=await signData(admin.signPriv, certPayload(mpub,admin.signPubB64,admin.name));
+  const cert=btoa(JSON.stringify({m:mpub,o:admin.signPubB64,n:admin.name,s:sig}));
+  const out=$("#invout"); out.value=cert; out.style.display="block";
+  $("#orgstatus").textContent="invitación firmada. Dásela al miembro.";
+}
+async function parseCert(certStr){
+  let c; try{ c=JSON.parse(atob(certStr.trim())); }catch(e){ return null; }
+  if(!c||!c.m||!c.o||!c.s) return null;
+  const ok=await verifyData(c.o, certPayload(c.m,c.o,c.n), c.s).catch(()=>false);
+  return ok?{memberPub:c.m, orgPub:c.o, orgName:c.n||"", cert:certStr.trim()}:null;
+}
+async function joinOrg(){
+  const v=await parseCert($("#joincode").value.trim());
+  if(!v){ $("#orgstatus2").textContent="invitación no válida."; return; }
+  if(v.memberPub!==me.pubB64){ $("#orgstatus2").textContent="esta invitación no es para tu identidad actual."; return; }
+  membership={cert:v.cert, orgPubB64:v.orgPub, orgName:v.orgName};
+  renderIdentity(); renderOrg();
+  $("#orgstatus2").textContent="¡verificado! Ya eres miembro de "+(v.orgName||"la organización")+".";
+}
+function renderOrg(){
+  $("#admin-no").style.display = admin?"none":"block";
+  $("#admin-yes").style.display = admin?"block":"none";
+  if(admin){ $("#orgpub").textContent=admin.signPubB64; $("#orgtitle").textContent=admin.name; }
+  $("#member-state").textContent = membership? ("✓ Miembro verificado de "+(membership.orgName||"—")) : "Todavía no perteneces a ninguna organización.";
+  $("#inviteonly").checked=inviteOnly;
+}
+
+async function handle(d){
+  if(d.k==="m"){
+    const from=d.from;
+    if(!contacts.has(from)){
+      contacts.set(from,{alias:"Anónimo "+from.slice(0,6),routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
+    }
+    const c=contacts.get(from);
+    let payload; try{ payload=await dec(c.key,d.blob); }catch(e){ payload=""; }
+    const m={id:d.id,dir:"in",read:false};
+    if(d.t==="img") m.img=payload; else m.text=payload||"[no se pudo descifrar]";
+    c.msgs.push(m);
+    if(cur===from){ renderMessages(); markRead(from,m); }
+    else { c.unread++; }
+    renderList();
+  }
+  else if(d.k==="c"){ onCallSignal(d); }
+  else if(d.k==="r"){
+    const pub=outIndex.get(d.id); if(!pub)return;
+    const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
+    if(m){ m.status="leído ✓"; if(cur===pub)renderMessages(); scheduleDelete(pub,d.id); }
+  }
+}
+
+async function markRead(pub,m){
+  if(m.read)return; m.read=true;
+  const c=contacts.get(pub);
+  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64}})});
+  if(cur===pub){m.vanishing=true;renderMessages();}
+  scheduleDelete(pub,m.id);
+}
+function scheduleDelete(pub,id){
+  const el=document.querySelector('.msg[data-id="'+id+'"]');
+  if(el)el.classList.add("vanishing");
+  setTimeout(()=>{
+    const c=contacts.get(pub); if(!c)return;
+    c.msgs=c.msgs.filter(x=>x.id!==id);
+    outIndex.delete(id);
+    if(cur===pub)renderMessages();
+    renderList();
+  },DELETE_MS);
+}
+
+// ---- Llamadas de voz (WebRTC, tope 2 min) ----
+// Servidores ICE: STUN (localizar la ruta) y, en producción, TURN (relé de voz
+// para redes móviles restrictivas). Configúralos con window.BLACKOUT_ICE.
+const ICE=(typeof window!=="undefined" && window.BLACKOUT_ICE) || {iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+const CALL_MAX_MS=120000;
+let pc=null, localStream=null, callPeer=null, callElapsed=null, callCap=null, callT0=0;
+let incomingOffer=null; const pendingIce=[];
+
+function callUI(state){
+  $("#callpanel").classList.toggle("on", state==="active");
+  $("#incoming").classList.toggle("on", state==="incoming");
+}
+async function mic(){
+  localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  for(const t of localStream.getTracks()) pc.addTrack(t,localStream);
+}
+function newPC(peer){
+  callPeer=peer;
+  pc=new RTCPeerConnection(ICE);
+  pc.onicecandidate=e=>{ if(e.candidate) sendCall("ice",{cand:e.candidate}); };
+  pc.ontrack=e=>{ $("#remote").srcObject=e.streams[0]; };
+  pc.onconnectionstatechange=()=>{
+    if(pc && pc.connectionState==="connected") onConnected();
+    if(pc && ["failed","disconnected","closed"].includes(pc.connectionState)) hangup(false);
+  };
+}
+function sendCall(sub,extra){
+  const r=contacts.get(callPeer)?.routingId; if(!r)return;
+  fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:r,data:Object.assign({k:"c",sub,from:me.pubB64},extra||{})})});
+}
+async function startCall(){
+  if(!cur){return;}
+  if(pc){status("ya hay una llamada en curso.");return;}
+  try{
+    newPC(cur); await mic();
+    const off=await pc.createOffer(); await pc.setLocalDescription(off);
+    sendCall("offer",{sdp:off});
+    $("#callstatus").textContent="Llamando…"; callUI("active");
+  }catch(e){ status("no se pudo llamar: "+e.message); hangup(false); }
+}
+async function acceptCall(){
+  if(!incomingOffer)return;
+  const {from,sdp}=incomingOffer; incomingOffer=null;
+  try{
+    newPC(from); await mic();
+    await pc.setRemoteDescription(sdp); flushIce();
+    const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
+    sendCall("answer",{sdp:ans});
+    $("#callstatus").textContent="Conectando…"; callUI("active");
+  }catch(e){ status("no se pudo aceptar: "+e.message); hangup(false); }
+}
+function rejectCall(){ if(callPeer)sendCall("end"); incomingOffer=null; callPeer=null; callUI("none"); }
+function flushIce(){ for(const c of pendingIce) pc.addIceCandidate(c).catch(()=>{}); pendingIce.length=0; }
+function onConnected(){
+  if(callElapsed)return;
+  callT0=Date.now();
+  callElapsed=setInterval(()=>{
+    const s=Math.floor((Date.now()-callT0)/1000);
+    $("#callstatus").textContent="En llamada "+String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")+" · corta a las 2:00";
+  },500);
+  callCap=setTimeout(()=>{ status("llamada cortada automáticamente a los 2 min."); hangup(true); }, CALL_MAX_MS);
+}
+function hangup(sendEnd){
+  if(sendEnd && callPeer) sendCall("end");
+  clearInterval(callElapsed); clearTimeout(callCap); callElapsed=callCap=null;
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+  if(pc){ try{pc.close();}catch(e){} pc=null; }
+  $("#remote").srcObject=null; callPeer=null; incomingOffer=null; pendingIce.length=0;
+  callUI("none");
+}
+async function onCallSignal(d){
+  if(d.sub==="offer"){
+    if(pc){
+      const r=contacts.get(d.from)?.routingId;
+      if(r) fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:r,data:{k:"c",sub:"end",from:me.pubB64}})});
+      return;
+    }
+    if(!contacts.has(d.from)){ contacts.set(d.from,{alias:"Anónimo "+d.from.slice(0,6),routingId:await rid(d.from),key:await deriveKey(d.from),msgs:[],unread:0}); renderList(); }
+    incomingOffer={from:d.from,sdp:d.sdp}; callPeer=d.from;
+    if(cur!==d.from) openChat(d.from);
+    callUI("incoming");
+  }else if(d.sub==="answer"){
+    if(pc) await pc.setRemoteDescription(d.sdp);
+  }else if(d.sub==="ice"){
+    if(pc && pc.remoteDescription) pc.addIceCandidate(d.cand).catch(()=>{});
+    else pendingIce.push(d.cand);
+  }else if(d.sub==="end"){ hangup(false); }
+}
+
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+*.log
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# Salida de compilación Capacitor / Android / iOS (fase posterior)
+android/
+ios/
+.gradle/

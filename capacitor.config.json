@@ -1,0 +1,8 @@
+{
+  "appId": "com.blackout.app",
+  "appName": "Blackout",
+  "webDir": "mensajeria-demo",
+  "server": {
+    "androidScheme": "https"
+  }
+}
