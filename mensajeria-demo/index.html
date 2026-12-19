@@ -587,7 +587,11 @@ async function onCallSignal(d){
   }else if(d.sub==="end"){ hangup(false); }
 }
 
-if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  let swReloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(swReloaded)return; swReloaded=true; location.reload(); });
+}
 init();
 </script>
 </body>
