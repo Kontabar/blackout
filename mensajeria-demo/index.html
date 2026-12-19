@@ -364,19 +364,35 @@ function shareMsg(){
   return "Añádeme en Blackout (mensajería cifrada). Abre este enlace, pulsa + y pega mi código:\n\n"+location.origin+"\n\nMi código:\n"+myCode();
 }
 function sharestatus(t){ const e=$("#sharestatus"); if(e) e.textContent=t; }
-function shareCode(){
-  if(navigator.share){ navigator.share({title:"Mi código Blackout", text:shareMsg()}).catch(()=>{}); }
-  else { copyCode(); shareWhatsApp(); }
+function openLink(url){
+  const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener";
+  document.body.appendChild(a); a.click(); a.remove();
 }
-function shareWhatsApp(){
-  window.open("https://wa.me/?text="+encodeURIComponent(shareMsg()),"_blank");
+function legacyCopy(text){
+  try{
+    const ta=document.createElement("textarea"); ta.value=text;
+    ta.style.position="fixed"; ta.style.top="0"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok=document.execCommand("copy"); ta.remove(); return ok;
+  }catch(e){ return false; }
 }
 function copyCode(){
-  const code=myCode();
-  const ok=()=>sharestatus(membership?"invitación copiada.":"código copiado.");
-  const no=()=>sharestatus("mantén pulsado el código de arriba para copiarlo.");
-  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(ok,no); }
-  else no();
+  const code=myCode(); const done=membership?"invitación copiada.":"código copiado.";
+  const fail=()=>sharestatus(legacyCopy(code)?done:"mantén pulsado el código de arriba para copiarlo.");
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(()=>sharestatus(done),fail); }
+  else fail();
+}
+function shareWhatsApp(){
+  openLink("https://wa.me/?text="+encodeURIComponent(shareMsg()));
+  sharestatus("abriendo WhatsApp…");
+}
+async function shareCode(){
+  if(navigator.share){
+    try{ await navigator.share({title:"Mi código Blackout", text:shareMsg()}); return; }
+    catch(e){ if(e && e.name==="AbortError") return; }
+  }
+  // Este navegador no abre menú de compartir: copiamos y abrimos WhatsApp.
+  copyCode(); shareWhatsApp();
 }
 function scanHint(){
   idstatus("La cámara para escanear QR funciona en la app del móvil; aquí pega el código a mano.");
