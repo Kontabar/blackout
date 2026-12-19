@@ -135,8 +135,10 @@
         <div class="hint" id="sharestatus"></div>
         <div class="hint">Comparte este código y que la otra persona lo pegue en “Añadir contacto”. El QR es solo para escanear en persona.</div>
         <div class="hint" id="memberline"></div>
-        <div class="hint">Anónimo: no lleva tu número ni tu nombre. Se pierde al recargar.</div>
+        <div class="hint">Anónimo: no lleva tu número ni tu nombre. Tu código se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
+        <div class="hint" id="myidline"></div>
         <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
+        <button class="btn sec" onclick="wipeMyData()">Borrar mis datos de este dispositivo</button>
       </div>
       <div class="sect">Añadir contacto</div>
       <div class="box">
@@ -214,13 +216,21 @@ function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
 
-// Identidad y lista de contactos viven en sessionStorage: sobreviven a una recarga o a que el
-// móvil descarte la pestaña mientras estás en WhatsApp, pero se borran al cerrar la pestaña.
-// Nunca se guardan mensajes ni fotos.
+// Identidad y lista de contactos se guardan en ESTE dispositivo (localStorage): así tu código no
+// cambia aunque cierres la pestaña, abras el enlace desde WhatsApp u otro navegador interno, o
+// entres desde el icono de la pantalla de inicio. Nunca se guardan mensajes ni fotos.
+// El botón «Borrar mis datos» (en Mi identidad) elimina la clave y los contactos de este dispositivo.
+const store=(function(){ try{ localStorage.setItem("_t","1"); localStorage.removeItem("_t"); return localStorage; }catch(e){ return sessionStorage; } })();
+async function wipeMyData(){
+  if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
+  try{ store.removeItem("bo_id"); store.removeItem("bo_ct"); sessionStorage.clear(); }catch(e){}
+  try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
+  location.href=location.pathname;
+}
 async function init(){
   let kpPriv=null, pubB64=null;
   try{
-    const saved=JSON.parse(sessionStorage.getItem("bo_id")||"null");
+    const saved=JSON.parse(store.getItem("bo_id")||"null");
     if(saved){
       kpPriv=await crypto.subtle.importKey("jwk",saved.priv,{name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
       pubB64=saved.pub;
@@ -230,11 +240,11 @@ async function init(){
     const kp=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveKey"]);
     pubB64=b64(await crypto.subtle.exportKey("raw",kp.publicKey));
     kpPriv=kp.privateKey;
-    try{ sessionStorage.setItem("bo_id",JSON.stringify({priv:await crypto.subtle.exportKey("jwk",kp.privateKey),pub:pubB64})); }catch(e){}
+    try{ store.setItem("bo_id",JSON.stringify({priv:await crypto.subtle.exportKey("jwk",kp.privateKey),pub:pubB64})); }catch(e){}
   }
   me={priv:kpPriv, pubB64, routingId:await rid(pubB64)};
   try{
-    const saved=JSON.parse(sessionStorage.getItem("bo_ct")||"[]");
+    const saved=JSON.parse(store.getItem("bo_ct")||"[]");
     for(const s of saved){
       try{ contacts.set(s.pub,{alias:s.alias,routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
     }
@@ -246,10 +256,11 @@ async function init(){
   handleInviteLink();
 }
 function saveContacts(){
-  try{ sessionStorage.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,verified:!!c.verified})))); }catch(e){}
+  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,verified:!!c.verified})))); }catch(e){}
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
+  const idl=$("#myidline"); if(idl) idl.textContent="Tu ID: "+me.pubB64.slice(0,6)+" (si dos móviles muestran el mismo ID, son la misma identidad).";
   const ml=$("#memberline"); if(ml) ml.textContent = membership? ("✓ Miembro verificado de "+(membership.orgName||"—")) : "";
   try{
     const qr=qrcode(0,"M"); qr.addData(me.pubB64); qr.make();
