@@ -126,6 +126,10 @@
   .send .i{stroke-width:2.4}
   .status{font-size:12px;font-weight:600;color:var(--gris2);padding:0 18px;min-height:0;text-align:center}
   /* llamadas */
+  .btn.plan{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:10px}
+  .btn.plan small{display:block;font-weight:600;color:var(--gris);font-size:12px;margin-top:2px}
+  .btn.plan b{font-size:18px;color:var(--dorado)}
+  .licbig{font-size:34px;line-height:1;margin-bottom:8px}
   .banner{display:none;align-items:center;gap:8px;margin:8px 12px 0;padding:10px 12px;font-size:14px;font-weight:700;background:var(--tarjeta2);border:1px solid var(--dorado-osc);border-radius:18px}
   .banner.on{display:flex}
   .banner button{background:var(--grad);color:#1a1407;border:0;border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer}
@@ -204,6 +208,10 @@
       <span id="pushtxt">Activa los avisos para enterarte cuando te escriban, aunque tengas la app cerrada.</span>
       <button id="pushbtn" onclick="enablePush()">Activar</button>
     </div>
+    <div class="installbar" id="licbar" style="display:none">
+      <span id="lictxt"></span>
+      <button onclick="goRenew()">Renovar</button>
+    </div>
     <div class="scroll" id="chatlist"></div>
     <nav class="tabs">
       <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
@@ -268,6 +276,13 @@
         <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
         <button class="btn sec" onclick="wipeMyData()">Borrar mis datos de este dispositivo</button>
       </div>
+      <div class="sect" id="licsec">Tu acceso</div>
+      <div class="box" id="licbox">
+        <div id="licline" style="font-weight:700"></div>
+        <input class="fld" id="liccode2" placeholder="Código de acceso (BO-XXXX-XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button class="btn sec" onclick="redeem('liccode2','licstatus2')">Activar o renovar con un código</button>
+        <div class="hint" id="licstatus2"></div>
+      </div>
       <div class="sect" id="addsec">Añadir contacto</div>
       <div class="box">
         <input class="fld" id="peercode" placeholder="Pega aquí el código que te han enviado">
@@ -324,6 +339,26 @@
     </div>
   </div>
 
+  <!-- PANTALLA: ACCESO (de pago) -->
+  <div id="scr-lic" class="screen">
+    <div class="bar"><div class="brand"><div class="wordmark">Blackout</div><div class="tag">ACCESO PRIVADO</div></div></div>
+    <div class="scroll">
+      <div class="box">
+        <h3 id="lictitle" style="margin:0 0 6px">Activa tu acceso</h3>
+        <div class="hint" id="licmsg" style="margin-top:0"></div>
+        <input class="fld" id="liccode" placeholder="BO-XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')redeem('liccode','licstatus')">
+        <button class="btn" onclick="redeem('liccode','licstatus')">Activar código</button>
+        <div class="hint" id="licstatus"></div>
+      </div>
+      <div class="box" id="licplanes" style="display:none">
+        <div class="label" style="margin-bottom:4px">O compra tu acceso (pago único, sin renovación automática):</div>
+        <div id="licplanlist"></div>
+        <div class="hint">Pago seguro con tarjeta. Al terminar te mostramos tu código: guárdalo.</div>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
   <!-- HOJA: CONFIRMAR BORRADO -->
   <div class="sheet" id="delsheet" onclick="if(event.target===this)closeDelete()">
     <div class="sheet-card">
@@ -370,7 +405,7 @@ const contacts=new Map();
 let cur=null;
 const outIndex=new Map();
 
-function show(id){ if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function show(id){ if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -380,6 +415,98 @@ function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">
 // entres desde el icono de la pantalla de inicio. Nunca se guardan mensajes ni fotos.
 // El botón «Borrar mis datos» (en Mi identidad) elimina la clave y los contactos de este dispositivo.
 const store=(function(){ try{ localStorage.setItem("_t","1"); localStorage.removeItem("_t"); return localStorage; }catch(e){ return sessionStorage; } })();
+// ---- Acceso de pago: código con caducidad, ligado a esta identidad ----
+let LIC="", licState=null, licBlocked=false;
+try{ LIC=store.getItem("bo_lic")||""; }catch(e){}
+const _fetch=window.fetch.bind(window);
+window.fetch=function(u,o){ // el código de acceso viaja en cada envío y alta de avisos
+  try{ if(LIC && typeof u==="string" && (u===API+"/send"||u.startsWith(API+"/push-subscribe"))) o=Object.assign({},o,{headers:Object.assign({},o&&o.headers,{"x-lic":LIC})}); }catch(e){}
+  return _fetch(u,o);
+};
+function setLic(c){ LIC=c||""; try{ if(c) store.setItem("bo_lic",c); else store.removeItem("bo_lic"); }catch(e){} }
+const fmtDate=t=>{ const d=new Date(t); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); };
+const euros=c=>(c/100).toFixed(2).replace(".",",")+" €";
+async function fetchLicState(){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),6000);
+  try{ const r=await _fetch(API+"/lic/estado?id="+me.routingId+"&lic="+encodeURIComponent(LIC),{cache:"no-store",signal:ac.signal}); return r.ok?await r.json():null; }
+  catch(e){ return null; } finally{ clearTimeout(t); }
+}
+async function redeemCode(code){ // -> {ok,status,j}
+  try{
+    const r=await _fetch(API+"/lic/canjear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code,id:me.routingId,prev:LIC})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j&&j.code) setLic(j.code);
+    return {ok:r.ok,status:r.status,j};
+  }catch(e){ return {ok:false,status:0,j:null}; }
+}
+async function checkLic(){
+  let st=await fetchLicState(); if(!st) return; // sin conexión o servidor caído: nunca se bloquea por eso
+  if(st.estado==="sin" && LIC){ // identidad nueva con un código ya canjeado: se vuelve a ligar
+    const r=await redeemCode(LIC);
+    if(r.status===404) setLic(""); // código anulado
+    st=(await fetchLicState())||st;
+  }
+  licState=st;
+  const bloquea=!!st.exigir && !(st.estado==="activa"||st.estado==="aviso");
+  const was=licBlocked; licBlocked=bloquea;
+  renderLic();
+  if(bloquea){ try{ if(es) es.close(); }catch(e){} conn(false); showPaywall(); }
+  else if(was){ show("scr-list"); subscribe(); }
+}
+function licLine(st){
+  if(!st||!st.exigir&&!LIC) return "Ahora mismo no hace falta código de acceso.";
+  if(st.estado==="activa") return "Acceso activo hasta el "+fmtDate(st.exp)+" ("+st.dias+" días).";
+  if(st.estado==="aviso") return st.exp<Date.now() ? "Tu acceso caducó el "+fmtDate(st.exp)+". Renuévalo hoy para no perder la conexión." : "Tu acceso caduca el "+fmtDate(st.exp)+" (quedan "+st.dias+" días). Renuévalo para no perder la conexión.";
+  if(st.estado==="caducada") return "Tu acceso caducó el "+fmtDate(st.exp)+".";
+  return "Sin acceso activo.";
+}
+function renderLic(){
+  const l=$("#licline"); if(l) l.textContent=licLine(licState);
+  const bar=$("#licbar"); if(!bar) return;
+  const aviso=licState&&licState.exigir&&licState.estado==="aviso";
+  bar.style.display=aviso?"flex":"none";
+  if(aviso) $("#lictxt").textContent = licState.exp<Date.now() ? "Tu acceso ha caducado. Renuévalo hoy." : "Tu acceso caduca en "+licState.dias+(licState.dias===1?" día.":" días.");
+}
+function goRenew(){ openIdentity(); setTimeout(()=>{ const sc=document.querySelector("#scr-id .scroll"), e=$("#licsec"); if(sc&&e) sc.scrollTo({top:e.offsetTop-8,behavior:"smooth"}); },80); }
+function showPaywall(){
+  const st=licState||{};
+  $("#lictitle").textContent = st.estado==="caducada" ? "Tu acceso ha caducado" : "Activa tu acceso";
+  $("#licmsg").textContent = st.estado==="caducada"
+    ? "Caducó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: renueva y vuelves a estar conectado."
+    : "Blackout es un servicio privado de pago. Introduce tu código de acceso para entrar.";
+  const pl=st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"), list=$("#licplanlist");
+  box.style.display=pl.length?"block":"none";
+  const meses={m1:1,m6:6,m12:12}, base=pl.find(p=>p.id==="m1");
+  list.innerHTML=pl.map(p=>{
+    const m=meses[p.id]||1, pm=p.precio/m, ah=base&&m>1?Math.round((1-pm/base.precio)*100):0;
+    return '<button class="btn sec plan" onclick="buy('+JSON.stringify(p.id).replace(/"/g,"&quot;")+')"><span>'+esc(p.n)+'<small>'+euros(Math.round(pm))+' al mes'+(ah>0?' · ahorras un '+ah+' %':'')+'</small></span><b>'+euros(p.precio)+'</b></button>';
+  }).join("");
+  show("scr-lic");
+}
+async function buy(plan){
+  $("#licstatus").textContent="Abriendo el pago seguro…";
+  try{
+    const r=await _fetch(API+"/pago/crear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({plan})});
+    const j=await r.json(); if(r.ok&&j.url){ location.href=j.url; return; }
+  }catch(e){}
+  $("#licstatus").textContent="No se pudo abrir el pago. Inténtalo de nuevo en un momento.";
+}
+async function redeem(inp,stat){
+  const el=$("#"+stat), code=$("#"+inp).value.trim();
+  if(!code){ el.textContent="Escribe tu código."; return; }
+  el.textContent="Comprobando…";
+  const r=await redeemCode(code);
+  if(r.ok){ $("#"+inp).value=""; el.textContent="Listo: acceso activo hasta el "+fmtDate(r.j.exp)+"."; await checkLic(); return; }
+  el.textContent = r.status===404 ? "Ese código no existe. Revisa que esté bien escrito."
+    : r.status===409 ? "Ese código ya lo usa otra persona."
+    : r.status===429 ? "Demasiados intentos. Espera un minuto."
+    : "No se pudo comprobar ahora. Inténtalo de nuevo.";
+}
+let licLast=0;
+function licRecheck(){ if(me && document.visibilityState!=="hidden" && Date.now()-licLast>60000){ licLast=Date.now(); checkLic(); } }
+document.addEventListener("visibilitychange",licRecheck);
+setInterval(licRecheck,10*60*1000);
+
 async function wipeMyData(){
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
   try{ store.removeItem("bo_id"); store.removeItem("bo_ct"); sessionStorage.clear(); }catch(e){}
@@ -411,7 +538,9 @@ async function init(){
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   renderList();
-  subscribe();
+  try{ const pend=store.getItem("bo_lic_pending"); if(pend){ store.removeItem("bo_lic_pending"); await redeemCode(pend); } }catch(e){}
+  await checkLic();
+  if(!licBlocked) subscribe();
   initPush();
   handleInviteLink();
 }
@@ -436,8 +565,9 @@ function conn(ok){ const e=$("#connDot"); if(!e) return; e.className="pill "+(ok
 // Cada mensaje trae un número de secuencia (_s); al reconectar pedimos lo que falta (?last=).
 function subscribe(){
   try{ if(es) es.close(); }catch(e){}
+  if(licBlocked){ conn(false); return; }
   conn(false); beat=Date.now();
-  es=new EventSource(API+"/subscribe?id="+me.routingId+"&last="+lastSeq);
+  es=new EventSource(API+"/subscribe?id="+me.routingId+"&last="+lastSeq+(LIC?"&lic="+encodeURIComponent(LIC):""));
   es.onopen=()=>{ beat=Date.now(); conn(true); };
   es.addEventListener("ping",()=>{ beat=Date.now(); conn(true); });
   es.onmessage=ev=>{
@@ -641,7 +771,8 @@ async function sendMsg(){
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
     const t=await r.text();
-    msg.status = !r.ok ? "no enviado ⚠" : sendStatus(t);
+    msg.status = r.status===402 ? "acceso caducado ⚠" : !r.ok ? "no enviado ⚠" : sendStatus(t);
+    if(r.status===402) checkLic();
   }catch(e){ msg.status="no enviado ⚠"; }
   if(cur===pub) renderMessages(); renderList();
 }
@@ -665,7 +796,8 @@ async function sendPhoto(file){
   try{
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"m",t:"img",id,from:me.pubB64,blob}})});
-    msg.status = r.ok ? sendStatus(await r.text()) : "no enviado ⚠";
+    msg.status = r.ok ? sendStatus(await r.text()) : r.status===402 ? "acceso caducado ⚠" : "no enviado ⚠";
+    if(r.status===402) checkLic();
   }catch(e){ msg.status="no enviado ⚠"; }
   if(cur===pub) renderMessages(); renderList();
 }

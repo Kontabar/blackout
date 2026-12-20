@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Blackout · Administración</title>
+<style>
+  @font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope.woff2) format('woff2')}
+  :root{--fondo:#0e0e0d;--tarjeta:#1a1917;--borde:#2c2a26;--texto:#f4f2ec;--gris:#b8b3a6;--gris2:#8d887b;--dorado:#e3c27e;--grad:linear-gradient(135deg,#e3c27e,#a9853e);--verde:#8fe0b5;--rojo:#f07a6a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--texto);font-family:'Manrope',system-ui,sans-serif;font-size:15px;line-height:1.4}
+  .w{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:22px;margin:0 0 2px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--gris2);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px}
+  .box{background:var(--tarjeta);border:1px solid var(--borde);border-radius:20px;padding:16px;margin-bottom:14px}
+  h2{font-size:12px;color:var(--dorado);text-transform:uppercase;letter-spacing:2px;margin:0 0 10px}
+  input,select,textarea{width:100%;background:var(--fondo);border:2px solid var(--borde);color:var(--texto);border-radius:12px;padding:12px;font-size:16px;font-family:inherit;margin-top:8px;outline:0}
+  input:focus,select:focus{border-color:var(--dorado)}
+  button{background:var(--grad);color:#1a1407;border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+  button.sec{background:transparent;color:var(--texto);border:2px solid var(--borde)}
+  button.mini{padding:7px 10px;font-size:12.5px;border-radius:9px}
+  button.red{background:transparent;color:var(--rojo);border:2px solid #4a2a26}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1;min-width:120px}
+  .hint{color:var(--gris2);font-size:12.5px;margin-top:8px}
+  .ok{color:var(--verde)} .bad{color:var(--rojo)}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sw button{flex:none;min-width:110px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:8px 6px;border-bottom:1px solid var(--borde);text-align:left;vertical-align:middle}
+  th{color:var(--gris2);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--dorado)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid var(--borde)}
+  .t-activa{color:var(--verde);border-color:#2a4a3a}.t-aviso{color:var(--dorado);border-color:#5a4a26}.t-caducada{color:var(--rojo);border-color:#4a2a26}
+  #panel{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Blackout</h1>
+  <div class="sub">Administración de accesos</div>
+
+  <div class="box" id="login">
+    <h2>Entrar</h2>
+    <div class="hint" style="margin-top:0">Escribe la clave de administración (la que pusiste en Render como ADMIN_KEY).</div>
+    <input type="password" id="k" placeholder="Clave de administración" autocomplete="off" onkeydown="if(event.key==='Enter')entrar()">
+    <div class="row" style="margin-top:10px"><button onclick="entrar()">Entrar</button></div>
+    <div class="hint bad" id="lerr"></div>
+  </div>
+
+  <div id="panel">
+    <div class="box">
+      <h2>Exigir código de acceso</h2>
+      <div class="sw">
+        <div><b id="exTxt"></b><div class="hint" id="exHint" style="margin-top:4px"></div></div>
+        <button id="exBtn" onclick="alternar()"></button>
+      </div>
+      <div class="hint bad" id="warn"></div>
+    </div>
+
+    <div class="box">
+      <h2>Crear códigos</h2>
+      <div class="row">
+        <select id="plan"><option value="prueba">Prueba 15 días</option><option value="m1">1 mes</option><option value="m6">6 meses</option><option value="m12" selected>12 meses</option></select>
+        <input id="n" type="number" min="1" max="50" value="1" placeholder="Cantidad">
+      </div>
+      <input id="nota" placeholder="Nota para ti (p. ej. el nombre de la persona)" maxlength="60">
+      <div class="row" style="margin-top:10px"><button onclick="crear()">Crear</button></div>
+      <textarea id="nuevos" readonly style="display:none;min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace"></textarea>
+      <div class="row" id="nuevosBtns" style="display:none;margin-top:8px"><button class="sec" onclick="copiar(document.getElementById('nuevos').value)">Copiar códigos</button></div>
+      <div class="hint">El tiempo empieza a contar cuando la persona canjea el código, no cuando lo creas.</div>
+      <div class="hint" id="cerr"></div>
+    </div>
+
+    <div class="box">
+      <h2>Códigos <span id="tot" style="color:var(--gris2);letter-spacing:0"></span></h2>
+      <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Plan / nota</th><th>Estado</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
+      <div class="hint">«Liberar» deja que el código se canjee desde otra identidad (si la persona cambió de móvil y ya agotó sus 3 cambios).</div>
+    </div>
+  </div>
+</div>
+<script>
+const NOMBRES={prueba:"Prueba 15 días",m1:"1 mes",m6:"6 meses",m12:"12 meses"};
+let KEY=""; try{ KEY=sessionStorage.getItem("bo_admin")||""; }catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fd=t=>{ if(!t) return "—"; const d=new Date(t); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear(); };
+async function api(o){
+  const r=await fetch("/admin/api",{method:"POST",headers:{"content-type":"application/json","x-admin":KEY},body:JSON.stringify(o)});
+  let j=null; try{ j=await r.json(); }catch(e){}
+  return {s:r.status,j};
+}
+async function entrar(){
+  KEY=$("#k").value||KEY; const r=await api({accion:"listar"});
+  if(r.s===200){ try{ sessionStorage.setItem("bo_admin",KEY); }catch(e){} $("#login").style.display="none"; $("#panel").style.display="block"; pintar(r.j); }
+  else { KEY=""; $("#lerr").textContent = r.s===503 ? "El servidor no tiene puesta la clave de administración (ADMIN_KEY)." : r.s===429 ? "Demasiados intentos. Espera unos minutos." : "Clave incorrecta."; }
+}
+function pintar(d){
+  $("#exTxt").textContent = d.exigir ? "Activado: hace falta código para usar Blackout" : "Desactivado: todo el mundo puede entrar";
+  $("#exTxt").className = d.exigir ? "ok" : "";
+  $("#exHint").textContent = d.exigir ? "Quien no tenga un código vigente verá la pantalla de acceso." : "Enciéndelo cuando ya hayas repartido códigos a quienes usan Blackout hoy.";
+  $("#exBtn").textContent = d.exigir ? "Apagar" : "Encender"; $("#exBtn").className = d.exigir ? "sec" : "";
+  $("#warn").textContent = d.persistente ? "" : "Atención: el servidor no tiene disco; los códigos se perderían al reiniciar.";
+  $("#tot").textContent = "("+d.total+")";
+  $("#lista").innerHTML = d.codigos.map(c=>
+    '<tr><td><code>'+esc(c.code)+'</code></td><td>'+esc(NOMBRES[c.plan]||c.plan)+(c.nota?'<br><span style="color:var(--gris2)">'+esc(c.nota)+'</span>':'')+'</td>'+
+    '<td>'+(c.estado==="nueva"?'<span class="tag">sin usar</span>':'<span class="tag t-'+c.estado+'">'+c.estado+'</span><br><span style="color:var(--gris2)">hasta '+fd(c.exp)+'</span>')+'</td>'+
+    '<td style="white-space:nowrap"><button class="mini sec" data-a="msg" data-c="'+esc(c.code)+'">Mensaje</button> '+
+    (c.usado?'<button class="mini sec" data-a="lib" data-c="'+esc(c.code)+'">Liberar</button> ':'')+
+    '<button class="mini red" data-a="rev" data-c="'+esc(c.code)+'">Anular</button></td></tr>').join("") || '<tr><td colspan="4" style="color:var(--gris2)">Todavía no hay códigos.</td></tr>';
+}
+$("#lista").addEventListener("click",async e=>{
+  const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c;
+  if(b.dataset.a==="msg") return copiar("Tu código de acceso a Blackout: "+c+"\n\nEntra en "+location.origin+" , abre «Identidad» → «Tu acceso» y pégalo (o te lo pide al abrir).");
+  if(b.dataset.a==="rev"){ if(!confirm("¿Anular "+c+"? Quien lo tenga perderá el acceso.")) return; await api({accion:"revocar",code:c}); }
+  if(b.dataset.a==="lib"){ await api({accion:"liberar",code:c}); }
+  refrescar();
+});
+async function refrescar(){ const r=await api({accion:"listar"}); if(r.s===200) pintar(r.j); }
+async function alternar(){
+  const actual=$("#exBtn").textContent==="Apagar";
+  if(!actual && !confirm("Al encender, quien no tenga un código vigente dejará de poder usar Blackout (también tú). ¿Seguro?")) return;
+  await api({accion:"exigir",valor:!actual}); refrescar();
+}
+async function crear(){
+  $("#cerr").textContent="";
+  const r=await api({accion:"crear",plan:$("#plan").value,n:+$("#n").value||1,nota:$("#nota").value});
+  if(r.s!==200){ $("#cerr").textContent="No se pudo crear."; return; }
+  const t=$("#nuevos"); t.style.display="block"; t.value=r.j.codigos.join("\n"); $("#nuevosBtns").style.display="flex"; $("#nota").value=""; refrescar();
+}
+async function copiar(t){ try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } alert("Copiado."); }
+if(KEY) entrar();
+</script>
+</body>
+</html>

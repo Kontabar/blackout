@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Blackout · Tu código de acceso</title>
+<style>
+  @font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope.woff2) format('woff2')}
+  :root{--fondo:#0e0e0d;--tarjeta:#1a1917;--borde:#2c2a26;--texto:#f4f2ec;--gris:#b8b3a6;--dorado:#e3c27e;--grad:linear-gradient(135deg,#e3c27e,#a9853e)}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--fondo);color:var(--texto);font-family:'Manrope',system-ui,sans-serif;padding:20px}
+  .c{max-width:420px;width:100%;text-align:center}
+  h1{font-size:26px;margin:0 0 4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .box{background:var(--tarjeta);border:1px solid var(--borde);border-radius:24px;padding:22px;margin-top:18px}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;color:var(--dorado);word-break:break-all;margin:14px 0;letter-spacing:1px}
+  p{color:var(--gris);font-size:14px;line-height:1.5;margin:8px 0}
+  button,a.btn{display:block;width:100%;background:var(--grad);color:#1a1407;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;text-decoration:none;margin-top:10px}
+  button.sec{background:transparent;color:var(--texto);border:2px solid var(--borde)}
+</style>
+</head>
+<body>
+<div class="c">
+  <h1>Blackout</h1>
+  <p style="margin:0;letter-spacing:2px;font-size:11px;font-weight:800;text-transform:uppercase">Pago recibido</p>
+  <div class="box" id="b">
+    <p id="m">Preparando tu código…</p>
+    <div class="code" id="code" style="display:none"></div>
+    <button id="cp" class="sec" style="display:none" onclick="copiar()">Copiar código</button>
+    <a id="go" class="btn" style="display:none" href="/">Abrir Blackout</a>
+    <p id="n" style="display:none"><b>Guárdalo</b>: es tu llave. Se activa al introducirlo en Blackout y empieza a contar entonces. Si cambias de móvil lo necesitarás.</p>
+  </div>
+</div>
+<script>
+const s=new URLSearchParams(location.search).get("s")||"";
+const $=i=>document.getElementById(i);
+let code="";
+function mostrar(c){
+  code=c; $("code").textContent=c; $("code").style.display="block"; $("cp").style.display="block"; $("go").style.display="block"; $("n").style.display="block";
+  $("m").textContent="Este es tu código de acceso:";
+  try{ localStorage.setItem("bo_lic_pending",c); }catch(e){} // si abres Blackout en este mismo navegador, se activa solo
+  history.replaceState(null,"","/gracias.html"); // la dirección con el identificador de pago ya no se queda en el historial
+}
+async function copiar(){ try{ await navigator.clipboard.writeText(code); $("cp").textContent="Copiado ✓"; }catch(e){ $("cp").textContent="Mantén pulsado el código para copiarlo"; } }
+(async()=>{
+  if(!s){ $("m").textContent="Falta el identificador del pago. Si ya pagaste, escríbenos."; return; }
+  for(let i=0;i<20;i++){ // Stripe avisa al servidor unos segundos después de pagar
+    try{ const r=await fetch("/pago/codigo?s="+encodeURIComponent(s),{cache:"no-store"}); if(r.ok){ mostrar((await r.json()).code); return; } }catch(e){}
+    await new Promise(r=>setTimeout(r,2000));
+  }
+  $("m").textContent="Tu pago está confirmándose. Recarga esta página en un minuto: aquí aparecerá tu código.";
+})();
+</script>
+</body>
+</html>

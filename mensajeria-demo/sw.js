@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v7";
+const CACHE = "blackout-v8";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -39,7 +39,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // No interceptar el relay (mensajes/llamadas en vivo) ni lo que no sea GET.
   if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send" ||
-      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe") return;
+      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe" ||
+      url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html") return;
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();
