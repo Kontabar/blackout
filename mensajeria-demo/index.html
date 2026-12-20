@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e0e0d">
+<script>try{var t=localStorage.getItem("bo_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,10 +24,25 @@
   :root{
     --fondo:#0e0e0d; --tarjeta:#1a1917; --tarjeta2:#23211d; --borde:#2c2a26; --texto:#f4f2ec; --gris:#b8b3a6; --gris2:#827d72;
     --dorado:#e3c27e; --dorado-osc:#a9853e; --verde:#8fe0b5; --rojo:#f07a6a;
-    --grad:linear-gradient(135deg,#e3c27e,#a9853e);
+    --grad:linear-gradient(135deg,#e3c27e,#a9853e); --dorado-cl:#f0d9a0; --glow:227,194,126;
     --bg:var(--fondo); --txt:var(--texto); --muted:var(--gris); --green:var(--dorado); --panel:var(--tarjeta); --line:var(--borde);
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
+  /* temas de color (se elige en Mi identidad → Seguridad y aspecto) */
+  :root[data-theme=plata]{--dorado:#c4d2ee;--dorado-osc:#6e82ab;--dorado-cl:#dbe5f8;--grad:linear-gradient(135deg,#cfdcf5,#6e82ab);--glow:196,210,238}
+  :root[data-theme=esmeralda]{--dorado:#7fdcb0;--dorado-osc:#2f8f6a;--dorado-cl:#b5f0d3;--grad:linear-gradient(135deg,#8fe6bd,#2f8f6a);--glow:127,220,176}
+  :root[data-theme=granate]{--dorado:#f2a3b3;--dorado-osc:#b04a63;--dorado-cl:#f8c9d3;--grad:linear-gradient(135deg,#f5b3c1,#b04a63);--glow:242,163,179}
+  .swatches{display:flex;gap:12px;margin-top:10px}
+  .sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--borde);cursor:pointer;padding:0}
+  .sw.on{border-color:var(--texto);box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--dorado)}
+  /* al salir de la app (selector de apps) la pantalla se tapa si hay PIN */
+  body.cover .app{visibility:hidden}
+  body.decoy #secbox{display:none}
+  .pinin{font-size:28px;letter-spacing:10px;text-align:center}
+  .note{background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;padding:13px 15px;margin:0 14px 10px;cursor:pointer}
+  .note b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .note small{color:var(--gris2);font-size:12px}
+  textarea.fld{resize:none;min-height:46vh;line-height:1.45}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* Comportamiento de app: pantalla fija, sin zoom, sin movimiento lateral ni "tirar para recargar" */
   html{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
@@ -38,7 +54,7 @@
   button{font-family:inherit;color:inherit}
   .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
   .app{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden;
-    background:radial-gradient(120% 55% at 50% -8%,rgba(227,194,126,.13),transparent 62%),var(--fondo)}
+    background:radial-gradient(120% 55% at 50% -8%,rgba(var(--glow),.13),transparent 62%),var(--fondo)}
   @media(min-width:520px){.app{border-left:1px solid var(--borde);border-right:1px solid var(--borde)}}
   .screen{position:absolute;inset:0;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
   .screen.on{display:flex;animation:enter .3s cubic-bezier(.2,.8,.2,1)}
@@ -62,7 +78,7 @@
   #chatlist{padding:4px 14px 120px}
   .row{display:flex;align-items:center;gap:14px;padding:13px 14px;margin-bottom:10px;cursor:pointer;background:var(--tarjeta);border:1px solid var(--borde);border-radius:22px;transition:transform .12s,border-color .15s}
   .row:active{transform:scale(.985);border-color:var(--dorado-osc)}
-  .av{width:50px;height:50px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1a1407;background:var(--grad);box-shadow:0 0 0 3px var(--fondo),0 0 0 4.5px rgba(227,194,126,.35)}
+  .av{width:50px;height:50px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1a1407;background:var(--grad);box-shadow:0 0 0 3px var(--fondo),0 0 0 4.5px rgba(var(--glow),.35)}
   .rtext{flex:1;min-width:0}
   .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .rname{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,11 +95,11 @@
   .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 26px 10px}
   .emblem{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--dorado);
     background:radial-gradient(circle at 50% 35%,#2a2519,#16150f);border:1px solid var(--dorado-osc);
-    box-shadow:0 0 0 10px rgba(227,194,126,.06),0 0 0 22px rgba(227,194,126,.03),0 10px 50px rgba(227,194,126,.22);animation:glow 3.2s ease-in-out infinite}
+    box-shadow:0 0 0 10px rgba(var(--glow),.06),0 0 0 22px rgba(var(--glow),.03),0 10px 50px rgba(var(--glow),.22);animation:glow 3.2s ease-in-out infinite}
   .emblem .i{width:46px;height:46px;stroke-width:1.5}
-  .emblem.sm{width:68px;height:68px;box-shadow:0 0 0 7px rgba(227,194,126,.06),0 8px 30px rgba(227,194,126,.18)}
+  .emblem.sm{width:68px;height:68px;box-shadow:0 0 0 7px rgba(var(--glow),.06),0 8px 30px rgba(var(--glow),.18)}
   .emblem.sm .i{width:30px;height:30px}
-  @keyframes glow{50%{box-shadow:0 0 0 12px rgba(227,194,126,.09),0 0 0 28px rgba(227,194,126,.02),0 10px 64px rgba(227,194,126,.32)}}
+  @keyframes glow{50%{box-shadow:0 0 0 12px rgba(var(--glow),.09),0 0 0 28px rgba(var(--glow),.02),0 10px 64px rgba(var(--glow),.32)}}
   .hero h2{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:34px 0 8px}
   .hero p{color:var(--gris);margin:0 0 22px;max-width:300px}
   .feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
@@ -94,7 +110,7 @@
     background:rgba(26,25,23,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--borde);border-radius:34px;box-shadow:0 12px 40px rgba(0,0,0,.55);z-index:5}
   .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gris2);font-size:11px;font-weight:700;cursor:pointer;width:84px;padding:6px 0}
   .tab.on{color:var(--dorado)}
-  .tab.add{width:60px;height:60px;margin-top:-26px;border-radius:50%;background:var(--grad);color:#1a1407;justify-content:center;box-shadow:0 8px 26px rgba(227,194,126,.4),0 0 0 6px var(--fondo);padding:0}
+  .tab.add{width:60px;height:60px;margin-top:-26px;border-radius:50%;background:var(--grad);color:#1a1407;justify-content:center;box-shadow:0 8px 26px rgba(var(--glow),.4),0 0 0 6px var(--fondo);padding:0}
   .tab.add .i{width:28px;height:28px;stroke-width:2.2}
   .tab:active{transform:scale(.94)}
   /* conversación */
@@ -110,7 +126,7 @@
   .msg{max-width:82%;padding:8px 12px 5px;border-radius:18px;font-size:16px;line-height:1.35;position:relative;border:1.5px solid transparent;white-space:pre-wrap;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
   .in{align-self:flex-start;background:var(--tarjeta2);border-color:#3d3a33;border-bottom-left-radius:5px}
-  .out{align-self:flex-end;background:var(--grad);color:#1a1407;font-weight:600;border-color:#f0d9a0;border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(227,194,126,.16)}
+  .out{align-self:flex-end;background:var(--grad);color:#1a1407;font-weight:600;border-color:var(--dorado-cl);border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(var(--glow),.16)}
   .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
   .meta{font-size:11px;font-weight:600;color:var(--gris2);text-align:right;margin-top:3px;white-space:normal}
   .out .meta{color:rgba(26,20,7,.58)}
@@ -122,7 +138,7 @@
   .composer input[type=text]:focus{border-color:var(--dorado)}
   .composer input::placeholder{color:var(--gris2)}
   .composer .ic{width:42px;height:42px}
-  .send{background:var(--grad)!important;color:#1a1407!important;width:44px!important;height:44px!important;box-shadow:0 4px 16px rgba(227,194,126,.35)}
+  .send{background:var(--grad)!important;color:#1a1407!important;width:44px!important;height:44px!important;box-shadow:0 4px 16px rgba(var(--glow),.35)}
   .send .i{stroke-width:2.4}
   .status{font-size:12px;font-weight:600;color:var(--gris2);padding:0 18px;min-height:0;text-align:center}
   /* llamadas */
@@ -137,7 +153,7 @@
   /* identidad / añadir */
   .sect{padding:20px 20px 4px;color:var(--dorado);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px}
   .box{margin:8px 14px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:24px;padding:18px}
-  .qrwrap{background:#fff;border-radius:20px;padding:14px;width:fit-content;margin:0 auto;box-shadow:0 0 0 1px var(--dorado-osc),0 10px 44px rgba(227,194,126,.2)}
+  .qrwrap{background:#fff;border-radius:20px;padding:14px;width:fit-content;margin:0 auto;box-shadow:0 0 0 1px var(--dorado-osc),0 10px 44px rgba(var(--glow),.2)}
   .qrwrap svg{display:block;width:196px;height:196px}
   .mycode{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--gris2);margin-top:14px;text-align:center}
   .btn{background:var(--grad);color:#1a1407;border:0;border-radius:16px;padding:15px 14px;font-size:16px;font-weight:800;cursor:pointer;width:100%;margin-top:10px;transition:transform .1s}
@@ -185,6 +201,7 @@
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M10 3h4"/></symbol>
 </svg>
 <div class="app">
@@ -197,6 +214,7 @@
         <div class="tag">MÁXIMA PRIVACIDAD</div>
       </div>
       <span id="connDot" class="pill wait"><i></i>Conectando</span>
+      <button class="ic" id="lockBtn" title="Bloquear ahora" aria-label="Bloquear ahora" onclick="lockNow()" style="display:none"><svg class="i"><use href="#i-lock"/></svg></button>
       <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none"><svg class="i"><use href="#i-bell"/></svg></button>
     </div>
     <div class="installbar" id="installbar">
@@ -215,6 +233,7 @@
     <div class="scroll" id="chatlist"></div>
     <nav class="tabs">
       <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
+      <button class="tab" onclick="openNotes()"><svg class="i"><use href="#i-note"/></svg>Notas</button>
       <button class="tab add" title="Nuevo contacto" onclick="openIdentity(true)"><svg class="i"><use href="#i-plus"/></svg></button>
       <button class="tab" onclick="openIdentity()"><svg class="i"><use href="#i-key"/></svg>Identidad</button>
     </nav>
@@ -282,7 +301,28 @@
         <input class="fld" id="liccode2" placeholder="Código de acceso (BO-XXXX-XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" spellcheck="false">
         <button class="btn sec" onclick="redeem('liccode2','licstatus2')">Activar o renovar con un código</button>
         <div class="hint" id="licstatus2"></div>
-        <div class="hint"><a href="terminos.html" target="_blank" rel="noopener" style="color:#e3c27e">Términos de uso</a> · <a href="privacidad.html" target="_blank" rel="noopener" style="color:#e3c27e">Privacidad</a></div>
+        <div class="hint"><a href="terminos.html" target="_blank" rel="noopener" style="color:var(--dorado)">Términos de uso</a> · <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--dorado)">Privacidad</a></div>
+      </div>
+      <div id="secbox">
+      <div class="sect">Seguridad y aspecto</div>
+      <div class="box">
+        <div id="pinline" style="font-weight:700"></div>
+        <button class="btn sec" id="pinBtn" onclick="pinSetup('real')">Crear PIN</button>
+        <button class="btn sec" id="pinFakeBtn" onclick="pinSetup('fake')" style="display:none">PIN señuelo</button>
+        <button class="btn sec" id="pinOffBtn" onclick="pinRemove()" style="display:none">Quitar el PIN</button>
+        <div id="pinopts" style="display:none">
+          <div class="label" style="margin-top:14px">Bloquear la app…</div>
+          <select class="fld" id="autolock" onchange="setAutolock(this.value)">
+            <option value="0">En cuanto salgo de ella</option>
+            <option value="30">A los 30 segundos</option>
+            <option value="60">Al minuto</option>
+            <option value="300">A los 5 minutos</option>
+          </select>
+        </div>
+        <div class="hint">El PIN tapa la app y cifra tus notas. El <b>PIN señuelo</b> abre una app vacía y sin conexión, para enseñarla si te obligan. Es una barrera contra quien coja tu móvil, no contra un laboratorio forense.</div>
+        <div class="label" style="margin-top:14px">Color de la app</div>
+        <div class="swatches" id="swatches"></div>
+      </div>
       </div>
       <div class="sect" id="addsec">Añadir contacto</div>
       <div class="box">
@@ -331,7 +371,7 @@
       <div class="sect">Seguridad de la red</div>
       <div class="box">
         <label style="display:flex;gap:10px;align-items:center;cursor:pointer">
-          <input type="checkbox" id="inviteonly" onchange="toggleInviteOnly(this.checked)" style="accent-color:#e3c27e;width:20px;height:20px">
+          <input type="checkbox" id="inviteonly" onchange="toggleInviteOnly(this.checked)" style="accent-color:var(--dorado);width:20px;height:20px">
           <span>Solo aceptar contactos con invitación de mi organización</span>
         </label>
         <div class="hint">Medida de confianza y gestión, no de cifrado: evita cuentas falsas y suplantadores.</div>
@@ -356,8 +396,8 @@
           <li>Es una versión beta y todavía <b>no está auditada por un tercero</b>.</li>
         </ul>
         <div style="display:flex;gap:16px;margin:6px 0 12px;font-size:14px">
-          <a href="terminos.html" target="_blank" rel="noopener" style="color:#e3c27e">Términos de uso</a>
-          <a href="privacidad.html" target="_blank" rel="noopener" style="color:#e3c27e">Política de privacidad</a>
+          <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--dorado)">Términos de uso</a>
+          <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--dorado)">Política de privacidad</a>
         </div>
         <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;margin-bottom:10px;cursor:pointer">
           <input type="checkbox" id="termAge" style="margin-top:3px;width:20px;height:20px;flex:none" onchange="termsUpd()">
@@ -370,6 +410,51 @@
         <button class="btn" id="termBtn" disabled style="opacity:.45" onclick="acceptTerms()">Aceptar y continuar</button>
       </div>
       <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: BLOQUEO CON PIN -->
+  <div id="scr-pin" class="screen">
+    <div class="bar"><div class="brand"><div class="wordmark">Sigilo</div><div class="tag">BLOQUEADO</div></div></div>
+    <div class="scroll">
+      <div class="hero" style="padding-top:20px"><div class="emblem sm"><svg class="i"><use href="#i-lock"/></svg></div></div>
+      <div class="box">
+        <input class="fld pinin" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')pinUnlock()">
+        <button class="btn" onclick="pinUnlock()">Entrar</button>
+        <div class="hint" id="pinMsg" style="text-align:center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: NOTAS PRIVADAS -->
+  <div id="scr-notes" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Notas privadas</h1>
+      <button class="ic" onclick="newNote()" aria-label="Nueva nota" id="noteAdd"><svg class="i"><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="scroll" id="notelist"></div>
+  </div>
+  <div id="scr-note" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="closeNote()" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Nota</h1>
+      <button class="ic" onclick="delNote()" aria-label="Borrar nota"><svg class="i"><use href="#i-trash"/></svg></button>
+    </div>
+    <div class="scroll"><div class="box"><textarea class="fld" id="noteText" style="margin-top:0" placeholder="Escribe aquí. Solo se abre con tu PIN." oninput="noteEdit()"></textarea></div></div>
+  </div>
+
+  <!-- HOJA: CREAR PIN -->
+  <div class="sheet" id="pinsheet" onclick="if(event.target===this)pinSheetClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="pinsTitle">Crea tu PIN</h3>
+      <p id="pinsText">De 4 a 8 números. Si lo olvidas, las notas no se pueden recuperar.</p>
+      <input class="fld pinin" id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN nuevo">
+      <input class="fld pinin" id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Repítelo" onkeydown="if(event.key==='Enter')pinSave()">
+      <div class="hint" id="pinsErr" style="color:var(--rojo)"></div>
+      <button class="btn" onclick="pinSave()">Guardar</button>
+      <button class="btn sec" onclick="pinSheetClose()">Cancelar</button>
     </div>
   </div>
 
@@ -447,7 +532,8 @@ function acceptTerms(){
   try{ localStorage.setItem("bo_terms",TERMS_V); localStorage.setItem("bo_terms_at",new Date().toISOString()); }catch(e){}
   termsOk=true; show("scr-list"); handleInviteLink();
 }
-function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+let locked=false, decoy=false; // bloqueo con PIN / modo señuelo
+function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -550,8 +636,9 @@ document.addEventListener("visibilitychange",licRecheck);
 setInterval(licRecheck,10*60*1000);
 
 async function wipeMyData(){
+  if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ store.removeItem("bo_id"); store.removeItem("bo_ct"); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_autolock"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
 }
@@ -580,6 +667,8 @@ async function init(){
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   renderList();
+  renderSecurity();
+  if(hasPin()){ locked=true; show("scr-pin"); }
   if(!termsOk) show("scr-terms");
   let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
   try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
@@ -591,6 +680,7 @@ async function init(){
   handleInviteLink();
 }
 function saveContacts(){
+  if(decoy) return; // en modo señuelo nunca se toca lo guardado
   try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified})))); }catch(e){}
 }
 function renderIdentity(){
@@ -606,12 +696,13 @@ function openIdentity(add){ idstatus(""); show("scr-id");
   setTimeout(()=>{ const sc=document.querySelector("#scr-id .scroll"); if(!sc) return; if(add){ const e=$("#addsec"); if(e) sc.scrollTo({top:e.offsetTop-8,behavior:"smooth"}); } else sc.scrollTop=0; },40); }
 
 let es=null, beat=0, lastSeq=0;
-function conn(ok){ const e=$("#connDot"); if(!e) return; e.className="pill "+(ok?"ok":"wait"); e.innerHTML="<i></i>"+(ok?"En línea":"Conectando"); }
+function conn(ok){ const e=$("#connDot"); if(!e) return; if(decoy){ e.className="pill"; e.innerHTML="<i></i>Sin conexión"; return; } e.className="pill "+(ok?"ok":"wait"); e.innerHTML="<i></i>"+(ok?"En línea":"Conectando"); }
 // Reconexión robusta: en móvil la conexión se corta sin avisar al pasar a segundo plano.
 // Cada mensaje trae un número de secuencia (_s); al reconectar pedimos lo que falta (?last=).
 function subscribe(){
   try{ if(es) es.close(); }catch(e){}
   if(licBlocked){ conn(false); return; }
+  if(decoy){ conn(false); return; } // con el PIN señuelo la app no se conecta
   conn(false); beat=Date.now();
   es=new EventSource(API+"/subscribe?id="+me.routingId+"&last="+lastSeq+(LIC?"&lic="+encodeURIComponent(LIC):""));
   es.onopen=()=>{ beat=Date.now(); conn(true); };
@@ -724,6 +815,7 @@ async function dec(key,blob){
 }
 
 async function addContact(){
+  if(decoy){ idstatus("Sin conexión: no se puede añadir ahora."); return; }
   const raw=$("#peercode").value.trim();
   const customAlias=$("#peeralias").value.trim();
   if(!raw){idstatus("falta el código.");return;}
@@ -804,7 +896,7 @@ function statusText(m){
   return esc(m.status||"enviado ✓");
 }
 async function sendMsg(){
-  if(!cur){return;}
+  if(!cur||decoy){return;}
   const text=$("#msg").value.trim(); if(!text)return;
   const pub=cur, c=contacts.get(pub);
   const id=crypto.randomUUID();
@@ -832,7 +924,7 @@ async function downscale(file){
   return cv.toDataURL("image/jpeg",0.7);
 }
 async function sendPhoto(file){
-  if(!cur){return;}
+  if(!cur||decoy){return;}
   status("cifrando foto…");
   const pub=cur, c=contacts.get(pub), id=crypto.randomUUID();
   const dataUrl=await downscale(file);
@@ -1195,6 +1287,159 @@ if(window.visualViewport){
   };
   window.visualViewport.addEventListener("resize",fit); window.visualViewport.addEventListener("scroll",fit); fit();
 }
+// ===== PIN, PIN señuelo, notas privadas y colores =====
+// El PIN no se guarda: solo se guarda una "llave de notas" aleatoria cifrada con él (PBKDF2 + AES-GCM).
+// Las notas se guardan cifradas con esa llave. El PIN señuelo se guarda solo como huella (hash).
+const PBK=300000;
+let NKraw=null, NK=null, notes=[], notesBad=false, stash=null, needSub=false, hideAt=0, pinMode="real", noteId=null, saveT=null;
+const hasPin=()=>{ try{ return !!store.getItem("bo_pin"); }catch(e){ return false; } };
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64big=u=>{ let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); };
+const pbBase=pin=>crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveKey","deriveBits"]);
+async function pinKey(pin,salt){ return crypto.subtle.deriveKey({name:"PBKDF2",salt:unb64(salt),iterations:PBK,hash:"SHA-256"},await pbBase(pin),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]); }
+async function pinHash(pin,salt){ return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:unb64(salt),iterations:PBK,hash:"SHA-256"},await pbBase(pin),256)); }
+async function sealRaw(key,bytes){ const iv=rnd(12); const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes)); const o=new Uint8Array(12+ct.length); o.set(iv); o.set(ct,12); return b64big(o); }
+async function openRaw(key,s){ const o=unb64(s); return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:o.slice(0,12)},key,o.slice(12))); }
+const nkFrom=raw=>crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);
+const pinOk=p=>/^\d{4,8}$/.test(p);
+const getAutolock=()=>{ try{ const v=store.getItem("bo_autolock"); return v===null?30:Number(v); }catch(e){ return 30; } };
+function setAutolock(v){ try{ store.setItem("bo_autolock",String(Number(v)||0)); }catch(e){} }
+
+const THEMES=[["dorado","#e3c27e","Dorado"],["plata","#c4d2ee","Plata"],["esmeralda","#7fdcb0","Esmeralda"],["granate","#f2a3b3","Granate"]];
+function curTheme(){ return document.documentElement.getAttribute("data-theme")||"dorado"; }
+function setTheme(t){
+  if(t==="dorado"){ document.documentElement.removeAttribute("data-theme"); try{ store.removeItem("bo_theme"); }catch(e){} }
+  else{ document.documentElement.setAttribute("data-theme",t); try{ store.setItem("bo_theme",t); }catch(e){} }
+  renderSecurity();
+}
+function renderSecurity(){
+  const has=hasPin(); let F=false; try{ F=!!store.getItem("bo_pin_f"); }catch(e){}
+  $("#pinline").textContent = has ? "PIN activado"+(F?" · señuelo activado":"") : "Sin PIN: quien coja tu móvil con la app abierta lo ve todo.";
+  $("#pinBtn").textContent = has?"Cambiar PIN":"Crear PIN";
+  $("#pinFakeBtn").textContent = F?"Cambiar PIN señuelo":"Crear PIN señuelo";
+  for(const id of ["pinFakeBtn","pinOffBtn"]) $("#"+id).style.display=has?"":"none";
+  $("#pinopts").style.display=has?"":"none";
+  $("#autolock").value=String(getAutolock());
+  $("#lockBtn").style.display=has?"":"none";
+  const sw=$("#swatches"); sw.innerHTML="";
+  for(const [k,col,name] of THEMES){ const b=document.createElement("button"); b.className="sw"+(curTheme()===k?" on":""); b.style.background=col; b.title=name; b.setAttribute("aria-label",name); b.onclick=()=>setTheme(k); sw.appendChild(b); }
+}
+
+function pinSetup(mode){
+  if(decoy) return;
+  pinMode=mode; $("#pinNew").value=""; $("#pinNew2").value=""; $("#pinsErr").textContent="";
+  $("#pinsTitle").textContent = mode==="fake" ? "PIN señuelo" : (hasPin()?"Cambia tu PIN":"Crea tu PIN");
+  $("#pinsText").textContent = mode==="fake" ? "Distinto de tu PIN. Al escribirlo se abre una app vacía y sin conexión, para enseñarla si te obligan." : "De 4 a 8 números. Si lo olvidas, las notas no se pueden recuperar.";
+  $("#pinsheet").classList.add("on"); setTimeout(()=>{ try{ $("#pinNew").focus(); }catch(e){} },300);
+}
+function pinSheetClose(){ $("#pinsheet").classList.remove("on"); $("#pinNew").value=""; $("#pinNew2").value=""; }
+async function pinSave(){
+  const a=$("#pinNew").value, b=$("#pinNew2").value, err=$("#pinsErr");
+  if(!pinOk(a)){ err.textContent="Usa de 4 a 8 números."; return; }
+  if(a!==b){ err.textContent="Los dos PIN no coinciden."; return; }
+  try{
+    if(pinMode==="real"){
+      const F=JSON.parse(store.getItem("bo_pin_f")||"null");
+      if(F && await pinHash(a,F.s)===F.h){ err.textContent="Tiene que ser distinto del PIN señuelo."; return; }
+      const raw=NKraw||rnd(32), s=b64(rnd(16));
+      store.setItem("bo_pin",JSON.stringify({s,w:await sealRaw(await pinKey(a,s),raw)}));
+      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; }
+    }else{
+      const P=JSON.parse(store.getItem("bo_pin")||"null"); let same=false;
+      try{ await openRaw(await pinKey(a,P.s),P.w); same=true; }catch(e){}
+      if(same){ err.textContent="Tiene que ser distinto de tu PIN."; return; }
+      const s=b64(rnd(16)); store.setItem("bo_pin_f",JSON.stringify({s,h:await pinHash(a,s)}));
+    }
+  }catch(e){ err.textContent="No se pudo guardar."; return; }
+  pinSheetClose(); renderSecurity(); if($("#scr-notes").classList.contains("on")) renderNotes();
+}
+function pinRemove(){
+  if(decoy) return;
+  if(!confirm("Se quita el PIN y se BORRAN tus notas privadas (están cifradas con él). ¿Seguro?")) return;
+  try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes"]) store.removeItem(k); }catch(e){}
+  NKraw=NK=null; notes=[]; renderSecurity();
+}
+
+async function pinUnlock(){
+  const inp=$("#pinInput"), pin=inp.value, msg=$("#pinMsg");
+  let f={n:0,t:0}; try{ f=JSON.parse(store.getItem("bo_pinf")||'{"n":0,"t":0}'); }catch(e){}
+  const wait=(f.t||0)-Date.now(); if(wait>0){ msg.textContent="Espera "+Math.ceil(wait/1000)+" s para volver a probar."; return; }
+  if(!pinOk(pin)){ msg.textContent="Escribe tu PIN (4 a 8 números)."; return; }
+  let P=null; try{ P=JSON.parse(store.getItem("bo_pin")||"null"); }catch(e){}
+  if(!P){ locked=false; show("scr-list"); return; }
+  msg.textContent="Comprobando…";
+  let kind=null, raw=null;
+  try{ raw=await openRaw(await pinKey(pin,P.s),P.w); kind="real"; }catch(e){}
+  if(!kind){ try{ const F=JSON.parse(store.getItem("bo_pin_f")||"null"); if(F && await pinHash(pin,F.s)===F.h) kind="fake"; }catch(e){} }
+  inp.value="";
+  if(!kind){
+    f.n=(f.n||0)+1; if(f.n>=5) f.t=Date.now()+Math.min(600,30*(f.n-4))*1000;
+    try{ store.setItem("bo_pinf",JSON.stringify(f)); }catch(e){}
+    msg.textContent="PIN incorrecto."+(f.n>=5?" Espera un poco antes de volver a probar.":"");
+    return;
+  }
+  try{ store.removeItem("bo_pinf"); }catch(e){}
+  msg.textContent=""; locked=false;
+  if(kind==="real"){
+    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes();
+    if(needSub){ needSub=false; subscribe(); }
+  }else{
+    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null;
+    try{ if(es) es.close(); }catch(e){} conn(false);
+  }
+  document.body.classList.toggle("decoy",decoy);
+  renderList(); renderSecurity(); show("scr-list");
+}
+function lockNow(){
+  if(!hasPin()) return;
+  flushNote();
+  if(decoy){ contacts.clear(); if(stash) for(const [k,v] of stash) contacts.set(k,v); stash=null; decoy=false; needSub=true; document.body.classList.remove("decoy"); }
+  locked=true; NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
+  $("#msgs").innerHTML=""; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
+  for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
+  show("scr-pin");
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!hasPin()) return;
+  const al=getAutolock();
+  if(document.hidden){ hideAt=Date.now(); document.body.classList.add("cover"); if(al===0&&!locked) lockNow(); }
+  else{ document.body.classList.remove("cover"); if(!locked&&hideAt&&Date.now()-hideAt>al*1000) lockNow(); }
+});
+
+async function loadNotes(){
+  notes=[]; notesBad=false;
+  try{ const s=store.getItem("bo_notes"); if(s&&NK) notes=JSON.parse(new TextDecoder().decode(await openRaw(NK,s))); }catch(e){ notes=[]; notesBad=true; }
+}
+async function saveNotes(){
+  if(decoy||!NK||notesBad) return; // en modo señuelo nada se guarda
+  try{ store.setItem("bo_notes",await sealRaw(NK,new TextEncoder().encode(JSON.stringify(notes)))); }catch(e){}
+}
+function openNotes(){ renderNotes(); show("scr-notes"); }
+function renderNotes(){
+  const el=$("#notelist"), add=$("#noteAdd");
+  if(!hasPin()){
+    add.style.display="none";
+    el.innerHTML='<div class="empty">Para guardar notas privadas primero crea un PIN: así se guardan cifradas y solo se abren con él.<br><br><button class="btn" onclick="pinSetup(\'real\')">Crear PIN</button></div>';
+    return;
+  }
+  add.style.display="";
+  if(notesBad){ el.innerHTML='<div class="empty">No se han podido abrir las notas guardadas. No se modifican.</div>'; add.style.display="none"; return; }
+  if(!notes.length){ el.innerHTML='<div class="empty">Aún no tienes notas. Pulsa + para escribir una.</div>'; return; }
+  el.innerHTML='<div style="height:6px"></div>';
+  for(const n of [...notes].sort((a,b)=>b.t-a.t)){
+    const d=document.createElement("div"); d.className="note";
+    const first=(n.x||"").split("\n")[0].trim().slice(0,60)||"Nota vacía";
+    d.innerHTML="<b>"+esc(first)+"</b><small>"+fmtDate(n.t)+"</small>";
+    d.onclick=()=>openNote(n.id); el.appendChild(d);
+  }
+}
+function newNote(){ if(!hasPin()||notesBad) return; const n={id:crypto.randomUUID(),t:Date.now(),x:""}; notes.unshift(n); openNote(n.id); }
+function openNote(id){ const n=notes.find(x=>x.id===id); if(!n) return; noteId=id; $("#noteText").value=n.x; show("scr-note"); setTimeout(()=>{ try{ if(!n.x) $("#noteText").focus(); }catch(e){} },300); }
+function noteEdit(){ const n=notes.find(x=>x.id===noteId); if(!n) return; n.x=$("#noteText").value; n.t=Date.now(); clearTimeout(saveT); saveT=setTimeout(saveNotes,600); }
+function flushNote(){ clearTimeout(saveT); if(noteId){ const n=notes.find(x=>x.id===noteId); if(n&&!(n.x||"").trim()) notes=notes.filter(x=>x!==n); } saveNotes(); }
+function closeNote(){ flushNote(); noteId=null; renderNotes(); show("scr-notes"); }
+function delNote(){ if(!noteId||!confirm("¿Borrar esta nota? No se puede recuperar.")) return; notes=notes.filter(x=>x.id!==noteId); noteId=null; clearTimeout(saveT); saveNotes(); renderNotes(); show("scr-notes"); }
+
 // pantalla de inicio
 setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("gone"); setTimeout(()=>s.remove(),600); } },900);
 init();
