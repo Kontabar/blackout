@@ -2,8 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0c0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackout">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Blackout</title>
 <script src="qrcode.js"></script>
@@ -13,18 +20,23 @@
     --out:#403512; --in:#1d1f25; --txt:#e9edef; --muted:#9a9a92; --green:#d8b45a;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--txt);
-    font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-  .app{max-width:460px;margin:0 auto;height:100vh;height:100dvh;position:relative;background:var(--bg);overflow:hidden;border-left:1px solid #000;border-right:1px solid #000}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* Comportamiento de app: pantalla fija, sin zoom, sin movimiento lateral ni "tirar para recargar" */
+  html{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:var(--bg);color:var(--txt);
+    font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,.mycode,.msg,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  .app{max-width:460px;margin:0 auto;height:100%;position:relative;background:var(--bg);overflow:hidden;border-left:1px solid #000;border-right:1px solid #000;
+    padding-top:env(safe-area-inset-top)}
   .screen{position:absolute;inset:0;display:none;flex-direction:column}
   .screen.on{display:flex}
   .bar{background:var(--header);display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:56px}
   .bar h1{font-size:18px;margin:0;font-weight:600;flex:1}
   .bar .ic{background:none;border:0;color:var(--txt);font-size:20px;cursor:pointer;padding:4px;line-height:1}
   .back{font-size:22px}
-  .scroll{flex:1;overflow:auto}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .green{color:var(--green)}
   /* lista de chats */
   .row{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #141f26}
@@ -38,7 +50,7 @@
   .empty{color:var(--muted);text-align:center;padding:50px 24px;font-size:14px}
   .fab{position:absolute;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--green);color:#1a1405;border:0;font-size:26px;line-height:56px;padding:0;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);z-index:5}
   /* conversación */
-  #msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px;
+  #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:12px;display:flex;flex-direction:column;gap:6px;
     background:var(--bg)}
   .msg{max-width:80%;padding:6px 9px 5px;border-radius:9px;font-size:14.5px;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.3)}
   .in{align-self:flex-start;background:var(--in);border-top-left-radius:3px}
@@ -49,7 +61,8 @@
   .vanishing{animation:fade 15s linear forwards}
   @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
   .composer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--header)}
-  .composer input[type=text]{flex:1;background:#2a3942;border:0;color:var(--txt);border-radius:20px;padding:10px 14px;font-size:15px}
+  .composer{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .composer input[type=text]{flex:1;min-width:0;background:#2a3942;border:0;color:var(--txt);border-radius:20px;padding:10px 14px;font-size:16px}
   .composer .ic{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:4px}
   .send{background:var(--green)!important;color:#1a1405!important;width:42px;height:42px;border-radius:50%;font-size:18px;flex-shrink:0}
   .banner{display:none;align-items:center;gap:8px;padding:9px 14px;font-size:14px}
@@ -66,7 +79,12 @@
   .mycode{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--muted);margin-top:12px;text-align:center}
   .btn{background:var(--green);color:#1a1405;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:10px}
   .btn.sec{background:#2a3942;color:var(--txt)}
-  .fld{width:100%;background:#2a3942;border:0;color:var(--txt);border-radius:10px;padding:11px;font-size:14px;margin-top:8px}
+  .fld{width:100%;background:#2a3942;border:0;color:var(--txt);border-radius:10px;padding:11px;font-size:16px;margin-top:8px}
+  input,textarea,select{font-size:16px} /* menos de 16 px hace que el iPhone amplíe la pantalla al tocar */
+  .installbar{display:none;align-items:center;gap:8px;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;font-size:12.5px;color:var(--muted)}
+  .installbar span{flex:1}
+  .installbar button{background:var(--green);color:#1a1405;border:0;border-radius:8px;padding:6px 10px;font-weight:600;font-size:12.5px}
+  .installbar .x{background:none;color:var(--muted);font-size:16px;padding:2px 6px}
   .hint{color:var(--muted);font-size:12px;margin-top:8px}
   .safety{font-family:var(--mono);font-size:13px;color:#ecd9a0;background:#241d0a;border-radius:10px;padding:10px 12px;margin:0 12px 8px;display:none;white-space:pre-wrap;word-break:break-word}
   .status{font-size:12px;color:var(--muted);padding:4px 14px;min-height:0}
@@ -83,6 +101,11 @@
       <span id="connDot" style="margin-left:auto;margin-right:10px;font-size:12px;color:var(--muted)"></span>
       <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none">🔔</button>
       <button class="ic" title="Mi identidad" onclick="openIdentity()">🔑</button>
+    </div>
+    <div class="installbar" id="installbar">
+      <span id="installtxt"></span>
+      <button id="installbtn" style="display:none" onclick="doInstall()">Instalar</button>
+      <button class="x" onclick="hideInstall()" aria-label="Cerrar">✕</button>
     </div>
     <div class="scroll" id="chatlist"></div>
     <button class="fab" title="Nuevo contacto" onclick="openIdentity()">＋</button>
@@ -721,6 +744,30 @@ async function onCallSignal(d){
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
+
+// ---- Comportamiento de app: sin zoom por pellizco y sin gestos del navegador ----
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.preventDefault(); },{passive:false});
+document.addEventListener("contextmenu",e=>{ if(!(e.target.closest&&e.target.closest("input,textarea,.mycode,.msg"))) e.preventDefault(); });
+
+// ---- Instalar como app (pantalla completa, sin barra del navegador) ----
+let installEv=null;
+const isMobileUA=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function showInstall(){
+  if(isStandalone||!isMobileUA) return;
+  try{ if(store.getItem("bo_noinstall")) return; }catch(e){}
+  const bar=$("#installbar"), txt=$("#installtxt"), btn=$("#installbtn"); if(!bar) return;
+  if(installEv){ txt.textContent="Instala Blackout para usarla como una app."; btn.style.display=""; }
+  else if(isIOS){ txt.textContent="Para usarla como app: toca Compartir ⬆ y «Añadir a pantalla de inicio»."; btn.style.display="none"; }
+  else { txt.textContent="Para usarla como app: menú ⋮ → «Instalar app» o «Añadir a pantalla de inicio»."; btn.style.display="none"; }
+  bar.style.display="flex";
+}
+function hideInstall(){ const b=$("#installbar"); if(b) b.style.display="none"; try{ store.setItem("bo_noinstall","1"); }catch(e){} }
+async function doInstall(){ if(!installEv) return; installEv.prompt(); try{ await installEv.userChoice; }catch(e){} installEv=null; hideInstall(); }
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEv=e; showInstall(); });
+window.addEventListener("appinstalled",()=>{ installEv=null; hideInstall(); });
+setTimeout(showInstall,1500);
+
 init();
 </script>
 </body>
