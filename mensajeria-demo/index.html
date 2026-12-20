@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#0e0e0d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,92 +15,184 @@
 <title>Blackout</title>
 <script src="qrcode.js"></script>
 <style>
+  /* Tipografía propia (Manrope, la misma que Kontabar), guardada en la app: no se pide nada a Google */
+  @font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope-ext.woff2) format('woff2');
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+  @font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
   :root{
-    --bg:#0c0d10; --header:#18191e; --panel:#141519; --line:#272930;
-    --out:#403512; --in:#1d1f25; --txt:#e9edef; --muted:#9a9a92; --green:#d8b45a;
+    --fondo:#0e0e0d; --tarjeta:#1a1917; --tarjeta2:#23211d; --borde:#2c2a26; --texto:#f4f2ec; --gris:#b8b3a6; --gris2:#827d72;
+    --dorado:#e3c27e; --dorado-osc:#a9853e; --verde:#8fe0b5; --rojo:#f07a6a;
+    --grad:linear-gradient(135deg,#e3c27e,#a9853e);
+    --bg:var(--fondo); --txt:var(--texto); --muted:var(--gris); --green:var(--dorado); --panel:var(--tarjeta); --line:var(--borde);
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* Comportamiento de app: pantalla fija, sin zoom, sin movimiento lateral ni "tirar para recargar" */
   html{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
     -webkit-text-size-adjust:100%;text-size-adjust:100%}
-  body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:var(--bg);color:var(--txt);
-    font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;
-    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:var(--fondo);color:var(--texto);
+    font:16px/1.45 'Manrope',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;
+    overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,.mycode,.msg,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-  .app{max-width:460px;margin:0 auto;height:100%;position:relative;background:var(--bg);overflow:hidden;border-left:1px solid #000;border-right:1px solid #000;
-    padding-top:env(safe-area-inset-top)}
-  .screen{position:absolute;inset:0;display:none;flex-direction:column}
-  .screen.on{display:flex}
-  .bar{background:var(--header);display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:56px}
-  .bar h1{font-size:18px;margin:0;font-weight:600;flex:1}
-  .bar .ic{background:none;border:0;color:var(--txt);font-size:20px;cursor:pointer;padding:4px;line-height:1}
-  .back{font-size:22px}
+  button{font-family:inherit;color:inherit}
+  .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .app{max-width:480px;margin:0 auto;height:100%;position:relative;overflow:hidden;
+    background:radial-gradient(120% 55% at 50% -8%,rgba(227,194,126,.13),transparent 62%),var(--fondo)}
+  @media(min-width:520px){.app{border-left:1px solid var(--borde);border-right:1px solid var(--borde)}}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  .screen.on{display:flex;animation:enter .3s cubic-bezier(.2,.8,.2,1)}
+  @keyframes enter{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  /* cabecera */
+  .bar{display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:64px}
+  .bar h1{font-size:19px;margin:0;font-weight:800;flex:1;letter-spacing:-.2px}
+  .ic{background:none;border:0;color:var(--gris);cursor:pointer;width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:background .15s,color .15s}
+  .ic:active{background:var(--tarjeta2);color:var(--dorado)}
+  .back{margin-left:-10px;color:var(--dorado)}
+  .brand{flex:1;min-width:0}
+  .wordmark{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1.05;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{font-size:10px;font-weight:700;letter-spacing:2.6px;color:var(--gris2);margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--gris);background:var(--tarjeta);border:1px solid var(--borde);border-radius:999px;padding:6px 11px}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--dorado-osc);display:block}
+  .pill.ok i{background:var(--verde);box-shadow:0 0 0 3px rgba(143,224,181,.18)}
+  .pill.wait i{animation:blink 1.1s infinite}
+  @keyframes blink{50%{opacity:.25}}
   .scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-  .green{color:var(--green)}
   /* lista de chats */
-  .row{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;border-bottom:1px solid #141f26}
-  .row:hover{background:#101a20}
-  .av{width:46px;height:46px;border-radius:50%;background:#2a3942;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600;color:#aebac1;flex-shrink:0}
+  #chatlist{padding:4px 14px 120px}
+  .row{display:flex;align-items:center;gap:14px;padding:13px 14px;margin-bottom:10px;cursor:pointer;background:var(--tarjeta);border:1px solid var(--borde);border-radius:22px;transition:transform .12s,border-color .15s}
+  .row:active{transform:scale(.985);border-color:var(--dorado-osc)}
+  .av{width:50px;height:50px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#1a1407;background:var(--grad);box-shadow:0 0 0 3px var(--fondo),0 0 0 4.5px rgba(227,194,126,.35)}
   .rtext{flex:1;min-width:0}
-  .rtop{display:flex;justify-content:space-between;gap:8px}
-  .rname{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rsnip{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .badge{background:var(--green);color:#1a1405;border-radius:999px;font-size:12px;font-weight:700;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
-  .empty{color:var(--muted);text-align:center;padding:50px 24px;font-size:14px}
-  .fab{position:absolute;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--green);color:#1a1405;border:0;font-size:26px;line-height:56px;padding:0;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5);z-index:5}
+  .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .rname{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rsnip{color:var(--gris);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .badge{background:var(--grad);color:#1a1407;border-radius:999px;font-size:12px;font-weight:800;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px}
+  .namechip{font-size:11px;font-weight:800;color:var(--dorado);border:1px solid var(--dorado-osc);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .rowwrap{position:relative;margin-bottom:10px;border-radius:22px;overflow:hidden}
+  .rowwrap .row{margin-bottom:0;position:relative;touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+  .rowwrap .row.drag{transition:none}
+  .rowdel{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:var(--rojo);color:#2a0d09;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border-radius:0 22px 22px 0}
+  .btn.danger{background:var(--rojo);color:#2a0d09}
+  /* estado vacío */
+  .empty{color:var(--gris);text-align:center;padding:34px 26px;font-size:15px}
+  .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 26px 10px}
+  .emblem{width:104px;height:104px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--dorado);
+    background:radial-gradient(circle at 50% 35%,#2a2519,#16150f);border:1px solid var(--dorado-osc);
+    box-shadow:0 0 0 10px rgba(227,194,126,.06),0 0 0 22px rgba(227,194,126,.03),0 10px 50px rgba(227,194,126,.22);animation:glow 3.2s ease-in-out infinite}
+  .emblem .i{width:46px;height:46px;stroke-width:1.5}
+  .emblem.sm{width:68px;height:68px;box-shadow:0 0 0 7px rgba(227,194,126,.06),0 8px 30px rgba(227,194,126,.18)}
+  .emblem.sm .i{width:30px;height:30px}
+  @keyframes glow{50%{box-shadow:0 0 0 12px rgba(227,194,126,.09),0 0 0 28px rgba(227,194,126,.02),0 10px 64px rgba(227,194,126,.32)}}
+  .hero h2{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:34px 0 8px}
+  .hero p{color:var(--gris);margin:0 0 22px;max-width:300px}
+  .feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
+  .feat{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--gris);background:var(--tarjeta);border:1px solid var(--borde);border-radius:999px;padding:8px 12px}
+  .feat .i{width:15px;height:15px;color:var(--dorado)}
+  /* barra de pestañas flotante */
+  .tabs{position:absolute;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:68px;display:flex;align-items:center;justify-content:space-around;
+    background:rgba(26,25,23,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--borde);border-radius:34px;box-shadow:0 12px 40px rgba(0,0,0,.55);z-index:5}
+  .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gris2);font-size:11px;font-weight:700;cursor:pointer;width:84px;padding:6px 0}
+  .tab.on{color:var(--dorado)}
+  .tab.add{width:60px;height:60px;margin-top:-26px;border-radius:50%;background:var(--grad);color:#1a1407;justify-content:center;box-shadow:0 8px 26px rgba(227,194,126,.4),0 0 0 6px var(--fondo);padding:0}
+  .tab.add .i{width:28px;height:28px;stroke-width:2.2}
+  .tab:active{transform:scale(.94)}
   /* conversación */
-  #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:12px;display:flex;flex-direction:column;gap:6px;
-    background:var(--bg)}
-  .msg{max-width:80%;padding:6px 9px 5px;border-radius:9px;font-size:14.5px;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.3)}
-  .in{align-self:flex-start;background:var(--in);border-top-left-radius:3px}
-  .out{align-self:flex-end;background:var(--out);border-top-right-radius:3px}
-  .photo{max-width:210px;max-height:220px;border-radius:7px;display:block}
-  .meta{font-size:10.5px;color:#8696a0cc;text-align:right;margin-top:2px}
-  .out .meta{color:#e6cf92aa}
+  .chead{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;border-bottom:1px solid var(--borde);background:rgba(14,14,13,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .chead .av{width:42px;height:42px;font-size:17px}
+  .who{flex:1;min-width:0;background:none;border:0;text-align:left;cursor:pointer;padding:2px 0}
+  .who b{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who b .i{width:14px;height:14px;color:var(--gris2)}
+  .who b span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .who small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--gris2);white-space:nowrap}
+  .who small .i{width:12px;height:12px;color:var(--dorado)}
+  #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:80%;padding:9px 13px 7px;border-radius:20px;font-size:16px;position:relative;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .in{align-self:flex-start;background:var(--tarjeta);border:1px solid var(--borde);border-bottom-left-radius:6px}
+  .out{align-self:flex-end;background:var(--grad);color:#1a1407;font-weight:600;border-bottom-right-radius:6px;box-shadow:0 6px 20px rgba(227,194,126,.14)}
+  .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
+  .meta{font-size:11px;font-weight:600;color:var(--gris2);text-align:right;margin-top:2px}
+  .out .meta{color:rgba(26,20,7,.58)}
   .vanishing{animation:fade 15s linear forwards}
   @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
-  .composer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--header)}
-  .composer{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-  .composer input[type=text]{flex:1;min-width:0;background:#2a3942;border:0;color:var(--txt);border-radius:20px;padding:10px 14px;font-size:16px}
-  .composer .ic{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:4px}
-  .send{background:var(--green)!important;color:#1a1405!important;width:42px;height:42px;border-radius:50%;font-size:18px;flex-shrink:0}
-  .banner{display:none;align-items:center;gap:8px;padding:9px 14px;font-size:14px}
+  .composer{display:flex;align-items:center;gap:6px;margin:6px 12px calc(10px + env(safe-area-inset-bottom));padding:6px 6px 6px 8px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:30px;transition:border-color .15s}
+  .composer:focus-within{border-color:var(--dorado-osc)}
+  .composer input[type=text]{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--texto);padding:10px 6px;font-size:16px;font-family:inherit}
+  .composer input::placeholder{color:var(--gris2)}
+  .composer .ic{width:42px;height:42px}
+  .send{background:var(--grad)!important;color:#1a1407!important;width:44px!important;height:44px!important;box-shadow:0 4px 16px rgba(227,194,126,.35)}
+  .send .i{stroke-width:2.4}
+  .status{font-size:12px;font-weight:600;color:var(--gris2);padding:0 18px;min-height:0;text-align:center}
+  /* llamadas */
+  .banner{display:none;align-items:center;gap:8px;margin:8px 12px 0;padding:10px 12px;font-size:14px;font-weight:700;background:var(--tarjeta2);border:1px solid var(--dorado-osc);border-radius:18px}
   .banner.on{display:flex}
-  .banner button{background:var(--green);color:#1a1405;border:0;border-radius:8px;padding:7px 12px;font-weight:600;cursor:pointer}
-  .banner button.sec{background:#2a3942;color:var(--txt)}
-  #incoming{background:#241d0a}
-  #callpanel{background:#241d0a;color:#ecd9a0}
+  .banner button{background:var(--grad);color:#1a1407;border:0;border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer}
+  .banner button.sec{background:var(--tarjeta);color:var(--texto);border:1px solid var(--borde)}
   /* identidad / añadir */
-  .sect{padding:16px 16px 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-  .box{margin:8px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-  .qrwrap{background:#fff;border-radius:12px;padding:12px;width:fit-content;margin:0 auto}
-  .qrwrap svg{display:block;width:200px;height:200px}
-  .mycode{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--muted);margin-top:12px;text-align:center}
-  .btn{background:var(--green);color:#1a1405;border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:10px}
-  .btn.sec{background:#2a3942;color:var(--txt)}
-  .fld{width:100%;background:#2a3942;border:0;color:var(--txt);border-radius:10px;padding:11px;font-size:16px;margin-top:8px}
+  .sect{padding:20px 20px 4px;color:var(--dorado);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px}
+  .box{margin:8px 14px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:24px;padding:18px}
+  .qrwrap{background:#fff;border-radius:20px;padding:14px;width:fit-content;margin:0 auto;box-shadow:0 0 0 1px var(--dorado-osc),0 10px 44px rgba(227,194,126,.2)}
+  .qrwrap svg{display:block;width:196px;height:196px}
+  .mycode{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--gris2);margin-top:14px;text-align:center}
+  .btn{background:var(--grad);color:#1a1407;border:0;border-radius:16px;padding:15px 14px;font-size:16px;font-weight:800;cursor:pointer;width:100%;margin-top:10px;transition:transform .1s}
+  .btn:active{transform:scale(.98)}
+  .btn.sec{background:transparent;color:var(--texto);border:2px solid var(--borde)}
+  .fld{width:100%;background:var(--fondo);border:2px solid var(--borde);outline:0;color:var(--texto);border-radius:14px;padding:14px 15px;font-size:16px;font-family:inherit;margin-top:10px;transition:border-color .15s}
+  .fld:focus{border-color:var(--dorado)}
+  .fld::placeholder{color:var(--gris2)}
   input,textarea,select{font-size:16px} /* menos de 16 px hace que el iPhone amplíe la pantalla al tocar */
-  .installbar{display:none;align-items:center;gap:8px;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px;font-size:12.5px;color:var(--muted)}
+  .label{color:var(--gris);font-size:13px;font-weight:700;margin-top:6px}
+  .hint{color:var(--gris2);font-size:12.5px;font-weight:500;margin-top:10px}
+  .safety{font-family:var(--mono);font-size:13px;color:var(--dorado);background:var(--tarjeta2);border:1px solid var(--dorado-osc);border-radius:16px;padding:12px 14px;margin:8px 12px 0;display:none;white-space:pre-wrap;word-break:break-word}
+  .installbar{display:none;align-items:center;gap:8px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;margin:0 14px 10px;padding:10px 12px;font-size:12.5px;font-weight:600;color:var(--gris)}
   .installbar span{flex:1}
-  .installbar button{background:var(--green);color:#1a1405;border:0;border-radius:8px;padding:6px 10px;font-weight:600;font-size:12.5px}
-  .installbar .x{background:none;color:var(--muted);font-size:16px;padding:2px 6px}
-  .hint{color:var(--muted);font-size:12px;margin-top:8px}
-  .safety{font-family:var(--mono);font-size:13px;color:#ecd9a0;background:#241d0a;border-radius:10px;padding:10px 12px;margin:0 12px 8px;display:none;white-space:pre-wrap;word-break:break-word}
-  .status{font-size:12px;color:var(--muted);padding:4px 14px;min-height:0}
+  .installbar button{background:var(--grad);color:#1a1407;border:0;border-radius:10px;padding:7px 12px;font-weight:800;font-size:12.5px}
+  .installbar .x{background:none;color:var(--gris2);font-size:16px;padding:2px 6px}
   audio{display:none}
+  /* hoja para ponerle nombre a un contacto */
+  .sheet{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s}
+  .sheet.on{opacity:1;pointer-events:auto}
+  .sheet-card{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-bottom:0;border-radius:30px 30px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(60px);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .sheet.on .sheet-card{transform:none}
+  .grip{width:42px;height:5px;border-radius:3px;background:var(--borde);margin:0 auto 16px}
+  .sheet-card h3{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.3px}
+  .sheet-card p{margin:0;color:var(--gris);font-size:14px}
+  /* pantalla de inicio */
+  #splash{position:fixed;inset:0;z-index:200;background:var(--fondo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s}
+  #splash.out{opacity:0;pointer-events:none}
+  #splash .wordmark{font-size:40px}
+  #splash .tag{margin-top:6px;text-align:center}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A3.5 3.5 0 0 1 7.5 3h9A3.5 3.5 0 0 1 20 6.5v6a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 4v-4A3.5 3.5 0 0 1 4 12.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M10 3h4"/></symbol>
+</svg>
 <div class="app">
 
   <!-- PANTALLA: LISTA DE CHATS -->
   <div id="scr-list" class="screen on">
     <div class="bar">
-      <h1>Blackout</h1>
-      <span id="connDot" style="margin-left:auto;margin-right:10px;font-size:12px;color:var(--muted)"></span>
-      <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none">🔔</button>
-      <button class="ic" title="Mi identidad" onclick="openIdentity()">🔑</button>
+      <div class="brand">
+        <div class="wordmark">Blackout</div>
+        <div class="tag">MÁXIMA PRIVACIDAD</div>
+      </div>
+      <span id="connDot" class="pill wait"><i></i>Conectando</span>
+      <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none"><svg class="i"><use href="#i-bell"/></svg></button>
     </div>
     <div class="installbar" id="installbar">
       <span id="installtxt"></span>
@@ -108,21 +200,28 @@
       <button class="x" onclick="hideInstall()" aria-label="Cerrar">✕</button>
     </div>
     <div class="scroll" id="chatlist"></div>
-    <button class="fab" title="Nuevo contacto" onclick="openIdentity()">＋</button>
+    <nav class="tabs">
+      <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
+      <button class="tab add" title="Nuevo contacto" onclick="openIdentity(true)"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="tab" onclick="openIdentity()"><svg class="i"><use href="#i-key"/></svg>Identidad</button>
+    </nav>
   </div>
 
   <!-- PANTALLA: CONVERSACIÓN -->
   <div id="scr-chat" class="screen">
-    <div class="bar">
-      <button class="ic back" onclick="show('scr-list')">‹</button>
+    <div class="chead">
+      <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
       <div class="av" id="chatav">#</div>
-      <h1 id="chatname" style="font-size:16px">Chat</h1>
-      <button class="ic" title="Llamar" onclick="startCall()">📞</button>
-      <button class="ic" title="Código de seguridad" onclick="showSafety()">🛡️</button>
+      <button class="who" onclick="askName(cur)" title="Cambiar el nombre">
+        <b><span id="chatname">Chat</span><svg class="i"><use href="#i-pencil"/></svg></b>
+        <small><svg class="i"><use href="#i-lock"/></svg>Cifrado · se borra al leer</small>
+      </button>
+      <button class="ic" title="Llamar" onclick="startCall()"><svg class="i"><use href="#i-phone"/></svg></button>
+      <button class="ic" title="Código de seguridad" onclick="showSafety()"><svg class="i"><use href="#i-shield"/></svg></button>
     </div>
     <div class="safety" id="safety"></div>
     <div class="banner" id="incoming">
-      <span style="flex:1">📞 Llamada entrante…</span>
+      <svg class="i"><use href="#i-phone"/></svg><span style="flex:1">Llamada entrante…</span>
       <button onclick="acceptCall()">Aceptar</button>
       <button class="sec" onclick="rejectCall()">Rechazar</button>
     </div>
@@ -134,9 +233,9 @@
     <div class="status" id="status"></div>
     <input type="file" id="photo" accept="image/*" style="display:none" onchange="if(this.files[0])sendPhoto(this.files[0]);this.value='';">
     <div class="composer">
-      <button class="ic" title="Enviar foto" onclick="document.getElementById('photo').click()">📷</button>
-      <input type="text" id="msg" placeholder="Mensaje" onkeydown="if(event.key==='Enter')sendMsg()">
-      <button class="ic send" title="Enviar" onclick="sendMsg()">➤</button>
+      <button class="ic" title="Enviar foto" onclick="document.getElementById('photo').click()"><svg class="i"><use href="#i-camera"/></svg></button>
+      <input type="text" id="msg" placeholder="Escribe un mensaje" autocomplete="off" onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="ic send" title="Enviar" onclick="sendMsg()"><svg class="i"><use href="#i-up"/></svg></button>
     </div>
     <audio id="remote" autoplay></audio>
   </div>
@@ -144,8 +243,8 @@
   <!-- PANTALLA: IDENTIDAD / AÑADIR -->
   <div id="scr-id" class="screen">
     <div class="bar">
-      <button class="ic back" onclick="show('scr-list')">‹</button>
-      <h1 style="font-size:17px">Mi identidad</h1>
+      <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Mi identidad</h1>
     </div>
     <div class="scroll">
       <div class="sect">Tu código QR (que te lo escaneen en persona)</div>
@@ -158,27 +257,28 @@
         <div class="hint" id="sharestatus"></div>
         <div class="hint">Comparte este código y que la otra persona lo pegue en “Añadir contacto”. El QR es solo para escanear en persona.</div>
         <div class="hint" id="memberline"></div>
-        <div class="hint">Anónimo: no lleva tu número ni tu nombre. Tu código se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
+        <div class="hint">Anónimo: tu código no lleva tu número ni tu nombre. Se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
         <div class="hint" id="myidline"></div>
         <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
         <button class="btn sec" onclick="wipeMyData()">Borrar mis datos de este dispositivo</button>
       </div>
-      <div class="sect">Añadir contacto</div>
+      <div class="sect" id="addsec">Añadir contacto</div>
       <div class="box">
         <input class="fld" id="peercode" placeholder="Pega aquí el código que te han enviado">
-        <input class="fld" id="peeralias" placeholder="Ponle un alias (solo lo ves tú)">
+        <input class="fld" id="peeralias" placeholder="¿Cómo quieres llamarle? (solo lo ves tú)">
         <button class="btn" onclick="addContact()">Añadir contacto</button>
-        <button class="btn sec" onclick="scanHint()">📷 Escanear QR (en persona)</button>
+        <button class="btn sec" onclick="scanHint()">Escanear QR (en persona)</button>
         <div class="hint" id="idstatus"></div>
       </div>
+      <div style="height:40px"></div>
     </div>
   </div>
 
   <!-- PANTALLA: ORGANIZACIÓN -->
   <div id="scr-org" class="screen">
     <div class="bar">
-      <button class="ic back" onclick="show('scr-id')">‹</button>
-      <h1 style="font-size:17px">Organización</h1>
+      <button class="ic back" onclick="show('scr-id')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Organización</h1>
     </div>
     <div class="scroll">
       <div class="sect">Soy administrador</div>
@@ -209,14 +309,44 @@
       <div class="sect">Seguridad de la red</div>
       <div class="box">
         <label style="display:flex;gap:10px;align-items:center;cursor:pointer">
-          <input type="checkbox" id="inviteonly" onchange="toggleInviteOnly(this.checked)">
+          <input type="checkbox" id="inviteonly" onchange="toggleInviteOnly(this.checked)" style="accent-color:#e3c27e;width:20px;height:20px">
           <span>Solo aceptar contactos con invitación de mi organización</span>
         </label>
         <div class="hint">Medida de confianza y gestión, no de cifrado: evita cuentas falsas y suplantadores.</div>
       </div>
+      <div style="height:40px"></div>
     </div>
   </div>
 
+  <!-- HOJA: CONFIRMAR BORRADO -->
+  <div class="sheet" id="delsheet" onclick="if(event.target===this)closeDelete()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="delTitle">¿Borrar contacto?</h3>
+      <p>Se borra el contacto y su conversación de este dispositivo. No se avisa a la otra persona.</p>
+      <button class="btn danger" onclick="confirmDelete()">Borrar</button>
+      <button class="btn sec" onclick="closeDelete()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- HOJA: PONERLE NOMBRE A UN CONTACTO -->
+  <div class="sheet" id="namesheet" onclick="if(event.target===this)closeName()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3>Ponle un nombre</h3>
+      <p>El que tú quieras. Solo lo ves tú; la otra persona no se entera.</p>
+      <input class="fld" id="nsInput" maxlength="30" autocomplete="off" placeholder="Ej.: Marta, Socio, Mi hermano…" onkeydown="if(event.key==='Enter')saveName()">
+      <button class="btn" onclick="saveName()">Guardar</button>
+      <button class="btn sec" onclick="closeName()">Ahora no</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Pantalla de inicio -->
+<div id="splash">
+  <div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div>
+  <div><div class="wordmark">Blackout</div><div class="tag">MÁXIMA PRIVACIDAD</div></div>
 </div>
 
 <script>
@@ -269,7 +399,7 @@ async function init(){
   try{
     const saved=JSON.parse(store.getItem("bo_ct")||"[]");
     for(const s of saved){
-      try{ contacts.set(s.pub,{alias:s.alias,routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
+      try{ contacts.set(s.pub,{alias:(/^Anónimo /.test(s.alias||"")?"Contacto nuevo":s.alias),named:(s.named!==undefined?!!s.named:!/^Anónimo /.test(s.alias||"")),routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
     }
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
@@ -280,7 +410,7 @@ async function init(){
   handleInviteLink();
 }
 function saveContacts(){
-  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,verified:!!c.verified})))); }catch(e){}
+  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified})))); }catch(e){}
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
@@ -291,10 +421,11 @@ function renderIdentity(){
     $("#myqr").innerHTML=qr.createSvgTag({cellSize:5,margin:1});
   }catch(e){ $("#myqr").innerHTML='<div style="color:#900;padding:20px">QR no disponible</div>'; }
 }
-function openIdentity(){ idstatus(""); show("scr-id"); }
+function openIdentity(add){ idstatus(""); show("scr-id");
+  setTimeout(()=>{ const sc=document.querySelector("#scr-id .scroll"); if(!sc) return; if(add){ const e=$("#addsec"); if(e) sc.scrollTo({top:e.offsetTop-8,behavior:"smooth"}); } else sc.scrollTop=0; },40); }
 
 let es=null, beat=0, lastSeq=0;
-function conn(ok){ const e=$("#connDot"); if(e) e.textContent = ok ? "🟢 conectado" : "🟡 conectando…"; }
+function conn(ok){ const e=$("#connDot"); if(!e) return; e.className="pill "+(ok?"ok":"wait"); e.innerHTML="<i></i>"+(ok?"En línea":"Conectando"); }
 // Reconexión robusta: en móvil la conexión se corta sin avisar al pasar a segundo plano.
 // Cada mensaje trae un número de secuencia (_s); al reconectar pedimos lo que falta (?last=).
 function subscribe(){
@@ -400,8 +531,8 @@ async function addContact(){
   if(memberPub===me.pubB64){idstatus("ese es tu propio código.");return;}
   try{
     const key=await deriveKey(memberPub);
-    const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):("Anónimo "+memberPub.slice(0,6)));
-    contacts.set(memberPub,{alias,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
+    const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):"Contacto nuevo");
+    contacts.set(memberPub,{alias,named:!!customAlias||verified,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
     const rc=contacts.get(memberPub);
     fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:rc.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{});
     $("#peercode").value="";$("#peeralias").value="";
@@ -414,18 +545,22 @@ function initial(name){ return (name.trim()[0]||"#").toUpperCase(); }
 function renderList(){
   saveContacts();
   const el=$("#chatlist");
-  if(!contacts.size){ el.innerHTML='<div class="empty">Sin chats todavía.<br>Pulsa ＋ para añadir un contacto con su código o QR.</div>'; return; }
+  if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>Aquí no hay números, ni nombres, ni rastro. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>100% anónimo</span></div></div>'; return; }
   el.innerHTML="";
   for(const [pub,c] of contacts){
     const last=c.msgs[c.msgs.length-1];
     const snip=last? (last.img?"📷 Foto":esc(last.text||"")) : "Toca para chatear";
+    const w=document.createElement("div"); w.className="rowwrap";
+    w.innerHTML='<button class="rowdel" aria-label="Borrar contacto"><svg class="i"><use href="#i-trash"/></svg>Borrar</button>';
     const d=document.createElement("div"); d.className="row";
     d.innerHTML='<div class="av">'+esc(initial(c.alias))+'</div>'+
       '<div class="rtext"><div class="rtop"><span class="rname">'+esc(c.alias)+'</span>'+
-      (c.unread?'<span class="badge">'+c.unread+'</span>':'')+'</div>'+
+      (c.unread?'<span class="badge">'+c.unread+'</span>':(!c.named?'<span class="namechip">Ponle nombre</span>':''))+'</div>'+
       '<div class="rsnip">'+snip+'</div></div>';
-    d.onclick=()=>openChat(pub);
-    el.appendChild(d);
+    const chip=d.querySelector(".namechip"); if(chip) chip.onclick=(ev)=>{ ev.stopPropagation(); askName(pub); };
+    w.appendChild(d); w.querySelector(".rowdel").onclick=()=>askDelete(pub);
+    attachSwipe(w,d,()=>openChat(pub));
+    el.appendChild(w);
   }
 }
 
@@ -435,13 +570,14 @@ function openChat(pub){
   $("#chatav").textContent=initial(c.alias);
   $("#safety").style.display="none";
   show("scr-chat"); renderMessages(); renderList();
+  if(!c.named && !c.asked){ c.asked=true; setTimeout(()=>askName(pub),380); }
   for(const m of c.msgs) if(m.dir==="in"&&!m.read) markRead(pub,m);
 }
 
 function renderMessages(){
   const log=$("#msgs"); log.innerHTML="";
   const c=contacts.get(cur);
-  if(!c||!c.msgs.length){ log.innerHTML='<div class="empty">Sin mensajes. Lo que escribáis se borra 15 s después de leerse.</div>'; return; }
+  if(!c||!c.msgs.length){ log.innerHTML='<div class="hero" style="padding-top:40px"><div class="emblem sm"><svg class="i"><use href="#i-lock"/></svg></div><h2 style="font-size:20px;margin:22px 0 6px">Conversación cifrada</h2><p style="margin:0">Lo que escribáis se borra 15 segundos después de leerse.</p></div>'; return; }
   for(const m of c.msgs){
     const d=document.createElement("div");
     d.className="msg "+(m.dir==="in"?"in":"out")+(m.vanishing?" vanishing":"");
@@ -605,7 +741,7 @@ async function handle(d){
   if(d.k==="m"){
     const from=d.from;
     if(!contacts.has(from)){
-      contacts.set(from,{alias:"Anónimo "+from.slice(0,6),routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
+      contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
     }
     const c=contacts.get(from);
     let payload; try{ payload=await dec(c.key,d.blob); }catch(e){ payload=""; }
@@ -619,7 +755,7 @@ async function handle(d){
   else if(d.k==="hi"){
     const from=d.from;
     if(from && from!==me.pubB64 && !contacts.has(from)){
-      contacts.set(from,{alias:"Anónimo "+from.slice(0,6),routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
+      contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
       renderList();
     }
   }
@@ -729,7 +865,7 @@ async function onCallSignal(d){
       if(r) fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:r,data:{k:"c",sub:"end",from:me.pubB64}})});
       return;
     }
-    if(!contacts.has(d.from)){ contacts.set(d.from,{alias:"Anónimo "+d.from.slice(0,6),routingId:await rid(d.from),key:await deriveKey(d.from),msgs:[],unread:0}); renderList(); }
+    if(!contacts.has(d.from)){ contacts.set(d.from,{alias:"Contacto nuevo",named:false,routingId:await rid(d.from),key:await deriveKey(d.from),msgs:[],unread:0}); renderList(); }
     incomingOffer={from:d.from,sdp:d.sdp}; callPeer=d.from;
     if(cur!==d.from) openChat(d.from);
     callUI("incoming");
@@ -768,6 +904,47 @@ window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEv
 window.addEventListener("appinstalled",()=>{ installEv=null; hideInstall(); });
 setTimeout(showInstall,1500);
 
+// Nombre (alias) que TÚ eliges para cada contacto: solo se guarda en este dispositivo
+let namingPub=null;
+function askName(pub){
+  const c=contacts.get(pub); if(!c) return; namingPub=pub;
+  $("#nsInput").value=c.named?c.alias:"";
+  $("#namesheet").classList.add("on");
+  setTimeout(()=>{ try{ $("#nsInput").focus(); }catch(e){} },300);
+}
+function closeName(){ $("#namesheet").classList.remove("on"); try{ $("#nsInput").blur(); }catch(e){} namingPub=null; }
+function saveName(){
+  const v=$("#nsInput").value.trim(); const c=contacts.get(namingPub);
+  if(c && v){ c.alias=v.slice(0,30); c.named=true; if(cur===namingPub){ $("#chatname").textContent=c.alias; $("#chatav").textContent=initial(c.alias); } renderList(); }
+  closeName();
+}
+// Deslizar una fila hacia la izquierda para mostrar «Borrar»
+let openRow=null;
+function closeRow(){ if(openRow){ openRow.style.transform=""; openRow=null; } }
+function attachSwipe(w,row,onOpen){
+  const W=96; let x0=0,y0=0,base=0,dx=0,dragging=false,decided=false,id=null;
+  row.addEventListener("pointerdown",e=>{ id=e.pointerId; x0=e.clientX; y0=e.clientY; base=(openRow===row)?-W:0; dx=0; dragging=false; decided=false; });
+  row.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id) return;
+    const mx=e.clientX-x0, my=e.clientY-y0;
+    if(!decided){ if(Math.abs(mx)<7&&Math.abs(my)<7) return; decided=true; dragging=Math.abs(mx)>Math.abs(my); if(dragging){ if(openRow&&openRow!==row) closeRow(); row.classList.add("drag"); try{ row.setPointerCapture(id); }catch(_){} } }
+    if(!dragging) return;
+    dx=Math.max(-W,Math.min(0,base+mx)); row.style.transform="translateX("+dx+"px)";
+  });
+  const end=e=>{
+    if(e.pointerId!==id) return; id=null; row.classList.remove("drag");
+    if(dragging){ if(dx<-W/2){ row.style.transform="translateX(-"+W+"px)"; openRow=row; } else { row.style.transform=""; if(openRow===row) openRow=null; } row._sw=Date.now(); }
+    dragging=false;
+  };
+  row.addEventListener("pointerup",end); row.addEventListener("pointercancel",end);
+  row.addEventListener("click",e=>{ if(row._sw&&Date.now()-row._sw<350) return; if(openRow){ closeRow(); return; } onOpen(); });
+}
+let delPub=null;
+function askDelete(pub){ const c=contacts.get(pub); if(!c) return; delPub=pub; $("#delTitle").textContent="¿Borrar a "+c.alias+"?"; $("#delsheet").classList.add("on"); }
+function closeDelete(){ $("#delsheet").classList.remove("on"); delPub=null; closeRow(); }
+function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
+// pantalla de inicio
+setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("out"); setTimeout(()=>s.remove(),600); } },900);
 init();
 </script>
 </body>
