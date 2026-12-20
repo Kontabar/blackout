@@ -31,7 +31,7 @@
   /* Comportamiento de app: pantalla fija, sin zoom, sin movimiento lateral ni "tirar para recargar" */
   html{height:100%;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
     -webkit-text-size-adjust:100%;text-size-adjust:100%}
-  body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:var(--fondo);color:var(--texto);
+  body{position:fixed;top:0;left:0;width:100%;height:var(--vh,100%);margin:0;background:var(--fondo);color:var(--texto);
     font:16px/1.45 'Manrope',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;
     overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,.mycode,.msg,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -107,19 +107,19 @@
   .who small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--gris2);white-space:nowrap}
   .who small .i{width:12px;height:12px;color:var(--dorado)}
   #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
-  .msg{max-width:80%;padding:9px 13px 7px;border-radius:20px;font-size:16px;position:relative;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+  .msg{max-width:82%;padding:8px 12px 5px;border-radius:18px;font-size:16px;line-height:1.35;position:relative;border:1.5px solid transparent;white-space:pre-wrap;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-  .in{align-self:flex-start;background:var(--tarjeta);border:1px solid var(--borde);border-bottom-left-radius:6px}
-  .out{align-self:flex-end;background:var(--grad);color:#1a1407;font-weight:600;border-bottom-right-radius:6px;box-shadow:0 6px 20px rgba(227,194,126,.14)}
+  .in{align-self:flex-start;background:var(--tarjeta2);border-color:#3d3a33;border-bottom-left-radius:5px}
+  .out{align-self:flex-end;background:var(--grad);color:#1a1407;font-weight:600;border-color:#f0d9a0;border-bottom-right-radius:5px;box-shadow:0 4px 16px rgba(227,194,126,.16)}
   .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
-  .meta{font-size:11px;font-weight:600;color:var(--gris2);text-align:right;margin-top:2px}
+  .meta{font-size:11px;font-weight:600;color:var(--gris2);text-align:right;margin-top:3px;white-space:normal}
   .out .meta{color:rgba(26,20,7,.58)}
   .out .meta .rd{color:#14532d;font-weight:800}
   .vanishing{animation:fade 15s linear forwards}
   @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
-  .composer{display:flex;align-items:center;gap:6px;margin:6px 12px calc(10px + env(safe-area-inset-bottom));padding:6px 6px 6px 8px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:30px;transition:border-color .15s}
-  .composer:focus-within{border-color:var(--dorado-osc)}
-  .composer input[type=text]{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--texto);padding:10px 6px;font-size:16px;font-family:inherit}
+  .composer{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--tarjeta);border-top:1px solid var(--borde);flex-shrink:0}
+  .composer input[type=text]{flex:1;min-width:0;background:var(--fondo);border:2px solid #3d3a33;border-radius:24px;outline:0;color:var(--texto);padding:11px 16px;font-size:16px;font-family:inherit;transition:border-color .15s}
+  .composer input[type=text]:focus{border-color:var(--dorado)}
   .composer input::placeholder{color:var(--gris2)}
   .composer .ic{width:42px;height:42px}
   .send{background:var(--grad)!important;color:#1a1407!important;width:44px!important;height:44px!important;box-shadow:0 4px 16px rgba(227,194,126,.35)}
@@ -161,7 +161,7 @@
   .sheet-card p{margin:0;color:var(--gris);font-size:14px}
   /* pantalla de inicio */
   #splash{position:fixed;inset:0;z-index:200;background:var(--fondo);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s}
-  #splash.out{opacity:0;pointer-events:none}
+  #splash.gone{opacity:0;pointer-events:none}
   #splash .wordmark{font-size:40px}
   #splash .tag{margin-top:6px;text-align:center}
 </style>
@@ -239,7 +239,7 @@
     <input type="file" id="photo" accept="image/*" style="display:none" onchange="if(this.files[0])sendPhoto(this.files[0]);this.value='';">
     <div class="composer">
       <button class="ic" title="Enviar foto" onclick="document.getElementById('photo').click()"><svg class="i"><use href="#i-camera"/></svg></button>
-      <input type="text" id="msg" placeholder="Escribe un mensaje" autocomplete="off" onkeydown="if(event.key==='Enter')sendMsg()">
+      <input type="text" id="msg" placeholder="Escribe un mensaje" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')sendMsg()">
       <button class="ic send" title="Enviar" onclick="sendMsg()"><svg class="i"><use href="#i-up"/></svg></button>
     </div>
     <audio id="remote" autoplay></audio>
@@ -609,7 +609,7 @@ function renderMessages(){
     const d=document.createElement("div");
     d.className="msg "+(m.dir==="in"?"in":"out")+(m.vanishing?" vanishing":"");
     const body=m.img?'<img class="photo" src="'+m.img+'" oncontextmenu="return false">':esc(m.text);
-    d.innerHTML=body+'<div class="meta">'+(m.dir==="out"?statusText(m):"")+'</div>';
+    d.innerHTML=body+'<div class="meta">'+fmtTime(m.ts)+(m.dir==="out"?" · "+statusText(m):"")+'</div>';
     d.dataset.id=m.id;
     log.appendChild(d);
   }
@@ -621,6 +621,7 @@ function renderMessages(){
 function sendStatus(t){
   return "enviado ✓ · "+(t.includes("+push") ? "aviso enviado a su móvil" : "sin avisos activados");
 }
+function fmtTime(ts){ if(!ts) return ""; const d=new Date(ts); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function statusText(m){
   if(m.stage===2) return '<b class="rd">leído ✓✓</b>';
   if(m.stage===1) return "entregado ✓✓";
@@ -633,7 +634,7 @@ async function sendMsg(){
   const id=crypto.randomUUID();
   const blob=await enc(c.key,text);
   // Se registra ANTES de enviar: el acuse de entrega/lectura puede llegar antes de que termine el fetch
-  const msg={id,dir:"out",text,status:"enviando…"};
+  const msg={id,dir:"out",text,status:"enviando…",ts:Date.now()};
   c.msgs.push(msg); outIndex.set(id,pub);
   $("#msg").value=""; renderMessages(); renderList();
   try{
@@ -659,7 +660,7 @@ async function sendPhoto(file){
   const pub=cur, c=contacts.get(pub), id=crypto.randomUUID();
   const dataUrl=await downscale(file);
   const blob=await enc(c.key,dataUrl);
-  const msg={id,dir:"out",img:dataUrl,status:"enviando…"};
+  const msg={id,dir:"out",img:dataUrl,status:"enviando…",ts:Date.now()};
   c.msgs.push(msg); outIndex.set(id,pub); renderMessages(); renderList(); status("");
   try{
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
@@ -787,7 +788,7 @@ async function handle(d){
     }
     const c=contacts.get(from);
     let payload; try{ payload=await dec(c.key,d.blob); }catch(e){ payload=""; }
-    const m={id:d.id,dir:"in",read:false};
+    const m={id:d.id,dir:"in",read:false,ts:Date.now()};
     if(d.t==="img") m.img=payload; else m.text=payload||"[no se pudo descifrar]";
     c.msgs.push(m);
     if(appVisible()){ sendAck(from,m); }
@@ -1005,8 +1006,19 @@ let delPub=null;
 function askDelete(pub){ const c=contacts.get(pub); if(!c) return; delPub=pub; $("#delTitle").textContent="¿Borrar a "+c.alias+"?"; $("#delsheet").classList.add("on"); }
 function closeDelete(){ $("#delsheet").classList.remove("on"); delPub=null; closeRow(); }
 function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
+// Teclado del móvil: ajusta el alto a la parte realmente visible para que la caja de escribir no quede tapada
+if(window.visualViewport){
+  const fit=()=>{
+    const vv=window.visualViewport;
+    document.documentElement.style.setProperty("--vh",Math.round(vv.height)+"px");
+    document.body.style.top=Math.round(vv.offsetTop)+"px";
+    if(vv.offsetTop) window.scrollTo(0,0);
+    const l=document.getElementById("msgs"); if(l&&document.activeElement&&document.activeElement.id==="msg") l.scrollTop=l.scrollHeight;
+  };
+  window.visualViewport.addEventListener("resize",fit); window.visualViewport.addEventListener("scroll",fit); fit();
+}
 // pantalla de inicio
-setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("out"); setTimeout(()=>s.remove(),600); } },900);
+setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("gone"); setTimeout(()=>s.remove(),600); } },900);
 init();
 </script>
 </body>
