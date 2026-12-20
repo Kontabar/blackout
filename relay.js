@@ -1,6 +1,6 @@
 // Relay mínimo: reenvía bloques cifrados. Solo ve IDs de enrutado (hash) y ruido cifrado.
 // Guarda los últimos mensajes cifrados 10 min SOLO EN MEMORIA (para reenviar si la conexión del
-// móvil se cortó sin avisar). Nada en disco; se pierde al reiniciar.
+// móvil se cortó sin avisar). Los mensajes no se guardan nunca en disco; se pierden al reiniciar.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -19,6 +19,10 @@ const TYPES = {
 };
 
 const crypto = require("crypto");
+// Si defines DATA_DIR (p. ej. un disco persistente), la clave de avisos y las suscripciones push
+// (id de enrutado -> dirección del servicio push del móvil) sobreviven a reinicios. Los mensajes NUNCA se guardan.
+const DATA_DIR = process.env.DATA_DIR || "";
+const dataFile = (n) => path.join(DATA_DIR, n);
 
 const subs = new Map();   // routingId -> Set de conexiones SSE abiertas (una por pestaña/dispositivo)
 // Búfer de reenvío (solo en memoria, solo bloques cifrados, 10 min): en móvil la conexión se corta
@@ -44,9 +48,18 @@ let vapidPriv, vapidPubB64u;
       return;
     }
   } catch (e) { console.log("VAPID_PRIVATE_JWK no válida, genero claves nuevas"); }
+  try {
+    if (DATA_DIR && fs.existsSync(dataFile("vapid.json"))) {
+      const jwk = JSON.parse(fs.readFileSync(dataFile("vapid.json"), "utf8"));
+      vapidPriv = crypto.createPrivateKey({ key: jwk, format: "jwk" });
+      vapidPubB64u = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, "base64url"), Buffer.from(jwk.y, "base64url")]));
+      return;
+    }
+  } catch (e) { console.log("vapid.json no válido, genero claves nuevas"); }
   const kp = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
   vapidPriv = kp.privateKey;
   const j = kp.publicKey.export({ format: "jwk" });
+  if (DATA_DIR) { try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(dataFile("vapid.json"), JSON.stringify(kp.privateKey.export({ format: "jwk" })), { mode: 0o600 }); } catch (e) { console.log("no puedo guardar vapid.json:", e.message); } }
   vapidPubB64u = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]));
 })();
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || "https://blackout-rrxv.onrender.com";
@@ -66,14 +79,36 @@ function pushHostOk(h) {
 }
 const pushSubs = new Map(); // routingId -> Set(endpoint)  (solo en memoria)
 const MAX_PUSH_IDS = 5000;
+try { // cargar suscripciones guardadas (solo si hay DATA_DIR)
+  if (DATA_DIR && fs.existsSync(dataFile("push.json"))) {
+    const o = JSON.parse(fs.readFileSync(dataFile("push.json"), "utf8"));
+    for (const [id, arr] of Object.entries(o)) if (Array.isArray(arr)) pushSubs.set(id, new Set(arr.filter((x) => typeof x === "string")));
+  }
+} catch (e) { console.log("push.json no válido, empiezo sin suscripciones"); }
+let saveTimer = null;
+function savePushSubs() {
+  if (!DATA_DIR || saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try { fs.mkdirSync(DATA_DIR, { recursive: true }); const o = {}; for (const [id, set] of pushSubs) if (set.size) o[id] = [...set]; fs.writeFileSync(dataFile("push.json"), JSON.stringify(o), { mode: 0o600 }); }
+    catch (e) { console.log("no puedo guardar push.json:", e.message); }
+  }, 2000);
+}
+const pushStats = { ok: 0, gone: 0, fail: 0 };
 
+// Devuelve cuántos teléfonos tienen avisos registrados para ese id (0 = no recibirá aviso).
 function pushNotify(id) {
-  const set = pushSubs.get(id); if (!set) return;
+  const set = pushSubs.get(id); if (!set || !set.size) return 0;
   for (const endpoint of [...set]) {
     fetch(endpoint, { method: "POST", headers: { Authorization: vapidHeader(endpoint), TTL: "86400", Urgency: "high", "Content-Length": "0" } })
-      .then((r) => { if (r.status === 404 || r.status === 410) set.delete(endpoint); })
-      .catch(() => {});
+      .then((r) => {
+        if (r.status === 404 || r.status === 410) { set.delete(endpoint); pushStats.gone++; savePushSubs(); }
+        else if (r.status >= 200 && r.status < 300) pushStats.ok++;
+        else { pushStats.fail++; console.log("push rechazado:", new URL(endpoint).hostname, r.status); }
+      })
+      .catch((e) => { pushStats.fail++; console.log("push error:", e.message); });
   }
+  return set.size;
 }
 
 function pruneBuf(id) {
@@ -139,12 +174,17 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(b);
         const ok = deliver(to, data);
-        if (data && data.k === "m") pushNotify(to); // aviso sin contenido
-        res.writeHead(200); res.end(ok ? "delivered" : "queued");
+        const pushed = (data && data.k === "m") ? pushNotify(to) : 0; // aviso sin contenido
+        res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }
     });
     return;
+  }
+
+  if (u.pathname === "/push-stats") { // solo contadores agregados, sin identificadores
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ suscritos: pushSubs.size, persistente: !!DATA_DIR, ...pushStats }));
   }
 
   if (u.pathname === "/vapid-public") {
@@ -163,6 +203,7 @@ http.createServer((req, res) => {
         if (!pushSubs.has(id) && pushSubs.size >= MAX_PUSH_IDS) throw new Error("full");
         if (!pushSubs.has(id)) pushSubs.set(id, new Set());
         const set = pushSubs.get(id); if (set.size >= 5) set.clear(); set.add(endpoint);
+        savePushSubs();
         res.writeHead(200); res.end("ok");
       } catch (e) { res.writeHead(400); res.end("bad"); }
     });

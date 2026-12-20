@@ -199,6 +199,10 @@
       <button id="installbtn" style="display:none" onclick="doInstall()">Instalar</button>
       <button class="x" onclick="hideInstall()" aria-label="Cerrar">✕</button>
     </div>
+    <div class="installbar" id="pushbar" style="display:none">
+      <span id="pushtxt">Activa los avisos para enterarte cuando te escriban, aunque tengas la app cerrada.</span>
+      <button id="pushbtn" onclick="enablePush()">Activar</button>
+    </div>
     <div class="scroll" id="chatlist"></div>
     <nav class="tabs">
       <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
@@ -458,6 +462,15 @@ function bellVisibility(){
   const b=$("#bellBtn"); if(!b) return;
   const show = pushSupported() ? (Notification.permission!=="granted") : (isIOS&&!isStandalone);
   b.style.display = show ? "" : "none";
+  const pb=$("#pushbar");
+  if(pb){
+    const perm=pushSupported()?Notification.permission:"";
+    pb.style.display = (perm==="default"||perm==="denied") ? "flex" : "none";
+    $("#pushbtn").style.display = perm==="default" ? "" : "none";
+    $("#pushtxt").textContent = perm==="denied"
+      ? "Los avisos están bloqueados: no te llegará nada con la app cerrada. Actívalos en los ajustes del navegador (o del móvil) para este sitio."
+      : "Activa los avisos para enterarte cuando te escriban, aunque tengas la app cerrada.";
+  }
 }
 async function registerPush(){
   const reg=await navigator.serviceWorker.ready;
@@ -483,10 +496,11 @@ async function enablePush(){
     const p=await Notification.requestPermission();
     if(p!=="granted"){ alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
     const ok=await registerPush();
-    alert(ok?"Avisos activados: te llegará «Tienes un mensaje» (sin contenido).":"No se pudieron activar los avisos. Inténtalo de nuevo.");
+    alert(ok?"Avisos activados. Te llegará «Tienes un mensaje» al móvil, sin decir de quién ni qué.":"No se pudieron activar los avisos. Inténtalo de nuevo.");
   }catch(e){ alert("No se pudieron activar los avisos: "+(e&&e.message||e)); }
   bellVisibility();
 }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && typeof me!=="undefined" && me && pushSupported() && Notification.permission==="granted") registerPush().catch(()=>{}); });
 function initPush(){
   bellVisibility();
   // Si ya diste permiso antes, re-registra con la identidad actual (cambia si cierras la pestaña).
@@ -589,6 +603,11 @@ function renderMessages(){
   log.scrollTop=log.scrollHeight;
 }
 
+// Qué decimos del envío: entregado, o en espera (y si se le ha avisado al móvil del otro)
+function sendStatus(t){
+  if(t.startsWith("delivered")) return "entregado ✓";
+  return t.includes("+push") ? "en espera ⏳ · aviso enviado a su móvil" : "en espera ⏳ · sin avisos activados";
+}
 async function sendMsg(){
   if(!cur){return;}
   const text=$("#msg").value.trim(); if(!text)return;
@@ -600,7 +619,7 @@ async function sendMsg(){
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
     const t=await r.text();
-    st = !r.ok ? "no enviado ⚠" : (t==="delivered" ? "entregado ✓" : "en espera ⏳ (no está conectado)");
+    st = !r.ok ? "no enviado ⚠" : sendStatus(t);
   }catch(e){ st="no enviado ⚠"; }
   c.msgs.push({id,dir:"out",text,status:st});
   outIndex.set(id,cur);
@@ -621,9 +640,13 @@ async function sendPhoto(file){
   const c=contacts.get(cur), id=crypto.randomUUID();
   const dataUrl=await downscale(file);
   const blob=await enc(c.key,dataUrl);
-  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
-    body:JSON.stringify({to:c.routingId,data:{k:"m",t:"img",id,from:me.pubB64,blob}})});
-  c.msgs.push({id,dir:"out",img:dataUrl,status:"enviado"});
+  let pst="no enviado ⚠";
+  try{
+    const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({to:c.routingId,data:{k:"m",t:"img",id,from:me.pubB64,blob}})});
+    if(r.ok) pst=sendStatus(await r.text());
+  }catch(e){}
+  c.msgs.push({id,dir:"out",img:dataUrl,status:pst});
   outIndex.set(id,cur); renderMessages(); renderList(); status("");
 }
 
