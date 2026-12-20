@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v5";
+const CACHE = "blackout-v6";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -22,7 +22,7 @@ self.addEventListener("push", e => {
     const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
     if (!ios && cs.some(c => c.visibilityState === "visible" && c.focused)) return;
     await self.registration.showNotification("Blackout", {
-      body: "Tienes un mensaje", tag: "blackout-msg", renotify: true
+      body: "Tienes un mensaje", tag: "blackout-msg", renotify: true, icon: "icon-180.png", vibrate: [120, 60, 120]
     });
   })());
 });

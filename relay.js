@@ -29,7 +29,7 @@ const subs = new Map();   // routingId -> Set de conexiones SSE abiertas (una po
 // sin avisar al pasar a segundo plano; al reconectar el cliente pide lo que le falta con ?last=<seq>.
 const bufs = new Map();   // routingId -> [{seq, t, data}]
 const BUF_TTL_MS = 10 * 60 * 1000, BUF_MAX_PER_ID = 200, BUF_MAX_TOTAL = 20000;
-const BUFFERED_KINDS = new Set(["m", "hi", "r"]); // mensajes, saludo, acuse de lectura (no señales de llamada)
+const BUFFERED_KINDS = new Set(["m", "hi", "r", "d"]); // mensajes, saludo, acuse de lectura y de entrega (no señales de llamada)
 let lastSeq = 0, bufTotal = 0;
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
@@ -94,7 +94,9 @@ function savePushSubs() {
     catch (e) { console.log("no puedo guardar push.json:", e.message); }
   }, 2000);
 }
-const pushStats = { ok: 0, gone: 0, fail: 0 };
+const testLast = new Map();
+const pushStats = { ok: 0, gone: 0, fail: 0, porServicio: {} };
+const statHost = (endpoint, k) => { try { const h = new URL(endpoint).hostname; const o = (pushStats.porServicio[h] = pushStats.porServicio[h] || { ok: 0, gone: 0, fail: 0 }); o[k]++; } catch (e) {} };
 
 // Devuelve cuántos teléfonos tienen avisos registrados para ese id (0 = no recibirá aviso).
 function pushNotify(id) {
@@ -102,11 +104,11 @@ function pushNotify(id) {
   for (const endpoint of [...set]) {
     fetch(endpoint, { method: "POST", headers: { Authorization: vapidHeader(endpoint), TTL: "86400", Urgency: "high", "Content-Length": "0" } })
       .then((r) => {
-        if (r.status === 404 || r.status === 410) { set.delete(endpoint); pushStats.gone++; savePushSubs(); }
-        else if (r.status >= 200 && r.status < 300) pushStats.ok++;
-        else { pushStats.fail++; console.log("push rechazado:", new URL(endpoint).hostname, r.status); }
+        if (r.status === 404 || r.status === 410) { set.delete(endpoint); pushStats.gone++; statHost(endpoint, "gone"); savePushSubs(); }
+        else if (r.status >= 200 && r.status < 300) { pushStats.ok++; statHost(endpoint, "ok"); }
+        else { pushStats.fail++; statHost(endpoint, "fail"); console.log("push rechazado:", new URL(endpoint).hostname, r.status); }
       })
-      .catch((e) => { pushStats.fail++; console.log("push error:", e.message); });
+      .catch((e) => { pushStats.fail++; statHost(endpoint, "fail"); console.log("push error:", e.message); });
   }
   return set.size;
 }
@@ -178,6 +180,24 @@ http.createServer((req, res) => {
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }
+    });
+    return;
+  }
+
+  // Aviso de prueba: el móvil pide un aviso para sí mismo a los 8 s (da tiempo a salir de la app)
+  if (u.pathname === "/push-test" && req.method === "POST") {
+    let b = "";
+    req.on("data", c => { if (b.length < 1024) b += c; });
+    req.on("end", () => {
+      try {
+        const { id } = JSON.parse(b);
+        if (typeof id !== "string" || id.length < 8 || id.length > 64) throw new Error("bad");
+        const now = Date.now(); if ((testLast.get(id) || 0) > now - 15000) { res.writeHead(429); return res.end("espera"); }
+        testLast.set(id, now); if (testLast.size > 5000) testLast.clear();
+        const n = pushSubs.get(id) ? pushSubs.get(id).size : 0;
+        if (n) setTimeout(() => pushNotify(id), 8000);
+        res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ n }));
+      } catch (e) { res.writeHead(400); res.end("bad"); }
     });
     return;
   }

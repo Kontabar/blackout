@@ -114,6 +114,7 @@
   .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
   .meta{font-size:11px;font-weight:600;color:var(--gris2);text-align:right;margin-top:2px}
   .out .meta{color:rgba(26,20,7,.58)}
+  .out .meta .rd{color:#14532d;font-weight:800}
   .vanishing{animation:fade 15s linear forwards}
   @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
   .composer{display:flex;align-items:center;gap:6px;margin:6px 12px calc(10px + env(safe-area-inset-bottom));padding:6px 6px 6px 8px;background:var(--tarjeta);border:1px solid var(--borde);border-radius:30px;transition:border-color .15s}
@@ -263,6 +264,7 @@
         <div class="hint" id="memberline"></div>
         <div class="hint">Anónimo: tu código no lleva tu número ni tu nombre. Se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
         <div class="hint" id="myidline"></div>
+        <button class="btn sec" onclick="testPush()">Probar avisos en este móvil</button>
         <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
         <button class="btn sec" onclick="wipeMyData()">Borrar mis datos de este dispositivo</button>
       </div>
@@ -368,7 +370,7 @@ const contacts=new Map();
 let cur=null;
 const outIndex=new Map();
 
-function show(id){ for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function show(id){ if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -501,6 +503,17 @@ async function enablePush(){
   bellVisibility();
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && typeof me!=="undefined" && me && pushSupported() && Notification.permission==="granted") registerPush().catch(()=>{}); });
+async function testPush(){
+  if(!pushSupported()){ alert(isIOS&&!isStandalone?"En iPhone primero añade Blackout a la pantalla de inicio y ábrela desde ese icono.":"Este navegador no permite avisos."); return; }
+  if(Notification.permission!=="granted"){ await enablePush(); if(Notification.permission!=="granted") return; }
+  try{ await registerPush(); }catch(e){ alert("No se pudo registrar este móvil: "+(e&&e.message||e)); return; }
+  try{
+    const r=await fetch(API+"/push-test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId})});
+    if(r.status===429){ alert("Espera unos segundos y vuelve a probar."); return; }
+    const j=await r.json();
+    alert(j.n ? "Hecho. Ahora SAL de la app (botón de inicio o abre otra app) y espera 10 segundos: debería sonar «Tienes un mensaje»." : "El servidor no tiene este móvil registrado. Inténtalo otra vez.");
+  }catch(e){ alert("No se pudo probar: "+(e&&e.message||e)); }
+}
 function initPush(){
   bellVisibility();
   // Si ya diste permiso antes, re-registra con la identidad actual (cambia si cierras la pestaña).
@@ -596,7 +609,7 @@ function renderMessages(){
     const d=document.createElement("div");
     d.className="msg "+(m.dir==="in"?"in":"out")+(m.vanishing?" vanishing":"");
     const body=m.img?'<img class="photo" src="'+m.img+'" oncontextmenu="return false">':esc(m.text);
-    d.innerHTML=body+'<div class="meta">'+(m.dir==="out"?(m.status||"enviado"):"")+'</div>';
+    d.innerHTML=body+'<div class="meta">'+(m.dir==="out"?statusText(m):"")+'</div>';
     d.dataset.id=m.id;
     log.appendChild(d);
   }
@@ -604,26 +617,32 @@ function renderMessages(){
 }
 
 // Qué decimos del envío: entregado, o en espera (y si se le ha avisado al móvil del otro)
+// "enviado" = lo tiene el servidor. "entregado" = su app lo ha recibido y la tenía abierta. "leído" = abrió ese chat.
 function sendStatus(t){
-  if(t.startsWith("delivered")) return "entregado ✓";
-  return t.includes("+push") ? "en espera ⏳ · aviso enviado a su móvil" : "en espera ⏳ · sin avisos activados";
+  return "enviado ✓ · "+(t.includes("+push") ? "aviso enviado a su móvil" : "sin avisos activados");
+}
+function statusText(m){
+  if(m.stage===2) return '<b class="rd">leído ✓✓</b>';
+  if(m.stage===1) return "entregado ✓✓";
+  return esc(m.status||"enviado ✓");
 }
 async function sendMsg(){
   if(!cur){return;}
   const text=$("#msg").value.trim(); if(!text)return;
-  const c=contacts.get(cur);
+  const pub=cur, c=contacts.get(pub);
   const id=crypto.randomUUID();
   const blob=await enc(c.key,text);
-  let st="enviado";
+  // Se registra ANTES de enviar: el acuse de entrega/lectura puede llegar antes de que termine el fetch
+  const msg={id,dir:"out",text,status:"enviando…"};
+  c.msgs.push(msg); outIndex.set(id,pub);
+  $("#msg").value=""; renderMessages(); renderList();
   try{
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id,from:me.pubB64,blob}})});
     const t=await r.text();
-    st = !r.ok ? "no enviado ⚠" : sendStatus(t);
-  }catch(e){ st="no enviado ⚠"; }
-  c.msgs.push({id,dir:"out",text,status:st});
-  outIndex.set(id,cur);
-  $("#msg").value=""; renderMessages(); renderList();
+    msg.status = !r.ok ? "no enviado ⚠" : sendStatus(t);
+  }catch(e){ msg.status="no enviado ⚠"; }
+  if(cur===pub) renderMessages(); renderList();
 }
 
 async function downscale(file){
@@ -637,17 +656,17 @@ async function downscale(file){
 async function sendPhoto(file){
   if(!cur){return;}
   status("cifrando foto…");
-  const c=contacts.get(cur), id=crypto.randomUUID();
+  const pub=cur, c=contacts.get(pub), id=crypto.randomUUID();
   const dataUrl=await downscale(file);
   const blob=await enc(c.key,dataUrl);
-  let pst="no enviado ⚠";
+  const msg={id,dir:"out",img:dataUrl,status:"enviando…"};
+  c.msgs.push(msg); outIndex.set(id,pub); renderMessages(); renderList(); status("");
   try{
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"m",t:"img",id,from:me.pubB64,blob}})});
-    if(r.ok) pst=sendStatus(await r.text());
-  }catch(e){}
-  c.msgs.push({id,dir:"out",img:dataUrl,status:pst});
-  outIndex.set(id,cur); renderMessages(); renderList(); status("");
+    msg.status = r.ok ? sendStatus(await r.text()) : "no enviado ⚠";
+  }catch(e){ msg.status="no enviado ⚠"; }
+  if(cur===pub) renderMessages(); renderList();
 }
 
 async function safetyCode(a,b){
@@ -771,9 +790,15 @@ async function handle(d){
     const m={id:d.id,dir:"in",read:false};
     if(d.t==="img") m.img=payload; else m.text=payload||"[no se pudo descifrar]";
     c.msgs.push(m);
-    if(cur===from){ renderMessages(); markRead(from,m); }
-    else { c.unread++; }
+    if(appVisible()){ sendAck(from,m); }
+    if(cur===from && appVisible()){ renderMessages(); markRead(from,m); }
+    else { c.unread++; if(cur===from) renderMessages(); }
     renderList();
+  }
+  else if(d.k==="d"){
+    const pub=outIndex.get(d.id); if(!pub)return;
+    const c=contacts.get(pub); const m=c&&c.msgs.find(x=>x.id===d.id);
+    if(m && !m.stage){ m.stage=1; if(cur===pub)renderMessages(); }
   }
   else if(d.k==="hi"){
     const from=d.from;
@@ -786,10 +811,24 @@ async function handle(d){
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
-    if(m){ m.status="leído ✓"; if(cur===pub)renderMessages(); scheduleDelete(pub,d.id); }
+    if(m){ m.stage=2; if(cur===pub)renderMessages(); scheduleDelete(pub,d.id); }
   }
 }
 
+// Acuse de entrega: solo cuando su app está a la vista (si está en otra app, se envía al volver)
+function appVisible(){ return document.visibilityState==="visible"; }
+function sendAck(from,m){
+  if(m.acked) return; const c=contacts.get(from); if(!c) return; m.acked=true;
+  fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:c.routingId,data:{k:"d",id:m.id,from:me.pubB64}})}).catch(()=>{ m.acked=false; });
+}
+function onBackVisible(){
+  if(!appVisible()||!me) return;
+  for(const [pub,c] of contacts) for(const m of c.msgs) if(m.dir==="in"&&!m.acked) sendAck(pub,m);
+  if(cur){ const c=contacts.get(cur); if(c){ c.unread=0; for(const m of c.msgs) if(m.dir==="in"&&!m.read) markRead(cur,m); renderMessages(); renderList(); } }
+}
+document.addEventListener("visibilitychange",onBackVisible);
+window.addEventListener("pageshow",onBackVisible);
 async function markRead(pub,m){
   if(m.read)return; m.read=true;
   const c=contacts.get(pub);
