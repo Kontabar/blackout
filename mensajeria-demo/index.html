@@ -282,6 +282,7 @@
         <input class="fld" id="liccode2" placeholder="Código de acceso (BO-XXXX-XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" spellcheck="false">
         <button class="btn sec" onclick="redeem('liccode2','licstatus2')">Activar o renovar con un código</button>
         <div class="hint" id="licstatus2"></div>
+        <div class="hint"><a href="terminos.html" target="_blank" rel="noopener" style="color:#e3c27e">Términos de uso</a> · <a href="privacidad.html" target="_blank" rel="noopener" style="color:#e3c27e">Privacidad</a></div>
       </div>
       <div class="sect" id="addsec">Añadir contacto</div>
       <div class="box">
@@ -334,6 +335,39 @@
           <span>Solo aceptar contactos con invitación de mi organización</span>
         </label>
         <div class="hint">Medida de confianza y gestión, no de cifrado: evita cuentas falsas y suplantadores.</div>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: ACEPTAR TÉRMINOS Y PRIVACIDAD (una vez, o cuando cambie la versión) -->
+  <div id="scr-terms" class="screen">
+    <div class="bar"><div class="brand"><div class="wordmark">Blackout</div><div class="tag">ANTES DE EMPEZAR</div></div></div>
+    <div class="scroll">
+      <div class="box">
+        <h3 style="margin:0 0 8px">Condiciones del servicio</h3>
+        <div class="hint" style="margin-top:0">Para usar Blackout necesitas leer y aceptar estos dos textos. En resumen:</div>
+        <ul style="margin:10px 0 10px 18px;padding:0;color:var(--muted,#b8b3a6);font-size:14px;line-height:1.5">
+          <li>Es solo para <b>mayores de 18 años</b>.</li>
+          <li>No pedimos tu nombre, teléfono ni correo, y <b>no podemos leer tus mensajes</b>.</li>
+          <li>Tu identidad y contactos están <b>solo en tu dispositivo</b>: si lo pierdes o lo borras, no podemos recuperarlos.</li>
+          <li>Un mensaje no entregado se guarda cifrado <b>máximo 10 minutos</b>, y luego se pierde.</li>
+          <li>Ante un requerimiento legal solo podríamos entregar datos técnicos, nunca el contenido.</li>
+          <li>Es una versión beta y todavía <b>no está auditada por un tercero</b>.</li>
+        </ul>
+        <div style="display:flex;gap:16px;margin:6px 0 12px;font-size:14px">
+          <a href="terminos.html" target="_blank" rel="noopener" style="color:#e3c27e">Términos de uso</a>
+          <a href="privacidad.html" target="_blank" rel="noopener" style="color:#e3c27e">Política de privacidad</a>
+        </div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;margin-bottom:10px;cursor:pointer">
+          <input type="checkbox" id="termAge" style="margin-top:3px;width:20px;height:20px;flex:none" onchange="termsUpd()">
+          <span>Tengo 18 años o más.</span>
+        </label>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;margin-bottom:14px;cursor:pointer">
+          <input type="checkbox" id="termOk" style="margin-top:3px;width:20px;height:20px;flex:none" onchange="termsUpd()">
+          <span>He leído y acepto los Términos de uso y la Política de privacidad.</span>
+        </label>
+        <button class="btn" id="termBtn" disabled style="opacity:.45" onclick="acceptTerms()">Aceptar y continuar</button>
       </div>
       <div style="height:40px"></div>
     </div>
@@ -405,7 +439,15 @@ const contacts=new Map();
 let cur=null;
 const outIndex=new Map();
 
-function show(id){ if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+const TERMS_V="1"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
+let termsOk=false; try{ termsOk=localStorage.getItem("bo_terms")===TERMS_V; }catch(e){}
+function termsUpd(){ const ok=$("#termAge").checked && $("#termOk").checked; const b=$("#termBtn"); b.disabled=!ok; b.style.opacity=ok?"1":".45"; }
+function acceptTerms(){
+  if(!($("#termAge").checked && $("#termOk").checked)) return;
+  try{ localStorage.setItem("bo_terms",TERMS_V); localStorage.setItem("bo_terms_at",new Date().toISOString()); }catch(e){}
+  termsOk=true; show("scr-list"); handleInviteLink();
+}
+function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -538,6 +580,7 @@ async function init(){
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   renderList();
+  if(!termsOk) show("scr-terms");
   let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
   try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
   try{ const pend=store.getItem("bo_lic_pending"); if(pend){ store.removeItem("bo_lic_pending"); await redeemCode(pend); } }catch(e){}
@@ -655,7 +698,7 @@ function initPush(){
 
 function handleInviteLink(){
   const m=(location.hash||"").match(/[#&]i=([^&]+)/);
-  if(!m) return;
+  if(!m || !termsOk) return; // si aún no aceptó los términos, el enlace se conserva y se procesa al aceptar
   try{
     const code=decodeURIComponent(m[1]);
     history.replaceState(null,"",location.pathname);
