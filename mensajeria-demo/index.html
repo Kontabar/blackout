@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Blackout">
+<meta name="apple-mobile-web-app-title" content="Sigilo">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Blackout</title>
+<title>Sigilo</title>
 <script src="qrcode.js"></script>
 <style>
   /* Tipografía propia (Manrope, la misma que Kontabar), guardada en la app: no se pide nada a Google */
@@ -193,7 +193,7 @@
   <div id="scr-list" class="screen on">
     <div class="bar">
       <div class="brand">
-        <div class="wordmark">Blackout</div>
+        <div class="wordmark">Sigilo</div>
         <div class="tag">MÁXIMA PRIVACIDAD</div>
       </div>
       <span id="connDot" class="pill wait"><i></i>Conectando</span>
@@ -342,11 +342,11 @@
 
   <!-- PANTALLA: ACEPTAR TÉRMINOS Y PRIVACIDAD (una vez, o cuando cambie la versión) -->
   <div id="scr-terms" class="screen">
-    <div class="bar"><div class="brand"><div class="wordmark">Blackout</div><div class="tag">ANTES DE EMPEZAR</div></div></div>
+    <div class="bar"><div class="brand"><div class="wordmark">Sigilo</div><div class="tag">ANTES DE EMPEZAR</div></div></div>
     <div class="scroll">
       <div class="box">
         <h3 style="margin:0 0 8px">Condiciones del servicio</h3>
-        <div class="hint" style="margin-top:0">Para usar Blackout necesitas leer y aceptar estos dos textos. En resumen:</div>
+        <div class="hint" style="margin-top:0">Para usar Sigilo necesitas leer y aceptar estos dos textos. En resumen:</div>
         <ul style="margin:10px 0 10px 18px;padding:0;color:var(--muted,#b8b3a6);font-size:14px;line-height:1.5">
           <li>Es solo para <b>mayores de 18 años</b>.</li>
           <li>No pedimos tu nombre, teléfono ni correo, y <b>no podemos leer tus mensajes</b>.</li>
@@ -375,7 +375,7 @@
 
   <!-- PANTALLA: ACCESO (de pago) -->
   <div id="scr-lic" class="screen">
-    <div class="bar"><div class="brand"><div class="wordmark">Blackout</div><div class="tag">ACCESO PRIVADO</div></div></div>
+    <div class="bar"><div class="brand"><div class="wordmark">Sigilo</div><div class="tag">ACCESO PRIVADO</div></div></div>
     <div class="scroll">
       <div class="box">
         <h3 id="lictitle" style="margin:0 0 6px">Activa tu acceso</h3>
@@ -421,7 +421,7 @@
 <!-- Pantalla de inicio -->
 <div id="splash">
   <div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div>
-  <div><div class="wordmark">Blackout</div><div class="tag">MÁXIMA PRIVACIDAD</div></div>
+  <div><div class="wordmark">Sigilo</div><div class="tag">MÁXIMA PRIVACIDAD</div></div>
 </div>
 
 <script>
@@ -515,7 +515,7 @@ function showPaywall(){
   $("#lictitle").textContent = st.estado==="caducada" ? "Tu acceso ha caducado" : "Activa tu acceso";
   $("#licmsg").textContent = st.estado==="caducada"
     ? "Caducó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: renueva y vuelves a estar conectado."
-    : "Blackout es un servicio privado de pago. Introduce tu código de acceso para entrar.";
+    : "Sigilo es un servicio privado de pago. Introduce tu código de acceso para entrar.";
   const pl=st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"), list=$("#licplanlist");
   box.style.display=pl.length?"block":"none";
   const meses={m1:1,m6:6,m12:12}, base=pl.find(p=>p.id==="m1");
@@ -666,7 +666,7 @@ async function registerPush(){
 async function enablePush(){
   if(!pushSupported()){
     alert(isIOS&&!isStandalone
-      ? "En iPhone: pulsa Compartir (cuadrado con flecha) → «Añadir a pantalla de inicio», abre Blackout desde ese icono y pulsa 🔔 otra vez."
+      ? "En iPhone: pulsa Compartir (cuadrado con flecha) → «Añadir a pantalla de inicio», abre Sigilo desde ese icono y pulsa 🔔 otra vez."
       : "Este navegador no permite avisos.");
     return;
   }
@@ -680,7 +680,7 @@ async function enablePush(){
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && typeof me!=="undefined" && me && pushSupported() && Notification.permission==="granted") registerPush().catch(()=>{}); });
 async function testPush(){
-  if(!pushSupported()){ alert(isIOS&&!isStandalone?"En iPhone primero añade Blackout a la pantalla de inicio y ábrela desde ese icono.":"Este navegador no permite avisos."); return; }
+  if(!pushSupported()){ alert(isIOS&&!isStandalone?"En iPhone primero añade Sigilo a la pantalla de inicio y ábrela desde ese icono.":"Este navegador no permite avisos."); return; }
   if(Notification.permission!=="granted"){ await enablePush(); if(Notification.permission!=="granted") return; }
   try{ await registerPush(); }catch(e){ alert("No se pudo registrar este móvil: "+(e&&e.message||e)); return; }
   try{
@@ -865,7 +865,7 @@ async function showSafety(){
 function myCode(){ return membership? membership.cert : me.pubB64; }
 function shareMsg(){
   const link=location.origin+"/#i="+encodeURIComponent(myCode());
-  return "Te invito a Blackout (mensajería cifrada). Abre este enlace y te añado automáticamente:\n\n"+link+"\n\n(Si no se abre solo, copia este código y pégalo en «Añadir contacto»:)\n"+myCode();
+  return "Te invito a Sigilo (mensajería cifrada). Abre este enlace y te añado automáticamente:\n\n"+link+"\n\n(Si no se abre solo, copia este código y pégalo en «Añadir contacto»:)\n"+myCode();
 }
 function sharestatus(t){ const e=$("#sharestatus"); if(e) e.textContent=t; }
 function openLink(url){
@@ -892,7 +892,7 @@ function shareWhatsApp(){
 }
 async function shareCode(){
   if(navigator.share){
-    try{ await navigator.share({title:"Mi código Blackout", text:shareMsg()}); return; }
+    try{ await navigator.share({title:"Mi código Sigilo", text:shareMsg()}); return; }
     catch(e){ if(e && e.name==="AbortError") return; }
   }
   // Este navegador no abre menú de compartir: copiamos y abrimos WhatsApp.
@@ -1134,7 +1134,7 @@ function showInstall(){
   if(isStandalone||!isMobileUA) return;
   try{ if(store.getItem("bo_noinstall")) return; }catch(e){}
   const bar=$("#installbar"), txt=$("#installtxt"), btn=$("#installbtn"); if(!bar) return;
-  if(installEv){ txt.textContent="Instala Blackout para usarla como una app."; btn.style.display=""; }
+  if(installEv){ txt.textContent="Instala Sigilo para usarla como una app."; btn.style.display=""; }
   else if(isIOS){ txt.textContent="Para usarla como app: toca Compartir ⬆ y «Añadir a pantalla de inicio»."; btn.style.display="none"; }
   else { txt.textContent="Para usarla como app: menú ⋮ → «Instalar app» o «Añadir a pantalla de inicio»."; btn.style.display="none"; }
   bar.style.display="flex";

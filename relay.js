@@ -302,7 +302,7 @@ function rutaLic(req, res, u) {
         mode: "payment", success_url: PUBLIC_URL + "/gracias.html?s={CHECKOUT_SESSION_ID}", cancel_url: PUBLIC_URL + "/",
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "eur",
         "line_items[0][price_data][unit_amount]": String(PRECIOS[plan]),
-        "line_items[0][price_data][product_data][name]": "Blackout · acceso " + PLANES[plan].n, "metadata[plan]": plan,
+        "line_items[0][price_data][product_data][name]": "Sigilo · acceso " + PLANES[plan].n, "metadata[plan]": plan,
       });
       fetch(STRIPE_API + "/v1/checkout/sessions", { method: "POST", headers: { Authorization: "Bearer " + STRIPE_KEY, "Content-Type": "application/x-www-form-urlencoded" }, body: f })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))

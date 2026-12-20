@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Blackout · Tu código de acceso</title>
+<title>Sigilo · Tu código de acceso</title>
 <style>
   @font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope.woff2) format('woff2')}
   :root{--fondo:#0e0e0d;--tarjeta:#1a1917;--borde:#2c2a26;--texto:#f4f2ec;--gris:#b8b3a6;--dorado:#e3c27e;--grad:linear-gradient(135deg,#e3c27e,#a9853e)}
@@ -22,14 +22,14 @@
 </head>
 <body>
 <div class="c">
-  <h1>Blackout</h1>
+  <h1>Sigilo</h1>
   <p style="margin:0;letter-spacing:2px;font-size:11px;font-weight:800;text-transform:uppercase">Pago recibido</p>
   <div class="box" id="b">
     <p id="m">Preparando tu código…</p>
     <div class="code" id="code" style="display:none"></div>
     <button id="cp" class="sec" style="display:none" onclick="copiar()">Copiar código</button>
-    <a id="go" class="btn" style="display:none" href="/">Abrir Blackout</a>
-    <p id="n" style="display:none"><b>Guárdalo</b>: es tu llave. Se activa al introducirlo en Blackout y empieza a contar entonces. Si cambias de móvil lo necesitarás.</p>
+    <a id="go" class="btn" style="display:none" href="/">Abrir Sigilo</a>
+    <p id="n" style="display:none"><b>Guárdalo</b>: es tu llave. Se activa al introducirlo en Sigilo y empieza a contar entonces. Si cambias de móvil lo necesitarás.</p>
   </div>
 </div>
 <script>
@@ -39,7 +39,7 @@ let code="";
 function mostrar(c){
   code=c; $("code").textContent=c; $("code").style.display="block"; $("cp").style.display="block"; $("go").style.display="block"; $("n").style.display="block";
   $("m").textContent="Este es tu código de acceso:"; $("go").href="/#a="+c;
-  try{ localStorage.setItem("bo_lic_pending",c); }catch(e){} // si abres Blackout en este mismo navegador, se activa solo
+  try{ localStorage.setItem("bo_lic_pending",c); }catch(e){} // si abres Sigilo en este mismo navegador, se activa solo
   history.replaceState(null,"","/gracias.html"); // la dirección con el identificador de pago ya no se queda en el historial
 }
 async function copiar(){ try{ await navigator.clipboard.writeText(code); $("cp").textContent="Copiado ✓"; }catch(e){ $("cp").textContent="Mantén pulsado el código para copiarlo"; } }
