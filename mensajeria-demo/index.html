@@ -538,8 +538,11 @@ async function init(){
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   renderList();
+  let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
+  try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
   try{ const pend=store.getItem("bo_lic_pending"); if(pend){ store.removeItem("bo_lic_pending"); await redeemCode(pend); } }catch(e){}
   await checkLic();
+  if(linkRes) setTimeout(()=>alert(linkRes.ok ? "Acceso activado hasta el "+fmtDate(linkRes.j.exp)+"." : linkRes.status===409 ? "Ese código ya lo usa otra persona." : linkRes.status===429 ? "Demasiados intentos. Espera un minuto y toca el enlace otra vez." : "Ese código no es válido."),400);
   if(!licBlocked) subscribe();
   initPush();
   handleInviteLink();

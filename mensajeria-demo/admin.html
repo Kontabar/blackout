@@ -112,7 +112,7 @@ function pintar(d){
 }
 $("#lista").addEventListener("click",async e=>{
   const b=e.target.closest("button"); if(!b) return; const c=b.dataset.c;
-  if(b.dataset.a==="msg") return copiar("Tu código de acceso a Blackout: "+c+"\n\nEntra en "+location.origin+" , abre «Identidad» → «Tu acceso» y pégalo (o te lo pide al abrir).");
+  if(b.dataset.a==="msg") return copiar("Tu acceso a Blackout. Toca este enlace y se activa solo:\n\n"+location.origin+"/#a="+c+"\n\n(Tu código, por si lo necesitas: "+c+")");
   if(b.dataset.a==="rev"){ if(!confirm("¿Anular "+c+"? Quien lo tenga perderá el acceso.")) return; await api({accion:"revocar",code:c}); }
   if(b.dataset.a==="lib"){ await api({accion:"liberar",code:c}); }
   refrescar();

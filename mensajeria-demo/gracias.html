@@ -38,7 +38,7 @@ const $=i=>document.getElementById(i);
 let code="";
 function mostrar(c){
   code=c; $("code").textContent=c; $("code").style.display="block"; $("cp").style.display="block"; $("go").style.display="block"; $("n").style.display="block";
-  $("m").textContent="Este es tu código de acceso:";
+  $("m").textContent="Este es tu código de acceso:"; $("go").href="/#a="+c;
   try{ localStorage.setItem("bo_lic_pending",c); }catch(e){} // si abres Blackout en este mismo navegador, se activa solo
   history.replaceState(null,"","/gracias.html"); // la dirección con el identificador de pago ya no se queda en el historial
 }
