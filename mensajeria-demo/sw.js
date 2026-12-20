@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v13";
+const CACHE = "blackout-v14";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -22,7 +22,7 @@ self.addEventListener("push", e => {
     const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
     if (!ios && cs.some(c => c.visibilityState === "visible" && c.focused)) return;
     await self.registration.showNotification("Sigilo", {
-      body: "Tienes un mensaje", tag: "blackout-msg", renotify: true, icon: "icon-180.png", vibrate: [120, 60, 120]
+      body: "Tienes algo nuevo", tag: "blackout-msg", renotify: true, icon: "icon-180.png", vibrate: [120, 60, 120]
     });
   })());
 });
@@ -39,7 +39,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // No interceptar el relay (mensajes/llamadas en vivo) ni lo que no sea GET.
   if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send" ||
-      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe" ||
+      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe" || url.pathname === "/ice" ||
       url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html") return;
   e.respondWith(
     fetch(e.request).then(res => {

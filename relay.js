@@ -29,7 +29,11 @@ const subs = new Map();   // routingId -> Set de conexiones SSE abiertas (una po
 // sin avisar al pasar a segundo plano; al reconectar el cliente pide lo que le falta con ?last=<seq>.
 const bufs = new Map();   // routingId -> [{seq, t, data}]
 const BUF_TTL_MS = 10 * 60 * 1000, BUF_MAX_PER_ID = 200, BUF_MAX_TOTAL = 20000;
-const BUFFERED_KINDS = new Set(["m", "hi", "r", "d"]); // mensajes, saludo, acuse de lectura y de entrega (no señales de llamada)
+const ICE_SERVERS = (() => {
+  try { const a = JSON.parse(process.env.ICE_SERVERS || ""); if (Array.isArray(a) && a.length && a.every(s => s && (typeof s.urls === "string" || Array.isArray(s.urls)))) return a; } catch (e) {}
+  return [{ urls: "stun:stun.l.google.com:19302" }];
+})();
+const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e"]); // mensajes, saludo, acuse de lectura y de entrega, reacciones (no señales de llamada)
 let lastSeq = 0, bufTotal = 0;
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
@@ -127,7 +131,7 @@ function evt(seq, data) { return "id: " + seq + "\ndata: " + JSON.stringify(Obje
 // Devuelve true si había alguna conexión abierta (no garantiza que no esté muerta: por eso el búfer).
 function deliver(id, data) {
   const seq = nextSeq();
-  if (data && BUFFERED_KINDS.has(data.k)) {
+  if (data && (BUFFERED_KINDS.has(data.k) || (data.k === "c" && data.sub === "offer"))) { // las llamadas se guardan solo al ofrecerse: si contestan tarde, la app lo ve como «perdida»
     pruneBuf(id);
     if (!bufs.has(id)) bufs.set(id, []);
     const arr = bufs.get(id);
@@ -374,7 +378,7 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(buf.toString("utf8"));
         const ok = deliver(to, data);
-        const pushed = (data && data.k === "m") ? pushNotify(to) : 0; // aviso sin contenido
+        const pushed = (data && (data.k === "m" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to) : 0; // aviso sin contenido (también al recibir una llamada)
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }
@@ -403,6 +407,13 @@ http.createServer((req, res) => {
   if (u.pathname === "/push-stats") { // solo contadores agregados, sin identificadores
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     return res.end(JSON.stringify({ suscritos: pushSubs.size, persistente: !!DATA_DIR, ...pushStats, licencias: { exigir: lic.exigir, codigos: Object.keys(lic.codigos).length } }));
+  }
+
+  // Servidores ICE para las llamadas. STUN por defecto; para añadir TURN, pon en Render la variable ICE_SERVERS con un JSON
+  // como [{"urls":"turn:host:3478","username":"...","credential":"..."}]. Se ve desde la app, como en cualquier llamada WebRTC.
+  if (u.pathname === "/ice") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ iceServers: ICE_SERVERS }));
   }
 
   if (u.pathname === "/vapid-public") {
