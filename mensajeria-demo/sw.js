@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v17";
+const CACHE = "blackout-v18";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -35,15 +35,14 @@ self.addEventListener("push", e => {
         if (r.ok) kind = ((await r.json()).k === "c") ? "c" : "m";
       }
     } catch (_) {}
-    if (kind === "c") {
-      await self.registration.showNotification(nom, {
-        body: "📞 Te está llegando una llamada", tag: "sigilo-call", renotify: true, requireInteraction: true, icon: ico,
-        vibrate: [500, 200, 500, 200, 500, 200, 500]
-      });
-    } else {
-      await self.registration.showNotification(nom, {
-        body: "Tienes un mensaje nuevo", tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120]
-      });
+    const call = kind === "c";
+    const body = call ? "📞 Te está llegando una llamada" : "Tienes un mensaje nuevo";
+    try {
+      await self.registration.showNotification(nom, call
+        ? { body, tag: "sigilo-call", renotify: true, requireInteraction: true, icon: ico, vibrate: [500, 200, 500, 200, 500, 200, 500] }
+        : { body, tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120] });
+    } catch (_) {
+      await self.registration.showNotification("Sigilo", { body });   // plan B sin icono ni opciones: el aviso nunca se queda sin mostrar
     }
   })());
 });

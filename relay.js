@@ -473,6 +473,18 @@ http.createServer((req, res) => {
     return;
   }
 
+  if (u.pathname === "/manifest.webmanifest" && (u.searchParams.has("n") || u.searchParams.has("c"))) {
+    try {
+      const base = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
+      const n = String(u.searchParams.get("n") || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
+      const c = String(u.searchParams.get("c") || "").slice(0, 4000);
+      if (n) { base.name = n; base.short_name = n.slice(0, 12); }
+      base.start_url = "/" + (c ? "?c=" + encodeURIComponent(c) : "");
+      res.writeHead(200, { "Content-Type": TYPES[".webmanifest"], "Cache-Control": "no-store" });
+      return res.end(JSON.stringify(base));
+    } catch (e) { /* si algo falla, se sirve el manifiesto normal */ }
+  }
+
   // archivos estáticos
   let rel = u.pathname; if (rel === "/" || rel === "") rel = "/index.html";
   const file = path.join(ROOT, path.normalize(rel));

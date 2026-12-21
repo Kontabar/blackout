@@ -34,10 +34,15 @@ function applyDisguise(brand){
     else{ if(ai) ai.href="icon-180.png"; if(fi) fi.href="icon-180.png"; }
     if((custom&&a.i192)||carry){
       var ic=(custom&&a.i192)?[{src:a.i192,sizes:"192x192",type:"image/png",purpose:"any"},{src:a.i512||a.i192,sizes:"512x512",type:"image/png",purpose:"any"}]:[{src:o+"icon-180.png",sizes:"180x180",type:"image/png",purpose:"any"}];
-      var m={id:"/",name:name,short_name:name.slice(0,12),start_url:o+(carry?"?c="+encodeURIComponent(carry):""),scope:o,display:"standalone",orientation:"portrait",background_color:"#0e0e0d",theme_color:"#0e0e0d",icons:ic};
-      if(window._bm) try{ URL.revokeObjectURL(window._bm); }catch(e){}
-      window._bm=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));
-      if(mf) mf.href=window._bm;
+      if(/iPhone|iPad|iPod/.test(navigator.userAgent)){
+        /* iPhone no acepta manifiestos "blob:" y, sin manifiesto válido, la app instalada no puede recibir avisos: lo genera el servidor */
+        if(mf) mf.href="manifest.webmanifest?n="+encodeURIComponent(name)+(carry?"&c="+encodeURIComponent(carry):"");
+      }else{
+        var m={id:"/",name:name,short_name:name.slice(0,12),start_url:o+(carry?"?c="+encodeURIComponent(carry):""),scope:o,display:"standalone",orientation:"portrait",background_color:"#0e0e0d",theme_color:"#0e0e0d",icons:ic};
+        if(window._bm) try{ URL.revokeObjectURL(window._bm); }catch(e){}
+        window._bm=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));
+        if(mf) mf.href=window._bm;
+      }
     }else{ if(mf) mf.href="manifest.webmanifest"; }
     if(brand){
       var w=document.querySelectorAll(".wordmark"); for(var i=0;i<w.length;i++) w[i].textContent=name;
@@ -1147,14 +1152,18 @@ function pushSupported(){ return ("serviceWorker" in navigator)&&("PushManager" 
 function b64uToBytes(s){ s=s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4)s+="="; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
 function bellVisibility(){
   const b=$("#bellBtn"); if(!b) return;
-  const show = pushSupported() ? (Notification.permission!=="granted") : (isIOS&&!isStandalone);
+  const show = pushSupported() ? (Notification.permission!=="granted") : (isIOS&&!isStandalone);   // si no se admiten avisos, la barra de arriba lo explica
   b.style.display = show ? "" : "none";
   const pb=$("#pushbar");
   if(pb){
     const perm=pushSupported()?Notification.permission:"";
-    pb.style.display = (perm==="default"||perm==="denied") ? "flex" : "none";
+    const noSup=!pushSupported() && isStandalone;
+    pb.style.display = (perm==="default"||perm==="denied"||noSup) ? "flex" : "none";
     $("#pushbtn").style.display = perm==="default" ? "" : "none";
-    $("#pushtxt").textContent = perm==="denied"
+    $("#pushtxt").textContent = noSup
+      ? (isIOS ? "Este iPhone no permite avisos en esta app. Hace falta iOS 16.4 o superior y que la app se haya añadido a la pantalla de inicio desde Safari. Si ya lo hiciste, borra el icono y vuelve a añadirla."
+               : "Este móvil o navegador no permite avisos en esta app.")
+      : perm==="denied"
       ? "Los avisos están bloqueados: no te llegará nada con la app cerrada. Actívalos en los ajustes del navegador (o del móvil) para este sitio."
       : "Activa los avisos para enterarte cuando te escriban, aunque tengas la app cerrada.";
   }
