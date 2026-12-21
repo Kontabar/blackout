@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0e0e0d">
 <script>try{var t=localStorage.getItem("bo_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,6 +14,35 @@
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Sigilo</title>
+<script>
+/* Nombre e imagen de la app que elige la persona (para que cueste más encontrarla). Se guarda solo en el móvil (bo_app). */
+function applyDisguise(brand){
+  try{
+    var a=null; try{ a=JSON.parse(localStorage.getItem("bo_app")||"null"); }catch(e){}
+    var q=function(s){ return document.querySelector(s); };
+    var name=(a&&a.name)||"Sigilo", custom=!!(a&&a.name);
+    document.title=name;
+    var t=q('meta[name="apple-mobile-web-app-title"]'); if(t) t.setAttribute("content",name);
+    var ai=q('link[rel="apple-touch-icon"]'), fi=q('link[rel="icon"]'), mf=q('link[rel="manifest"]');
+    if(custom&&a.i192){
+      if(ai) ai.href=a.i192; if(fi) fi.href=a.i192;
+      var o=location.origin+"/";
+      var m={id:"/",name:name,short_name:name.slice(0,12),start_url:o,scope:o,display:"standalone",orientation:"portrait",background_color:"#0e0e0d",theme_color:"#0e0e0d",
+        icons:[{src:a.i192,sizes:"192x192",type:"image/png",purpose:"any"},{src:a.i512||a.i192,sizes:"512x512",type:"image/png",purpose:"any"}]};
+      if(window._bm) try{ URL.revokeObjectURL(window._bm); }catch(e){}
+      window._bm=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));
+      if(mf) mf.href=window._bm;
+    }else{
+      if(ai) ai.href="icon-180.png"; if(fi) fi.href="icon-180.png"; if(mf) mf.href="manifest.webmanifest";
+    }
+    if(brand){
+      var w=document.querySelectorAll(".wordmark"); for(var i=0;i<w.length;i++) w[i].textContent=name;
+      var sp=q("#splash .tag"); if(sp) sp.style.visibility=custom?"hidden":"";
+    }
+  }catch(e){}
+}
+applyDisguise(false);
+</script>
 <script src="qrcode.js"></script>
 <style>
   /* Tipografía propia (Manrope, la misma que Kontabar), guardada en la app: no se pide nada a Google */
@@ -122,6 +151,7 @@
   .who b span{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .who small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--gris2);white-space:nowrap}
   .who small .i{width:12px;height:12px;color:var(--dorado)}
+  #msgs>:first-child{margin-top:auto}   /* con pocos mensajes, se quedan abajo (junto a la caja de escribir), como en WhatsApp */
   #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
   .msg{max-width:84%;padding:10px 15px 6px;border-radius:22px;font-size:18.5px;line-height:1.38;letter-spacing:.15px;font-weight:600;position:relative;isolation:isolate;border:1.5px solid transparent;white-space:pre-wrap;will-change:transform}
   .msg .w{display:inline-block;white-space:nowrap}
@@ -142,6 +172,40 @@
   .out.s2::after{opacity:1}
   .out.bad{border-color:var(--rojo);color:var(--rojo)}
   .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
+  /* Perfil y book */
+  .av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  #chatav{cursor:pointer}
+  .pfhero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 4px;text-align:center}
+  .pfbig{width:104px;height:104px;border-radius:50%;background:var(--grad);color:#1a1407;font-size:42px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 3px var(--fondo),0 0 0 5px rgba(var(--glow),.4)}
+  .pfbig img{width:100%;height:100%;object-fit:cover}
+  .pfgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+  .pfth{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--tarjeta2);cursor:pointer}
+  .pfth img{width:100%;height:100%;object-fit:cover;display:block}
+  .pfth .rm{position:absolute;top:5px;right:5px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:15px;cursor:pointer;padding:0}
+  .pfth.add{display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--dorado);border:2px dashed var(--borde);background:transparent}
+  #pfbox{position:absolute;inset:0;z-index:90;display:none;background:#000;align-items:center;justify-content:center}
+  #pfbox.on{display:flex}
+  #pfbox img{max-width:100%;max-height:100%;object-fit:contain}
+  #pfbox .pfx{position:absolute;top:calc(14px + env(safe-area-inset-top));right:12px;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}
+  #pfbox .pfn{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 6px #000}
+  #pfbox .pft{position:absolute;top:70px;bottom:60px;width:40%;z-index:2}#pfbox .pft.l{left:0}#pfbox .pft.r{right:0}
+  /* Teclado numérico con los números en otro orden cada vez */
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px auto 6px;max-width:300px}
+  .pad button{height:58px;border-radius:18px;border:1px solid var(--borde);background:var(--tarjeta2);color:var(--texto);font-size:24px;font-weight:800;cursor:pointer;font-family:inherit;padding:0}
+  .pad button:active{background:var(--dorado);color:#1a1407}
+  .pad button.fn{font-size:17px;background:transparent}
+  .pinin.act{border-color:var(--dorado);box-shadow:0 0 0 2px rgba(var(--glow),.3)}
+  /* Primera vez: acuerdos, nombre e imagen, PIN */
+  .tkrow{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4;margin-bottom:10px;cursor:pointer;color:var(--gris)}
+  .tkrow input{margin-top:2px;width:20px;height:20px;flex:none}
+  .tkrow.all{color:var(--texto);font-size:14.5px;padding-bottom:10px;border-bottom:1px solid var(--borde);margin-bottom:12px}
+  .suchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
+  .suchips button{background:var(--tarjeta2);border:1px solid var(--borde);color:var(--texto);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer}
+  .suprev{display:flex;align-items:center;gap:14px;margin:12px 0}
+  .suprev img{width:72px;height:72px;border-radius:18px;object-fit:cover;background:#222;border:1px solid var(--borde)}
+  .suprev b{display:block;font-size:15px}.suprev small{color:var(--gris2);font-size:12.5px}
+  .suexp{background:var(--tarjeta2);border-radius:16px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.5;color:var(--gris)}
+  .suexp b{color:var(--texto)}
   /* Estados de 12 h */
   .ststrip{display:none;gap:14px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none;flex-shrink:0}
   .ststrip::-webkit-scrollbar{display:none}
@@ -159,6 +223,11 @@
   .sttxt{padding:0 28px;text-align:center;font-size:30px;font-weight:800;line-height:1.25;word-break:break-word;max-height:70%;overflow:hidden}
   .sttxt.sm{font-size:22px}
   .stcap{position:absolute;left:0;right:0;bottom:84px;padding:12px 22px;text-align:center;font-size:17px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.7));word-break:break-word}
+  #stlike{position:absolute;left:0;right:0;bottom:0;z-index:3;display:none;justify-content:center;gap:7px;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.65))}
+  #stlike button{background:rgba(255,255,255,.14);border:0;border-radius:50%;width:46px;height:46px;font-size:23px;line-height:1;cursor:pointer;color:#fff;padding:0}
+  #stlike button.on{background:rgba(255,255,255,.3);box-shadow:0 0 0 2px var(--dorado)}
+  .stfloat{position:absolute;bottom:80px;z-index:5;font-size:34px;pointer-events:none}
+  #stseen{white-space:pre-line;line-height:1.35}
   .sttap{position:absolute;top:70px;bottom:70px;z-index:2}.sttap.l{left:0;width:32%}.sttap.r{right:0;width:68%}
   .stbars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
   .stbars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
@@ -376,7 +445,7 @@
   <div id="scr-chat" class="screen">
     <div class="chead">
       <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
-      <div class="av" id="chatav">#</div>
+      <div class="av" id="chatav" onclick="profOpen(cur)" title="Ver perfil">#</div>
       <button class="who" onclick="askName(cur)" title="Cambiar el nombre">
         <b><span id="chatname">Chat</span><svg class="i"><use href="#i-pencil"/></svg></b>
         <small><svg class="i"><use href="#i-lock"/></svg>Cifrado · se borra al leer</small>
@@ -451,6 +520,14 @@
           </select>
         </div>
         <div class="hint">El PIN tapa la app y cifra tus notas. El <b>PIN señuelo</b> abre una app vacía y sin conexión, para enseñarla si te obligan. Es una barrera contra quien coja tu móvil, no contra un laboratorio forense.</div>
+        <div class="label" style="margin-top:14px">Mi perfil y book de fotos</div>
+        <button class="btn sec" onclick="pfOpenMe()">Editar mi perfil y mi book</button>
+        <div class="hint">Tu foto, una presentación y hasta 8 fotos. Solo las ven tus contactos.</div>
+        <div class="label" style="margin-top:14px">Nombre e imagen en tu móvil</div>
+        <button class="btn sec" onclick="suOpen()">Cambiar nombre e imagen de la app</button>
+        <div class="hint">Para que cueste más encontrarla si alguien mira tu móvil.</div>
+        <div class="label" style="margin-top:14px">Sonidos</div>
+        <button class="btn sec" id="sndBtn" onclick="toggleSnd()">Sonidos al escribir y enviar</button>
         <div class="label" style="margin-top:14px">Color de la app</div>
         <div class="swatches" id="swatches"></div>
       </div>
@@ -516,29 +593,137 @@
     <div class="bar"><div class="brand"><div class="wordmark">Sigilo</div><div class="tag">ANTES DE EMPEZAR</div></div></div>
     <div class="scroll">
       <div class="box">
-        <h3 style="margin:0 0 8px">Condiciones del servicio</h3>
-        <div class="hint" style="margin-top:0">Para usar Sigilo necesitas leer y aceptar estos dos textos. En resumen:</div>
-        <ul style="margin:10px 0 10px 18px;padding:0;color:var(--muted,#b8b3a6);font-size:14px;line-height:1.5">
-          <li>Es solo para <b>mayores de 18 años</b>.</li>
-          <li>No pedimos tu nombre, teléfono ni correo, y <b>no podemos leer tus mensajes</b>.</li>
-          <li>Tu identidad y contactos están <b>solo en tu dispositivo</b>: si lo pierdes o lo borras, no podemos recuperarlos.</li>
-          <li>Un mensaje no entregado se guarda cifrado <b>máximo 10 minutos</b>, y luego se pierde.</li>
-          <li>Ante un requerimiento legal solo podríamos entregar datos técnicos, nunca el contenido.</li>
-          <li>Es una versión beta y todavía <b>no está auditada por un tercero</b>.</li>
-        </ul>
-        <div style="display:flex;gap:16px;margin:6px 0 12px;font-size:14px">
+        <h3 style="margin:0 0 8px">Acuerdo de uso</h3>
+        <div class="hint" style="margin-top:0">Antes de empezar tienes que leer y aceptar cada punto. No se puede continuar sin marcarlos todos.</div>
+        <div style="display:flex;gap:16px;margin:12px 0;font-size:14px">
           <a href="terminos.html" target="_blank" rel="noopener" style="color:var(--dorado)">Términos de uso</a>
           <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--dorado)">Política de privacidad</a>
         </div>
-        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;margin-bottom:10px;cursor:pointer">
-          <input type="checkbox" id="termAge" style="margin-top:3px;width:20px;height:20px;flex:none" onchange="termsUpd()">
-          <span>Tengo 18 años o más.</span>
-        </label>
-        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;margin-bottom:14px;cursor:pointer">
-          <input type="checkbox" id="termOk" style="margin-top:3px;width:20px;height:20px;flex:none" onchange="termsUpd()">
-          <span>He leído y acepto los Términos de uso y la Política de privacidad.</span>
-        </label>
+        <label class="tkrow all"><input type="checkbox" id="termAll" onchange="termsAll(this.checked)"><span><b>Marcar todos los puntos</b></span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" id="termAge" onchange="termsUpd()"><span>Tengo <b>18 años o más</b>.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" id="termOk" onchange="termsUpd()"><span>He leído y acepto los <b>Términos de uso</b> y la <b>Política de privacidad</b>.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que <b>mi identidad y mis contactos están solo en mi móvil</b>. Si lo pierdo, lo borro o desinstalo la app, nadie puede recuperarlos, ni siquiera Sigilo.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que Sigilo <b>no puede leer mis mensajes, audios, fotos ni estados</b>: van cifrados de extremo a extremo. Si el otro móvil no está conectado, el servidor guarda lo no entregado, cifrado y solo en memoria, <b>un máximo de 10 minutos</b>.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que quien recibe lo que envío <b>puede copiarlo, hacer una captura o reenviarlo</b>; el borrado automático no puede impedirlo.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que mis <b>estados</b> los ven mis contactos durante 12 horas y se guardan en su móvil hasta que caducan.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que mi <b>perfil y mi book de fotos</b> los ven solo mis contactos y se guardan en su móvil mientras sigan siendo mis contactos y no lo quite.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que en las <b>llamadas</b> los dos móviles pueden ver la dirección IP del otro, y que se usa un servidor público de Google (STUN) para conectarlas.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que los <b>avisos del móvil</b> no llevan contenido y pasan por los servicios de Google, Apple, Microsoft o Mozilla.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Me comprometo a un <b>uso lícito</b>: nada de actividades ilegales, contenido sexual de menores, amenazas, acoso, fraude ni suplantación. Soy responsable de lo que envío y Sigilo puede suspender mi acceso ante un uso ilícito grave.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que es una <b>versión beta</b>, todavía no auditada por un tercero independiente, sin garantía de disponibilidad total, y que <b>no es un servicio de emergencias</b>.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que el acceso es <b>con un código</b> y puede ser de pago por periodos, sin renovación automática. El pago lo gestiona Stripe: Sigilo no ve los datos de mi tarjeta.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Acepto que, ante un <b>requerimiento legal</b> de una autoridad competente, Sigilo solo podría entregar datos técnicos (identificadores, direcciones de avisos, datos de la licencia), nunca el contenido.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Soy responsable de <b>proteger mi móvil</b> (PIN, actualizaciones). Si olvido mi PIN, mis notas privadas no se pueden recuperar.</span></label>
         <button class="btn" id="termBtn" disabled style="opacity:.45" onclick="acceptTerms()">Aceptar y continuar</button>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: MI PERFIL Y BOOK -->
+  <div id="scr-me" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="pfBackMe()" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Mi perfil y book</h1>
+    </div>
+    <div class="scroll">
+      <div class="box">
+        <div class="hint" style="margin-top:0">Solo lo ven las personas que tienes como contactos. Va cifrado, como tus mensajes.</div>
+        <div class="pfhero">
+          <div class="pfbig" id="pfAv">?</div>
+          <button class="btn sec" type="button" style="width:auto;padding:10px 18px" onclick="$('#pfAvFile').click()">Cambiar foto de perfil</button>
+          <input type="file" id="pfAvFile" accept="image/*" style="display:none" onchange="pfPickAv(this)">
+        </div>
+        <div class="label">Nombre que verán</div>
+        <input class="fld" id="pfName" maxlength="30" autocomplete="off" placeholder="Tu nombre o apodo" oninput="if(pfD)pfD.name=this.value">
+        <div class="label" style="margin-top:12px">Presentación</div>
+        <textarea class="fld" id="pfBio" maxlength="240" rows="3" style="min-height:90px" placeholder="Unas líneas sobre ti o tu trabajo" oninput="if(pfD)pfD.bio=this.value"></textarea>
+        <div class="label" style="margin-top:14px">Mi book de fotos (hasta 8)</div>
+        <div class="pfgrid" id="pfGrid"></div>
+        <input type="file" id="pfPhFile" accept="image/*" multiple style="display:none" onchange="pfPickPhotos(this)">
+        <div class="hint" id="pfStat"></div>
+        <div class="hint" id="pfErr" style="color:var(--rojo)"></div>
+        <button class="btn" onclick="pfSaveMe()">Guardar y enviar a mis contactos</button>
+        <button class="btn sec" id="pfDelBtn" onclick="pfRemoveMe()" style="display:none">Quitar mi perfil de mis contactos</button>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <!-- PANTALLA: PERFIL DE UN CONTACTO -->
+  <div id="scr-prof" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="profBack()" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Perfil</h1>
+    </div>
+    <div class="scroll">
+      <div class="box">
+        <div class="pfhero">
+          <div class="pfbig" id="prAv">?</div>
+          <div style="font-size:22px;font-weight:800" id="prName"></div>
+          <div class="hint" id="prAlias" style="margin:0"></div>
+        </div>
+        <div id="prBio" style="white-space:pre-wrap;margin:10px 0;font-size:15px;line-height:1.5;color:var(--gris)"></div>
+        <div class="pfgrid" id="prGrid"></div>
+        <div class="hint" id="prStat"></div>
+      </div>
+      <div style="height:40px"></div>
+    </div>
+  </div>
+
+  <div id="pfbox">
+    <button class="pfx" onclick="pfLightClose()" aria-label="Cerrar">✕</button>
+    <div class="pft l" onclick="pfLightNav(-1)"></div><div class="pft r" onclick="pfLightNav(1)"></div>
+    <img id="pfImg" alt="">
+    <div class="pfn" id="pfN"></div>
+  </div>
+
+  <!-- PANTALLA: PRIMERA VEZ (nombre e imagen, PIN) -->
+  <div id="scr-setup" class="screen">
+    <div class="bar"><div class="brand"><div class="wordmark">Sigilo</div><div class="tag" id="suTag">PASO 1</div></div></div>
+    <div class="scroll">
+      <div class="box" id="su1">
+        <h3 style="margin:0 0 6px">¿Cómo quieres que se llame tu app?</h3>
+        <div class="hint" style="margin-top:0">Es el nombre que verá en tu móvil cualquiera que lo mire. Elige uno corriente, que no llame la atención, para que a tu pareja o a quien sea le cueste más encontrarla. Por ejemplo:</div>
+        <div class="suchips" id="suChips"></div>
+        <input class="fld" id="suName" maxlength="20" autocomplete="off" placeholder="Nombre de la app" oninput="suPrev()">
+        <div class="label" style="margin-top:16px">Imagen del icono</div>
+        <div class="hint" style="margin-top:4px">Sube una foto o dibujo corriente (una calculadora, un banco, un reloj…). Si no subes ninguna, se usará la inicial del nombre sobre un color.</div>
+        <div class="suprev"><img id="suImg" alt=""><div><b id="suLbl">Sigilo</b><small>Así se verá en tu pantalla de inicio</small></div></div>
+        <button class="btn sec" type="button" onclick="$('#suFile').click()">Elegir una imagen</button>
+        <input type="file" id="suFile" accept="image/*" style="display:none" onchange="suPick(this)">
+        <div class="hint" id="suErr" style="color:var(--rojo)"></div>
+        <button class="btn" onclick="suNext()">Continuar</button>
+        <button class="btn sec" onclick="suDefault()">Dejarla como «Sigilo»</button>
+        <button class="btn sec" id="suCancel" onclick="suCancel()" style="display:none">Cancelar</button>
+      </div>
+      <div class="box" id="su2" style="display:none">
+        <h3 style="margin:0 0 6px">Ponle llave: tu PIN</h3>
+        <div class="suexp"><b>PIN normal.</b> Es tu llave. Al escribirlo se abre Sigilo con todos tus chats, notas y estados. Sin él, la app se queda bloqueada para cualquiera que coja tu móvil. De 4 a 8 números. Si lo olvidas, tus notas privadas no se pueden recuperar.</div>
+        <div class="hint" style="margin-top:0">Los números del teclado cambian de sitio cada vez, para que nadie te los vea marcar. Toca un cuadro, marca el PIN y pulsa OK para pasar al siguiente.</div>
+        <input class="fld pinin" id="pinA" type="password" maxlength="8" autocomplete="off" placeholder="Tu PIN">
+        <input class="fld pinin" id="pinB" type="password" maxlength="8" autocomplete="off" placeholder="Repítelo">
+        <div class="pad" id="padSu2"></div>
+        <div class="hint" id="suPinErr" style="color:var(--rojo)"></div>
+        <button class="btn" onclick="suPins()">Guardar y continuar</button>
+        <button class="btn sec" onclick="suSkipPin()">Saltar por ahora</button>
+      </div>
+      <div class="box" id="su2b" style="display:none">
+        <h3 style="margin:0 0 6px">Ahora, tu PIN señuelo</h3>
+        <div class="suexp"><b>PIN señuelo.</b> Es un segundo PIN, distinto del tuyo, para cuando alguien te obligue o te pida abrir la app. Al escribirlo se abre una Sigilo <b>vacía</b>: sin chats, sin notas y sin conexión, como si casi no la usaras. Tus conversaciones de verdad siguen a salvo y mientras esté abierta con ese PIN no se guarda nada. Es opcional, pero muy recomendable.</div>
+        <input class="fld pinin" id="pinC" type="password" maxlength="8" autocomplete="off" placeholder="PIN señuelo">
+        <input class="fld pinin" id="pinD" type="password" maxlength="8" autocomplete="off" placeholder="Repítelo">
+        <div class="pad" id="padSu2b"></div>
+        <div class="hint" id="suPinErr2" style="color:var(--rojo)"></div>
+        <button class="btn" onclick="suPinsFake()">Guardar y continuar</button>
+        <button class="btn sec" onclick="suSkipFake()">Ahora no</button>
+      </div>
+      <div class="box" id="su3" style="display:none">
+        <h3 style="margin:0 0 6px">Último paso: ponla en tu pantalla de inicio</h3>
+        <div class="hint" style="margin-top:0">Para que salga con el nombre y la imagen que has elegido:</div>
+        <div class="suexp"><b>iPhone (Safari):</b> toca el botón Compartir y elige «Añadir a pantalla de inicio».<br><b>Android (Chrome):</b> toca el menú ⋮ y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</div>
+        <div class="suexp">Si ya la tenías en la pantalla de inicio, <b>bórrala y vuelve a añadirla</b>: el nombre y el icono se fijan en el momento de añadirla. Los avisos del móvil también saldrán con ese nombre.</div>
+        <button class="btn" onclick="suDone()">Entendido</button>
       </div>
       <div style="height:40px"></div>
     </div>
@@ -551,6 +736,7 @@
       <div class="hero" style="padding-top:20px"><div class="emblem sm"><svg class="i"><use href="#i-lock"/></svg></div></div>
       <div class="box">
         <input class="fld pinin" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')pinUnlock()">
+        <div class="pad" id="padLock"></div>
         <button class="btn" onclick="pinUnlock()">Entrar</button>
         <div class="hint" id="pinMsg" style="text-align:center"></div>
       </div>
@@ -581,6 +767,7 @@
     <div class="sttap l" onclick="stPrev()"></div><div class="sttap r" onclick="stNext()"></div>
     <div class="stbars" id="stbars"></div>
     <div class="sthead"><div class="av" id="stav">A</div><div class="stinfo"><b id="stwho"></b><small id="stwhen"></small></div><button class="ic" onclick="stClose()" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div id="stlike"></div>
     <div class="stfoot" id="stfoot"><span id="stseen"></span><button onclick="stAdd()">Añadir</button><button class="del" onclick="stDelCur()" aria-label="Borrar estado"><svg class="i"><use href="#i-trash"/></svg></button></div>
   </div>
   <div class="sheet" id="stsheet" onclick="if(event.target===this)stComposeClose()">
@@ -624,6 +811,7 @@
       <p id="pinsText">De 4 a 8 números. Si lo olvidas, las notas no se pueden recuperar.</p>
       <input class="fld pinin" id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN nuevo">
       <input class="fld pinin" id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="Repítelo" onkeydown="if(event.key==='Enter')pinSave()">
+      <div class="pad" id="padSheet"></div>
       <div class="hint" id="pinsErr" style="color:var(--rojo)"></div>
       <button class="btn" onclick="pinSave()">Guardar</button>
       <button class="btn sec" onclick="pinSheetClose()">Cancelar</button>
@@ -696,16 +884,21 @@ const contacts=new Map();
 let cur=null;
 const outIndex=new Map();
 
-const TERMS_V="1"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
+const TERMS_V="2"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
 let termsOk=false; try{ termsOk=localStorage.getItem("bo_terms")===TERMS_V; }catch(e){}
-function termsUpd(){ const ok=$("#termAge").checked && $("#termOk").checked; const b=$("#termBtn"); b.disabled=!ok; b.style.opacity=ok?"1":".45"; }
+const termsAllOk=()=>[...document.querySelectorAll("#scr-terms .tk")].every(x=>x.checked);
+function termsAll(v){ for(const x of document.querySelectorAll("#scr-terms .tk")) x.checked=!!v; termsUpd(); }
+function termsUpd(){ const ok=termsAllOk(); const b=$("#termBtn"); b.disabled=!ok; b.style.opacity=ok?"1":".45"; const a=$("#termAll"); if(a) a.checked=ok; }
 function acceptTerms(){
-  if(!($("#termAge").checked && $("#termOk").checked)) return;
+  if(!termsAllOk()) return;
   try{ localStorage.setItem("bo_terms",TERMS_V); localStorage.setItem("bo_terms_at",new Date().toISOString()); }catch(e){}
-  termsOk=true; show("scr-list"); handleInviteLink();
+  termsOk=true; show("scr-list"); if(setupOk) handleInviteLink();
 }
+// Primera vez: tras los acuerdos, nombre e imagen de la app y PIN (se hace una sola vez)
+let setupOk=false; try{ setupOk=localStorage.getItem("bo_setup")==="1"; }catch(e){}
+let suInited=false, suEdit=false, suSteps=[], suI=0, suIcon=null;
 let locked=false, decoy=false; // bloqueo con PIN / modo señuelo
-function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; else if(!locked && termsOk && !setupOk && id!=="scr-setup") id="scr-setup"; if(id==="scr-setup" && !suInited) suInit(false); if(id==="scr-pin") padBuild("padLock"); if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -810,11 +1003,13 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock","bo_app","bo_setup"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ indexedDB.deleteDatabase("bo"); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
 }
 async function init(){
+  applyDisguise(true);
   let kpPriv=null, pubB64=null;
   try{
     const saved=JSON.parse(store.getItem("bo_id")||"null");
@@ -838,11 +1033,11 @@ async function init(){
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
-  if(!hasPin()) await stLoad();
+  if(!hasPin()){ await stLoad(); await pfLoad(); }
   renderList();
   renderSecurity();
   if(hasPin()){ locked=true; show("scr-pin"); }
-  if(!termsOk) show("scr-terms");
+  if(!termsOk) show("scr-terms"); else if(!setupOk && !locked) show("scr-setup");
   let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
   try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
   try{ const pend=store.getItem("bo_lic_pending"); if(pend){ store.removeItem("bo_lic_pending"); await redeemCode(pend); } }catch(e){}
@@ -962,7 +1157,7 @@ function initPush(){
 
 function handleInviteLink(){
   const m=(location.hash||"").match(/[#&]i=([^&]+)/);
-  if(!m || !termsOk) return; // si aún no aceptó los términos, el enlace se conserva y se procesa al aceptar
+  if(!m || !termsOk || !setupOk) return; // si aún no aceptó los términos, el enlace se conserva y se procesa al aceptar
   try{
     const code=decodeURIComponent(m[1]);
     history.replaceState(null,"",location.pathname);
@@ -1021,7 +1216,7 @@ function renderList(){
     const w=document.createElement("div"); w.className="rowwrap";
     w.innerHTML='<button class="rowdel" aria-label="Borrar contacto"><svg class="i"><use href="#i-trash"/></svg>Borrar</button>';
     const d=document.createElement("div"); d.className="row";
-    d.innerHTML='<div class="av">'+esc(initial(c.alias))+'</div>'+
+    d.innerHTML='<div class="av">'+avInner(pub,c)+'</div>'+
       '<div class="rtext"><div class="rtop"><span class="rname">'+esc(c.alias)+'</span>'+
       (c.unread?'<span class="badge">'+c.unread+'</span>':(!c.named?'<span class="namechip">Ponle nombre</span>':''))+'</div>'+
       '<div class="rsnip">'+snip+'</div></div>';
@@ -1035,7 +1230,7 @@ function renderList(){
 function openChat(pub){
   cur=pub; renderedFor=null; const c=contacts.get(pub); c.unread=0;
   $("#chatname").textContent=c.alias;
-  $("#chatav").textContent=initial(c.alias);
+  $("#chatav").innerHTML=avInner(pub,c);
   $("#safety").style.display="none";
   show("scr-chat"); renderMessages(); renderList();
   if(!c.named && !c.asked){ c.asked=true; setTimeout(()=>askName(pub),380); }
@@ -1153,6 +1348,7 @@ function statusText(m){
 async function sendMsg(){
   if(!cur||decoy){return;}
   const text=$("#msg").value.trim(); if(!text)return;
+  sndSend();
   const pub=cur, c=contacts.get(pub);
   const id=crypto.randomUUID();
   const blob=await enc(c.key,text);
@@ -1182,7 +1378,7 @@ async function downscale(file,max=800,q=0.7){
 }
 async function sendPhoto(file){
   if(!cur||decoy){return;}
-  status("cifrando foto…");
+  status("cifrando foto…"); sndSend();
   const pub=cur, c=contacts.get(pub), id=crypto.randomUUID();
   const dataUrl=await downscale(file);
   const blob=await enc(c.key,dataUrl);
@@ -1278,7 +1474,7 @@ function waveOf(p){
 }
 async function sendAudio(pub,blob,dur,wave){
   const c=contacts.get(pub); if(!c||decoy) return;
-  status("cifrando audio…");
+  status("cifrando audio…"); sndSend();
   const dataUrl=await new Promise((res,rej)=>{ const f=new FileReader(); f.onload=()=>res(f.result); f.onerror=rej; f.readAsDataURL(blob); }).catch(()=>null);
   if(!dataUrl||dataUrl.length>2000000){ recMsg("Ese audio es demasiado grande."); return; }
   const id=crypto.randomUUID(), d=Math.round(dur*10)/10;
@@ -1327,16 +1523,27 @@ function togglePlay(m,d){
   stopPlay();
   const audio=new Audio(m.aud.src), pub=cur;
   vplay={m,audio,el:d};
+  const total=()=>audio.duration&&isFinite(audio.duration)?audio.duration:m.aud.dur;
+  const nearEnd=()=>{ const t=total(); return t>0&&audio.currentTime>=t-0.35; };
   audio.ontimeupdate=()=>{
-    const dur=audio.duration&&isFinite(audio.duration)?audio.duration:m.aud.dur;
+    const dur=total();
     paintVoice(d,audio.currentTime/(dur||1)); const t=d.querySelector(".vt"); if(t) t.textContent=mmss(audio.currentTime);
+    if(nearEnd()) heardAudio(pub,m);          // algunos móviles no siempre avisan del final: lo detectamos también por el tiempo
   };
+  audio.onpause=()=>{ if(nearEnd()) heardAudio(pub,m); };
   audio.onended=()=>{
     if(vplay&&vplay.audio===audio) stopPlay();
-    if(m.dir==="in"&&!m.delSched){ m.delSched=true; m.vanishing=true; if(cur===pub) renderMessages(); scheduleDelete(pub,m.id); }
+    heardAudio(pub,m);
   };
   audio.onerror=()=>{ if(vplay&&vplay.audio===audio) stopPlay(); recMsg("No se pudo reproducir este audio."); };
   audio.play().then(()=>{ if(vplay&&vplay.audio===audio) d.classList.add("playing"); }).catch(()=>{ if(vplay&&vplay.audio===audio) stopPlay(); });
+}
+// Audio recibido y oído hasta el final: se borra 15 s después y se avisa a quien lo mandó para que también desaparezca el suyo
+function heardAudio(pub,m){
+  if(m.dir!=="in"||m.delSched) return;
+  m.delSched=true; m.vanishing=true; if(cur===pub) renderMessages(); scheduleDelete(pub,m.id);
+  const c=contacts.get(pub); if(c&&me) fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64,l:1}})}).catch(()=>{});
 }
 function seekPlay(m,d,f){
   f=Math.max(0,Math.min(1,f));
@@ -1546,11 +1753,12 @@ async function handle(d){
   }
   else if(d.k==="c"){ onCallSignal(d); }
   else if(d.k==="e"){ onReact(d); }
-  else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"){ onStoryMsg(d); }
+  else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"||d.k==="sl"){ onStoryMsg(d); }
+  else if(d.k==="pf"||d.k==="pp"||d.k==="pa"){ onProfileMsg(d); }
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
-    if(m){ m.stage=2; if(cur===pub)renderMessages(); scheduleDelete(pub,d.id); }
+    if(m){ m.stage=2; if(cur===pub)renderMessages(); if(!m.aud||d.l) scheduleDelete(pub,d.id); }
   }
 }
 
@@ -1827,7 +2035,7 @@ function askName(pub){
 function closeName(){ $("#namesheet").classList.remove("on"); try{ $("#nsInput").blur(); }catch(e){} namingPub=null; }
 function saveName(){
   const v=$("#nsInput").value.trim(); const c=contacts.get(namingPub);
-  if(c && v){ c.alias=v.slice(0,30); c.named=true; if(cur===namingPub){ $("#chatname").textContent=c.alias; $("#chatav").textContent=initial(c.alias); } renderList(); }
+  if(c && v){ c.alias=v.slice(0,30); c.named=true; if(cur===namingPub){ $("#chatname").textContent=c.alias; $("#chatav").innerHTML=avInner(namingPub,c); } renderList(); }
   closeName();
 }
 // Deslizar una fila hacia la izquierda para mostrar «Borrar»
@@ -1854,7 +2062,7 @@ function attachSwipe(w,row,onOpen){
 let delPub=null;
 function askDelete(pub){ const c=contacts.get(pub); if(!c) return; delPub=pub; $("#delTitle").textContent="¿Borrar a "+c.alias+"?"; $("#delsheet").classList.add("on"); }
 function closeDelete(){ $("#delsheet").classList.remove("on"); delPub=null; closeRow(); }
-function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
+function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); pfSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
 // Teclado del móvil: ajusta el alto a la parte realmente visible para que la caja de escribir no quede tapada
 if(window.visualViewport){
   const fit=()=>{
@@ -1892,6 +2100,7 @@ function setTheme(t){
   renderSecurity();
 }
 function renderSecurity(){
+  sndLabel();
   const has=hasPin(); let F=false; try{ F=!!store.getItem("bo_pin_f"); }catch(e){}
   $("#pinline").textContent = has ? "PIN activado"+(F?" · señuelo activado":"") : "Sin PIN: quien coja tu móvil con la app abierta lo ve todo.";
   $("#pinBtn").textContent = has?"Cambiar PIN":"Crear PIN";
@@ -1909,27 +2118,31 @@ function pinSetup(mode){
   pinMode=mode; $("#pinNew").value=""; $("#pinNew2").value=""; $("#pinsErr").textContent="";
   $("#pinsTitle").textContent = mode==="fake" ? "PIN señuelo" : (hasPin()?"Cambia tu PIN":"Crea tu PIN");
   $("#pinsText").textContent = mode==="fake" ? "Distinto de tu PIN. Al escribirlo se abre una app vacía y sin conexión, para enseñarla si te obligan." : "De 4 a 8 números. Si lo olvidas, las notas no se pueden recuperar.";
-  $("#pinsheet").classList.add("on"); setTimeout(()=>{ try{ $("#pinNew").focus(); }catch(e){} },300);
+  $("#pinsheet").classList.add("on"); padBuild("padSheet");
 }
 function pinSheetClose(){ $("#pinsheet").classList.remove("on"); $("#pinNew").value=""; $("#pinNew2").value=""; }
-async function pinSave(){
-  const a=$("#pinNew").value, b=$("#pinNew2").value, err=$("#pinsErr");
-  if(!pinOk(a)){ err.textContent="Usa de 4 a 8 números."; return; }
-  if(a!==b){ err.textContent="Los dos PIN no coinciden."; return; }
+async function pinApply(mode,a,b){
+  if(!pinOk(a)) return "Usa de 4 a 8 números.";
+  if(a!==b) return "Los dos PIN no coinciden.";
   try{
-    if(pinMode==="real"){
+    if(mode==="real"){
       const F=JSON.parse(store.getItem("bo_pin_f")||"null");
-      if(F && await pinHash(a,F.s)===F.h){ err.textContent="Tiene que ser distinto del PIN señuelo."; return; }
+      if(F && await pinHash(a,F.s)===F.h) return "Tiene que ser distinto del PIN señuelo.";
       const raw=NKraw||rnd(32), s=b64(rnd(16));
       store.setItem("bo_pin",JSON.stringify({s,w:await sealRaw(await pinKey(a,s),raw)}));
-      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; stSave(); }
+      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; stSave(); pfSave(); }
     }else{
       const P=JSON.parse(store.getItem("bo_pin")||"null"); let same=false;
       try{ await openRaw(await pinKey(a,P.s),P.w); same=true; }catch(e){}
-      if(same){ err.textContent="Tiene que ser distinto de tu PIN."; return; }
+      if(same) return "Tiene que ser distinto de tu PIN.";
       const s=b64(rnd(16)); store.setItem("bo_pin_f",JSON.stringify({s,h:await pinHash(a,s)}));
     }
-  }catch(e){ err.textContent="No se pudo guardar."; return; }
+  }catch(e){ return "No se pudo guardar."; }
+  return "";
+}
+async function pinSave(){
+  const err=await pinApply(pinMode,$("#pinNew").value,$("#pinNew2").value);
+  if(err){ $("#pinsErr").textContent=err; return; }
   pinSheetClose(); renderSecurity(); if($("#scr-notes").classList.contains("on")) renderNotes();
 }
 function pinRemove(){
@@ -1937,7 +2150,7 @@ function pinRemove(){
   if(!confirm("Se quita el PIN y se BORRAN tus notas privadas (están cifradas con él). ¿Seguro?")) return;
   try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes"]) store.removeItem(k); }catch(e){}
   try{ store.removeItem("bo_st"); }catch(e){}
-  NKraw=NK=null; notes=[]; renderSecurity(); stSave();
+  NKraw=NK=null; notes=[]; renderSecurity(); stSave(); pfSave();
 }
 
 async function pinUnlock(){
@@ -1951,7 +2164,7 @@ async function pinUnlock(){
   let kind=null, raw=null;
   try{ raw=await openRaw(await pinKey(pin,P.s),P.w); kind="real"; }catch(e){}
   if(!kind){ try{ const F=JSON.parse(store.getItem("bo_pin_f")||"null"); if(F && await pinHash(pin,F.s)===F.h) kind="fake"; }catch(e){} }
-  inp.value="";
+  inp.value=""; padBuild("padLock");
   if(!kind){
     f.n=(f.n||0)+1; if(f.n>=5) f.t=Date.now()+Math.min(600,30*(f.n-4))*1000;
     try{ store.setItem("bo_pinf",JSON.stringify(f)); }catch(e){}
@@ -1961,10 +2174,10 @@ async function pinUnlock(){
   try{ store.removeItem("bo_pinf"); }catch(e){}
   msg.textContent=""; locked=false;
   if(kind==="real"){
-    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad();
+    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad();
     if(needSub){ needSub=false; subscribe(); }
   }else{
-    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset();
+    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset(); pfReset();
     try{ if(es) es.close(); }catch(e){} conn(false);
   }
   document.body.classList.toggle("decoy",decoy);
@@ -1972,7 +2185,7 @@ async function pinUnlock(){
 }
 function lockNow(){
   if(!hasPin()) return;
-  flushNote(); cancelRec(); stopPlay(); stClose(); stComposeClose(); stReset();
+  flushNote(); cancelRec(); stopPlay(); stClose(); stComposeClose(); stReset(); pfReset(); pfD=null; pfLightClose();
   if(pc) hangup(true); else if(incomingOffer) rejectCall(); callHide();
   if(decoy){ contacts.clear(); if(stash) for(const [k,v] of stash) contacts.set(k,v); stash=null; decoy=false; needSub=true; document.body.classList.remove("decoy"); }
   locked=true; NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
@@ -2157,6 +2370,12 @@ async function onStoryMsg(d){
     await stSave(); renderStrip(); if(stV&&stV.owner===from&&!stList().length) stClose();
   }else if(d.k==="sa"){
     const s=ST.mine.find(x=>x.id===d.id); if(s){ s.ok=s.ok||{}; s.ok[from]=true; stSave(); }
+  }else if(d.k==="sl"){
+    let v=""; try{ v=await dec(c.key,d.blob); }catch(e){ return; }
+    if(v&&!REACTSET.has(v)) return;
+    const s=ST.mine.find(x=>x.id===d.id); if(!s||!(s.to||[]).includes(from)) return;
+    s.likes=s.likes||{}; if(v) s.likes[from]=v; else delete s.likes[from];
+    await stSave(); if(stV&&stV.owner==="me"){ stFoot(); if(v) stFloat(v); }
   }else if(d.k==="sv"){
     const s=ST.mine.find(x=>x.id===d.id); if(s){ s.seen=s.seen||{}; if(!s.seen[from]){ s.seen[from]=Date.now(); stSave(); if(stV&&stV.owner==="me") stFoot(); } }
   }
@@ -2188,11 +2407,36 @@ function stShow(i){
   stTimer=setTimeout(stNext,dur);
 }
 function stFoot(){
-  const f=$("#stfoot"); if(!stV) return; const mine=stV.owner==="me"; f.style.display=mine?"flex":"none"; if(!mine) return;
+  const f=$("#stfoot"), lk=$("#stlike"); if(!stV) return; const mine=stV.owner==="me"; f.style.display=mine?"flex":"none"; lk.style.display=mine?"none":"flex";
   const s=stList()[stV.i]; if(!s) return;
+  if(!mine){
+    lk.innerHTML=REACTS.map(e=>'<button type="button" data-e="'+e+'" aria-label="Reaccionar '+e+'"'+(s.my===e?' class="on"':'')+'>'+e+'</button>').join("");
+    lk.onclick=ev=>{ const b=ev.target.closest("button"); if(b){ ev.stopPropagation(); stLike(b.dataset.e); } };
+    return;
+  }
   const names=Object.keys(s.seen||{}).map(p=>{ const c=contacts.get(p); return c?c.alias:"Contacto"; });
   const ok=Object.keys(s.ok||{}).length;
-  $("#stseen").textContent = names.length?("Visto por "+names.join(", ")):("Entregado a "+ok+" de "+((s.to||[]).length)+" · nadie lo ha visto aún");
+  let t = names.length?("Visto por "+names.join(", ")):("Entregado a "+ok+" de "+((s.to||[]).length)+" · nadie lo ha visto aún");
+  const lks=Object.keys(s.likes||{}).map(p=>{ const c=contacts.get(p); return s.likes[p]+" "+(c?c.alias:"Contacto"); });
+  if(lks.length) t+="\n"+lks.join("  ·  ");
+  $("#stseen").textContent=t;
+}
+function stFloat(e){
+  const o=$("#stov"); if(!o||REDUCED()||!o.animate) return;
+  for(let i=0;i<5;i++){
+    const x=document.createElement("span"); x.className="stfloat"; x.textContent=e; x.style.left=(20+Math.random()*60)+"%"; o.appendChild(x);
+    x.animate([{transform:"translateY(0) scale(.5)",opacity:0},{opacity:1,offset:.2},{transform:"translateY(-"+(180+Math.random()*160)+"px) scale(1.2)",opacity:0}],{duration:1200+Math.random()*500,delay:i*90,easing:"ease-out",fill:"backwards"}).onfinish=()=>x.remove();
+  }
+}
+async function stLike(e){
+  if(!stV||stV.owner==="me"||decoy||!REACTSET.has(e)) return;
+  const s=stList()[stV.i], c=contacts.get(stV.owner); if(!s||!c) return;
+  const val=(s.my===e)?"":e;                     // tocar la misma otra vez la quita
+  s.my=val||undefined; stSave(); stFoot(); if(val) stFloat(val);
+  try{
+    await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({to:c.routingId,data:{k:"sl",id:s.id,from:me.pubB64,blob:await enc(c.key,val)}})});
+  }catch(err){}
 }
 const stNext=()=>{ if(stV) stShow(stV.i+1); };
 const stPrev=()=>{ if(stV) stShow(stV.i-1); };
@@ -2203,6 +2447,311 @@ async function stDelCur(){
   if(!confirm("¿Borrar este estado? Desaparece también de los móviles de tus contactos.")) return;
   clearTimeout(stTimer); stTell(s,"sx"); ST.mine=ST.mine.filter(x=>x!==s); await stSave();
   if(!ST.mine.length){ stClose(); return; } renderStrip(); stShow(Math.min(stV.i,ST.mine.length-1));
+}
+
+/* ===== Sonidos: un tono suave distinto para cada letra al escribir y un aviso al enviar. Se generan aquí, sin archivos. ===== */
+let AC=null;
+const sndOn=()=>{ try{ return store.getItem("bo_snd")!=="0"; }catch(e){ return true; } };
+function sndLabel(){ const b=document.getElementById("sndBtn"); if(b) b.textContent=sndOn()?"Sonidos al escribir y enviar: activados":"Sonidos al escribir y enviar: apagados"; }
+function toggleSnd(){ try{ store.setItem("bo_snd",sndOn()?"0":"1"); }catch(e){} sndLabel(); if(sndOn()) sndSend(); }
+function acx(){ try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); return AC; }catch(e){ return null; } }
+function tone(f,t0,dur,vol,type){
+  const a=acx(); if(!a) return; const o=a.createOscillator(), g=a.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(f,t0);
+  g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const SND_SC=[0,2,4,7,9,12,14,16,19,21];   // escala pentatónica: cada letra suena a una nota y teclear suena a melodía suave
+function sndKey(ch){
+  if(!sndOn()) return; const a=acx(); if(!a) return; const t=a.currentTime;
+  if(ch==="\b"){ tone(196,t,.06,.05,"triangle"); return; }
+  if(ch===" "){ tone(147,t,.07,.06,"triangle"); return; }
+  const code=(String(ch).toLowerCase().charCodeAt(0))||97, n=SND_SC[code%SND_SC.length];
+  const f=523.25*Math.pow(2,n/12)/(code%2?1:2);
+  tone(f,t,.085,.045,"sine"); tone(f*2,t,.03,.02,"triangle");
+}
+function sndSend(){
+  if(!sndOn()) return; const a=acx(); if(!a) return; const t=a.currentTime;
+  tone(659.25,t,.12,.08,"sine"); tone(987.77,t+.075,.2,.075,"sine"); tone(1318.5,t+.075,.12,.025,"triangle");
+}
+(function(){
+  const m=document.getElementById("msg"); if(!m) return;
+  m.addEventListener("input",e=>{
+    const t=e.inputType||"";
+    if(t==="insertFromPaste") sndKey("a");
+    else if(t.indexOf("insert")===0) sndKey(e.data||" ");
+    else if(t.indexOf("delete")===0) sndKey("\b");
+  });
+  m.addEventListener("focus",()=>{ try{ window.scrollTo(0,0); }catch(e){} for(const ms of [60,250,600]) setTimeout(()=>{ const l=document.getElementById("msgs"); if(l) l.scrollTop=l.scrollHeight; },ms); });
+})();
+
+/* ===== Perfil y book de fotos (solo para contactos) =====
+   Se guarda en IndexedDB (cabe más que localStorage), cifrado con el PIN si hay PIN. Viaja cifrado a cada contacto:
+   pf = cabecera (nombre, presentación, foto, lista de fotos), pp = cada foto del book, pa = acuse de recibo completo.
+   Se reenvía (como mucho cada 3 min) a quien aún no lo ha confirmado, mientras la app esté abierta. Con el PIN señuelo no se ve ni se guarda nada. */
+const PF_MAX=8, PF_IMG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+let PF={mine:null,theirs:{}}, pfBad=false, pfD=null, profFrom=null, pfLast={}, pfQ=Promise.resolve(), pfBoxList=[], pfBoxI=0;
+const pfIdb=()=>new Promise((res,rej)=>{ const r=indexedDB.open("bo",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+async function idbGet(k){ const db=await pfIdb(); return new Promise((res,rej)=>{ const q=db.transaction("kv","readonly").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function idbSet(k,v){ const db=await pfIdb(); return new Promise((res,rej)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); }
+function pfReset(){ PF={mine:null,theirs:{}}; pfBad=false; }
+async function pfLoad(){
+  pfReset();
+  try{
+    const v=await idbGet("pf"); if(!v) return;
+    let j; if(v[0]==="p"){ if(!NK){ pfBad=true; return; } j=new TextDecoder().decode(await openRaw(NK,v.slice(1))); } else j=v.slice(1);
+    const o=JSON.parse(j); if(o&&typeof o==="object"){ PF.mine=o.mine||null; PF.theirs=o.theirs||{}; }
+  }catch(e){ pfBad=true; }
+}
+async function pfDoSave(){
+  if(decoy||pfBad||locked) return;
+  try{
+    const j=JSON.stringify(PF);
+    if(hasPin()){ if(!NK) return; await idbSet("pf","p"+await sealRaw(NK,new TextEncoder().encode(j))); }
+    else await idbSet("pf","j"+j);
+  }catch(e){}
+}
+function pfSave(){ pfQ=pfQ.then(pfDoSave).catch(()=>{}); return pfQ; }
+function pfSweep(){ // quita perfiles de contactos que ya no existen
+  if(decoy||locked||pfBad) return;
+  for(const p of Object.keys(PF.theirs)) if(!contacts.has(p)) delete PF.theirs[p];
+  if(PF.mine&&PF.mine.ok) for(const p of Object.keys(PF.mine.ok)) if(!contacts.has(p)) delete PF.mine.ok[p];
+  pfSave();
+}
+function avInner(pub,c){ const T=PF.theirs[pub]; return (T&&T.av&&PF_IMG.test(T.av)) ? '<img alt="" src="'+T.av+'">' : esc(initial(c.alias)); }
+function pfSquare(file,n,q){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), im=new Image();
+    im.onload=()=>{ URL.revokeObjectURL(url); try{ const m=Math.min(im.naturalWidth,im.naturalHeight), c=document.createElement("canvas"); c.width=c.height=n; const g=c.getContext("2d");
+      g.fillStyle="#fff"; g.fillRect(0,0,n,n); g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n); res(c.toDataURL("image/jpeg",q)); }catch(e){ rej(e); } };
+    im.onerror=()=>{ URL.revokeObjectURL(url); rej(new Error("img")); }; im.src=url;
+  });
+}
+// ---- enviar ----
+async function pfSendTo(pub){
+  const c=contacts.get(pub), M=PF.mine; if(!c||!M) return;
+  const post=(k,blob)=>fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k,from:me.pubB64,blob}})});
+  try{
+    if(M.gone){ await post("pf",await enc(c.key,JSON.stringify({ver:M.ver,gone:1}))); return; }
+    await post("pf",await enc(c.key,JSON.stringify({ver:M.ver,name:M.name,bio:M.bio,av:M.av,ids:M.photos.map(p=>p.id)})));
+    for(const p of M.photos) await post("pp",await enc(c.key,JSON.stringify({ver:M.ver,id:p.id,d:p.d})));
+  }catch(e){}
+}
+function pfResend(force){
+  if(decoy||locked||pfBad||!me||!PF.mine||!appVisible()||(typeof licBlocked!=="undefined"&&licBlocked)) return;
+  const M=PF.mine, now=Date.now();
+  for(const [pub] of contacts){ if(M.ok&&M.ok[pub]===M.ver) continue; if(!force&&now-(pfLast[pub]||0)<180000) continue; pfLast[pub]=now; pfSendTo(pub); }
+}
+setInterval(()=>pfResend(false),60000);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") setTimeout(()=>pfResend(false),2500); });
+// ---- recibir ----
+async function onProfileMsg(d){
+  const from=d.from, c=contacts.get(from);
+  if(!c||decoy||locked||pfBad||!me) return;   // de quien no es contacto no se acepta nada
+  const ack=ver=>fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"pa",from:me.pubB64,ver}})}).catch(()=>{});
+  const done=async T=>{ T.done=T.ids.every(i=>typeof T.photos[i]==="string"); if(T.done&&T.acked!==T.ver){ T.acked=T.ver; ack(T.ver); } await pfSave(); renderList(); if(cur===from) $("#chatav").innerHTML=avInner(from,c); if(profFrom===from&&$("#scr-prof").classList.contains("on")) pfRenderProf(); };
+  if(d.k==="pa"){
+    const M=PF.mine; if(M&&Number(d.ver)===M.ver){ M.ok=M.ok||{}; M.ok[from]=M.ver; if(M.gone&&[...contacts.keys()].every(p=>M.ok[p]===M.ver)) PF.mine=null; await pfSave(); if($("#scr-me").classList.contains("on")) pfStat(); }
+    return;
+  }
+  let p; try{ p=JSON.parse(await dec(c.key,d.blob)); }catch(e){ return; }
+  if(!p||typeof p.ver!=="number"||!isFinite(p.ver)) return;
+  if(d.k==="pf"){
+    if(p.gone){ const T=PF.theirs[from]; if(T&&p.ver>=T.ver){ delete PF.theirs[from]; await pfSave(); renderList(); if(cur===from) $("#chatav").innerHTML=avInner(from,c); if(profFrom===from&&$("#scr-prof").classList.contains("on")) profBack(); } ack(p.ver); return; }
+    const old=PF.theirs[from];
+    if(old&&old.ver>p.ver) return;
+    if(old&&old.ver===p.ver){ if(old.done) ack(p.ver); return; }
+    const ids=Array.isArray(p.ids)?p.ids.filter(x=>typeof x==="string"&&x.length<=64).slice(0,PF_MAX):[];
+    const T={ver:p.ver,name:typeof p.name==="string"?p.name.slice(0,30):"",bio:typeof p.bio==="string"?p.bio.slice(0,240):"",
+      av:(typeof p.av==="string"&&p.av.length<120000&&PF_IMG.test(p.av))?p.av:"",ids,photos:{},done:false,acked:0};
+    if(old) for(const i of ids) if(old.photos&&typeof old.photos[i]==="string") T.photos[i]=old.photos[i];
+    PF.theirs[from]=T; await done(T);
+  }else if(d.k==="pp"){
+    const T=PF.theirs[from]; if(!T||T.ver!==p.ver||typeof p.id!=="string"||!T.ids.includes(p.id)) return;
+    if(typeof p.d!=="string"||p.d.length>400000||!PF_IMG.test(p.d)) return;
+    T.photos[p.id]=p.d; await done(T);
+  }
+}
+// ---- mi perfil (editar) ----
+function pfOpenMe(){
+  if(decoy) return;
+  const M=PF.mine; pfD=(M&&!M.gone)?{name:M.name||"",bio:M.bio||"",av:M.av||"",photos:M.photos.map(p=>({id:p.id,d:p.d}))}:{name:"",bio:"",av:"",photos:[]};
+  $("#pfErr").textContent=""; pfRenderMe(); show("scr-me");
+}
+function pfBackMe(){ pfD=null; show("scr-id"); }
+function pfRenderMe(){
+  if(!pfD) return;
+  const av=$("#pfAv"); av.innerHTML=""; if(pfD.av){ const i=document.createElement("img"); i.src=pfD.av; av.appendChild(i); } else av.textContent=(pfD.name.trim()[0]||"?").toUpperCase();
+  $("#pfName").value=pfD.name; $("#pfBio").value=pfD.bio;
+  const g=$("#pfGrid"); g.innerHTML="";
+  pfD.photos.forEach((p,k)=>{
+    const t=document.createElement("div"); t.className="pfth"; const i=document.createElement("img"); i.src=p.d; t.appendChild(i);
+    const x=document.createElement("button"); x.className="rm"; x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Quitar foto");
+    x.onclick=ev=>{ ev.stopPropagation(); pfD.photos.splice(k,1); pfRenderMe(); };
+    t.appendChild(x); t.onclick=()=>pfLight(pfD.photos.map(q=>q.d),k); g.appendChild(t);
+  });
+  if(pfD.photos.length<PF_MAX){ const a=document.createElement("button"); a.type="button"; a.className="pfth add"; a.textContent="+"; a.setAttribute("aria-label","Añadir fotos"); a.onclick=()=>$("#pfPhFile").click(); g.appendChild(a); }
+  $("#pfDelBtn").style.display=(PF.mine&&!PF.mine.gone)?"":"none"; pfStat();
+}
+function pfStat(){
+  const M=PF.mine, el=$("#pfStat"); if(!el) return;
+  if(!M||M.gone){ el.textContent=""; return; }
+  const n=[...contacts.keys()].filter(p=>M.ok&&M.ok[p]===M.ver).length;
+  el.textContent="Lo tienen al día "+n+" de "+contacts.size+" contactos. Les llega cuando abren la app.";
+}
+async function pfPickAv(inp){
+  const f=inp.files&&inp.files[0]; inp.value=""; if(!f||!pfD) return; $("#pfErr").textContent="";
+  try{ pfD.av=await pfSquare(f,256,.75); pfRenderMe(); }catch(e){ $("#pfErr").textContent="No se pudo usar esa imagen."; }
+}
+async function pfPickPhotos(inp){
+  const fs=[...(inp.files||[])]; inp.value=""; if(!pfD||!fs.length) return; $("#pfErr").textContent="";
+  for(const f of fs){
+    if(pfD.photos.length>=PF_MAX){ $("#pfErr").textContent="El book admite hasta "+PF_MAX+" fotos."; break; }
+    try{ const d=await downscale(f,720,.6); if(d.length>380000){ $("#pfErr").textContent="Una foto es demasiado grande; prueba con otra."; continue; } pfD.photos.push({id:crypto.randomUUID(),d}); }
+    catch(e){ $("#pfErr").textContent="No se pudo usar una de las imágenes."; }
+  }
+  pfRenderMe();
+}
+async function pfSaveMe(){
+  if(!pfD) return; const err=$("#pfErr"); err.textContent="";
+  const name=(pfD.name||"").trim().slice(0,30), bio=(pfD.bio||"").trim().slice(0,240);
+  if(!name&&!bio&&!pfD.av&&!pfD.photos.length){ err.textContent="Añade al menos una foto, un nombre o una presentación."; return; }
+  PF.mine={ver:Date.now(),name,bio,av:pfD.av||"",photos:pfD.photos.map(p=>({id:p.id,d:p.d})),ok:{}};
+  pfLast={}; await pfSave(); pfResend(true); pfD=null; renderList(); show("scr-id");
+  status("Perfil guardado: se envía a tus contactos"); setTimeout(()=>status(""),3500);
+}
+async function pfRemoveMe(){
+  if(!confirm("Se quita tu perfil y tu book del móvil de tus contactos. ¿Seguro?")) return;
+  PF.mine={ver:Date.now(),gone:true,name:"",bio:"",av:"",photos:[],ok:{}}; pfLast={}; await pfSave(); pfResend(true); pfD=null; show("scr-id");
+}
+// ---- ver el perfil de un contacto ----
+function profOpen(pub){
+  if(decoy||locked||!pub) return; const T=PF.theirs[pub];
+  if(!T){ status("Todavía no ha compartido su perfil"); setTimeout(()=>status(""),2500); return; }
+  profFrom=pub; pfRenderProf(); show("scr-prof");
+}
+function profBack(){ const p=profFrom; profFrom=null; if(p&&contacts.has(p)) openChat(p); else show("scr-list"); }
+function pfRenderProf(){
+  const pub=profFrom, T=PF.theirs[pub], c=contacts.get(pub); if(!T||!c) return;
+  const av=$("#prAv"); av.innerHTML=T.av?'<img alt="" src="'+T.av+'">':esc(initial(T.name||c.alias));
+  $("#prName").textContent=T.name||c.alias; $("#prAlias").textContent=(T.name&&T.name!==c.alias)?("Lo tienes guardado como «"+c.alias+"»"):"";
+  $("#prBio").textContent=T.bio||"";
+  const g=$("#prGrid"); g.innerHTML=""; const list=T.ids.map(i=>T.photos[i]).filter(Boolean);
+  list.forEach((d,k)=>{ const t=document.createElement("div"); t.className="pfth"; const i=document.createElement("img"); i.src=d; t.appendChild(i); t.onclick=()=>pfLight(list,k); g.appendChild(t); });
+  $("#prStat").textContent = !T.ids.length ? "" : (T.done ? "" : "Recibiendo fotos… ("+list.length+" de "+T.ids.length+")");
+}
+function pfLight(list,i){ pfBoxList=list; pfBoxI=i; pfLightShow(); $("#pfbox").classList.add("on"); }
+function pfLightShow(){ $("#pfImg").src=pfBoxList[pfBoxI]||""; $("#pfN").textContent=pfBoxList.length>1?((pfBoxI+1)+" / "+pfBoxList.length):""; }
+function pfLightNav(d){ if(!pfBoxList.length) return; pfBoxI=(pfBoxI+d+pfBoxList.length)%pfBoxList.length; pfLightShow(); }
+function pfLightClose(){ const b=$("#pfbox"); if(b) b.classList.remove("on"); const im=$("#pfImg"); if(im) im.removeAttribute("src"); pfBoxList=[]; }
+
+/* ===== Teclado numérico: los números cambian de sitio cada vez que aparece ===== */
+const PADS={};
+function randInt(n){ const m=Math.floor(4294967296/n)*n; let x; do{ x=crypto.getRandomValues(new Uint32Array(1))[0]; }while(x>=m); return x%n; }
+function padSetup(boxId,ids,onEnter){
+  PADS[boxId]={ids,act:0,onEnter};
+  ids.forEach((id,k)=>{ const el=$("#"+id); if(!el) return; el.readOnly=true; el.setAttribute("inputmode","none"); el.onclick=el.onfocus=()=>{ PADS[boxId].act=k; padMark(boxId); }; });
+}
+function padMark(boxId){ const P=PADS[boxId]; if(P) P.ids.forEach((id,k)=>{ const el=$("#"+id); if(el) el.classList.toggle("act",k===P.act&&P.ids.length>1); }); }
+function padBuild(boxId){
+  const P=PADS[boxId], box=$("#"+boxId); if(!P||!box) return; P.act=0;
+  const d=[0,1,2,3,4,5,6,7,8,9]; for(let i=9;i>0;i--){ const j=randInt(i+1); const t=d[i]; d[i]=d[j]; d[j]=t; }
+  box.innerHTML="";
+  const mk=(txt,cls,fn)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=txt; if(cls) b.className=cls; b.onclick=fn; box.appendChild(b); };
+  for(let i=0;i<9;i++) mk(String(d[i]),"",()=>padKey(boxId,String(d[i])));
+  mk("⌫","fn",()=>padBack(boxId)); mk(String(d[9]),"",()=>padKey(boxId,String(d[9]))); mk("OK","fn",()=>padOk(boxId));
+  padMark(boxId);
+}
+function padKey(boxId,ch){ const P=PADS[boxId], el=$("#"+P.ids[P.act]); if(el.value.length<8) el.value+=ch; }
+function padBack(boxId){ const P=PADS[boxId], el=$("#"+P.ids[P.act]); el.value=el.value.slice(0,-1); }
+function padOk(boxId){ const P=PADS[boxId]; if(P.act<P.ids.length-1){ P.act++; padMark(boxId); } else P.onEnter(); }
+padSetup("padLock",["pinInput"],()=>pinUnlock());
+padSetup("padSheet",["pinNew","pinNew2"],()=>pinSave());
+padSetup("padSu2",["pinA","pinB"],()=>suPins());
+padSetup("padSu2b",["pinC","pinD"],()=>suPinsFake());
+
+/* ===== Asistente de primera vez: nombre e imagen de la app, PIN y PIN señuelo ===== */
+const SU_EX=["Tareas","Banco","Calculadora","Notas","Tiempo","Linterna","Calendario","Gimnasio"];
+const suNm=()=>($("#suName").value.replace(/\s+/g," ").trim().slice(0,20))||"Sigilo";
+function suLetter(name,n){
+  const cols=["#3b6ea5","#4a8f6a","#c0703a","#6a5acd","#5b6573","#b04a63"]; let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))>>>0;
+  const c=document.createElement("canvas"); c.width=c.height=n; const g=c.getContext("2d");
+  g.fillStyle=cols[h%cols.length]; g.fillRect(0,0,n,n);
+  g.fillStyle="#fff"; g.font="700 "+Math.round(n*.52)+"px system-ui,-apple-system,Segoe UI,Roboto,sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+  g.fillText((name.trim()[0]||"#").toUpperCase(),n/2,n*.55); return c.toDataURL("image/png");
+}
+function suSquare(im,n){
+  const s=Math.min(im.naturalWidth,im.naturalHeight); const c=document.createElement("canvas"); c.width=c.height=n; const g=c.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,n,n); g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,n,n); return c.toDataURL("image/png");
+}
+function suPrev(){
+  const name=suNm(); $("#suLbl").textContent=name;
+  $("#suImg").src = suIcon ? suIcon.i192 : (name==="Sigilo" ? "icon-180.png" : suLetter(name,192));
+}
+function suPick(inp){
+  const f=inp.files&&inp.files[0]; inp.value=""; if(!f) return; $("#suErr").textContent="";
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{ URL.revokeObjectURL(url); try{ suIcon={i192:suSquare(im,192),i512:suSquare(im,512)}; suPrev(); }catch(e){ $("#suErr").textContent="No se pudo usar esa imagen."; } };
+  im.onerror=()=>{ URL.revokeObjectURL(url); $("#suErr").textContent="Ese archivo no es una imagen válida."; };
+  im.src=url;
+}
+function suInit(edit){
+  suInited=true; suEdit=!!edit; suI=0; suIcon=null;
+  let hasF=false; try{ hasF=!!store.getItem("bo_pin_f"); }catch(e){}
+  suSteps = edit ? ["su1","su3"] : ["su1"].concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],["su3"]);
+  let a=null; try{ a=JSON.parse(store.getItem("bo_app")||"null"); }catch(e){}
+  $("#suName").value = a&&a.name&&a.name!=="Sigilo" ? a.name : "";
+  if(a&&a.custom&&a.i192) suIcon={i192:a.i192,i512:a.i512};
+  const ch=$("#suChips"); ch.innerHTML="";
+  for(const n of SU_EX){ const b=document.createElement("button"); b.type="button"; b.textContent=n; b.onclick=()=>{ $("#suName").value=n; suPrev(); }; ch.appendChild(b); }
+  for(const id of ["pinA","pinB","pinC","pinD"]) $("#"+id).value="";
+  $("#suErr").textContent=""; $("#suPinErr").textContent=""; $("#suPinErr2").textContent=""; $("#suCancel").style.display=edit?"":"none";
+  suPrev(); suRender();
+}
+function suOpen(){ if(decoy) return; suInit(true); show("scr-setup"); }
+function suRender(){
+  for(const id of ["su1","su2","su2b","su3"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
+  if(suSteps[suI]==="su2") padBuild("padSu2"); if(suSteps[suI]==="su2b") padBuild("padSu2b");
+  $("#suTag").textContent = suEdit ? "NOMBRE E IMAGEN" : "PASO "+(suI+1)+" DE "+suSteps.length;
+  const sc=$("#scr-setup .scroll"); if(sc) sc.scrollTop=0;
+}
+function suSave(){
+  const name=suNm();
+  if(name==="Sigilo" && !suIcon){ try{ store.removeItem("bo_app"); }catch(e){} try{ caches.delete("bo-meta"); }catch(e){} }
+  else{
+    const o={name,custom:!!suIcon,i192:suIcon?suIcon.i192:suLetter(name,192),i512:suIcon?suIcon.i512:suLetter(name,512)};
+    try{ store.setItem("bo_app",JSON.stringify(o)); }catch(e){ $("#suErr").textContent="No cabe en la memoria del móvil. Prueba con otra imagen."; return false; }
+    try{ caches.open("bo-meta").then(c=>c.put(new Request(location.origin+"/__meta"),new Response(JSON.stringify({n:name,i:o.i192}),{headers:{"content-type":"application/json"}}))).catch(()=>{}); }catch(e){}   // el aviso del móvil usa también este nombre
+  }
+  applyDisguise(true); return true;
+}
+function suNext(){ if(!suSave()) return; suI++; suRender(); }
+function suDefault(){ $("#suName").value=""; suIcon=null; suPrev(); suNext(); }
+function suCancel(){ suInited=false; show("scr-id"); }
+async function suPins(){
+  const e=$("#suPinErr"); e.textContent="";
+  const a=$("#pinA").value, b=$("#pinB").value;
+  if(!a&&!b){ e.textContent="Marca tu PIN y repítelo, o pulsa «Saltar por ahora»."; return; }
+  const r=await pinApply("real",a,b); if(r){ e.textContent=r; padBuild("padSu2"); for(const id of ["pinA","pinB"]) $("#"+id).value=""; return; }
+  renderSecurity(); suI++; suRender();
+}
+async function suPinsFake(){
+  const e=$("#suPinErr2"); e.textContent="";
+  const c=$("#pinC").value, d=$("#pinD").value;
+  if(!c&&!d){ e.textContent="Marca el PIN señuelo y repítelo, o pulsa «Ahora no»."; return; }
+  const r=await pinApply("fake",c,d); if(r){ e.textContent=r; padBuild("padSu2b"); for(const id of ["pinC","pinD"]) $("#"+id).value=""; return; }
+  renderSecurity(); suI++; suRender();
+}
+function suSkipPin(){
+  if(!confirm("Sin PIN, quien coja tu móvil con la app abierta lo ve todo. Lo puedes poner luego en Mi identidad → Seguridad. ¿Saltar por ahora?")) return;
+  suSteps=suSteps.filter(x=>x!=="su2b"); suI++; suRender();   // sin PIN no hay PIN señuelo
+}
+function suSkipFake(){ suI++; suRender(); }
+function suDone(){
+  suInited=false;
+  if(suEdit){ show("scr-id"); return; }
+  setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){}
+  renderSecurity(); renderList(); show("scr-list"); handleInviteLink();
 }
 
 // pantalla de inicio

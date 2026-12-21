@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v15";
+const CACHE = "blackout-v16";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -10,7 +10,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks =>
-    Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+    Promise.all(ks.filter(k => k !== CACHE && k !== "bo-meta").map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
@@ -21,8 +21,11 @@ self.addEventListener("push", e => {
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent);
     if (!ios && cs.some(c => c.visibilityState === "visible" && c.focused)) return;
-    await self.registration.showNotification("Sigilo", {
-      body: "Tienes algo nuevo", tag: "blackout-msg", renotify: true, icon: "icon-180.png", vibrate: [120, 60, 120]
+    // si la persona ha cambiado el nombre/icono de la app, el aviso sale con ellos (guardados en la caché "bo-meta")
+    let nom = "Sigilo", ico = "icon-180.png";
+    try { const r = await (await caches.open("bo-meta")).match(new Request(self.location.origin + "/__meta")); if (r) { const j = await r.json(); if (j.n) nom = String(j.n).slice(0, 30); if (j.i) ico = j.i; } } catch (_) {}
+    await self.registration.showNotification(nom, {
+      body: "Tienes algo nuevo", tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120]
     });
   })());
 });

@@ -33,7 +33,7 @@ const ICE_SERVERS = (() => {
   try { const a = JSON.parse(process.env.ICE_SERVERS || ""); if (Array.isArray(a) && a.length && a.every(s => s && (typeof s.urls === "string" || Array.isArray(s.urls)))) return a; } catch (e) {}
   return [{ urls: "stun:stun.l.google.com:19302" }];
 })();
-const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
+const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0;
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
