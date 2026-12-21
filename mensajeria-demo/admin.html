@@ -74,6 +74,15 @@
     </div>
 
     <div class="box">
+      <h2>Copia de seguridad</h2>
+      <div class="hint" style="margin-top:0">Cada día el servidor guarda una copia de los códigos (se conservan 14 días). Por si falla el disco, <b>descarga una copia a tu ordenador</b> de vez en cuando y guárdala en un sitio seguro: contiene los códigos de acceso.</div>
+      <div class="row" style="margin-top:10px"><button onclick="bajarCopia()">Descargar copia</button><button class="sec" onclick="document.getElementById('rfile').click()">Restaurar desde un archivo</button></div>
+      <input type="file" id="rfile" accept=".json,application/json" style="display:none" onchange="restaurar(this)">
+      <div class="hint" id="rinfo"></div>
+      <div class="hint" id="rerr"></div>
+    </div>
+
+    <div class="box">
       <h2>Códigos <span id="tot" style="color:var(--gris2);letter-spacing:0"></span></h2>
       <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Plan / nota</th><th>Estado</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
       <div class="hint">«Liberar» deja que el código se canjee desde otra identidad (si la persona cambió de móvil y ya agotó sus 3 cambios).</div>
@@ -103,6 +112,7 @@ function pintar(d){
   $("#exBtn").textContent = d.exigir ? "Apagar" : "Encender"; $("#exBtn").className = d.exigir ? "sec" : "";
   $("#warn").textContent = d.persistente ? "" : "Atención: el servidor no tiene disco; los códigos se perderían al reiniciar.";
   $("#tot").textContent = "("+d.total+")";
+  pintarCopia(d);
   $("#lista").innerHTML = d.codigos.map(c=>
     '<tr><td><code>'+esc(c.code)+'</code></td><td>'+esc(NOMBRES[c.plan]||c.plan)+(c.nota?'<br><span style="color:var(--gris2)">'+esc(c.nota)+'</span>':'')+'</td>'+
     '<td>'+(c.estado==="nueva"?'<span class="tag">sin usar</span>':'<span class="tag t-'+c.estado+'">'+c.estado+'</span><br><span style="color:var(--gris2)">hasta '+fd(c.exp)+'</span>')+'</td>'+
@@ -118,6 +128,33 @@ $("#lista").addEventListener("click",async e=>{
   refrescar();
 });
 async function refrescar(){ const r=await api({accion:"listar"}); if(r.s===200) pintar(r.j); }
+function pintarCopia(d){
+  let ult=0; try{ ult=+localStorage.getItem("bo_ult_copia")||0; }catch(e){}
+  const dias=ult?Math.floor((Date.now()-ult)/864e5):null, r=d&&d.respaldos||{n:0,ultimo:null};
+  $("#rinfo").textContent = "Copias automáticas en el servidor: "+r.n+(r.ultimo?" (la última, del "+r.ultimo.split("-").reverse().join("/")+")":"")+". "+
+    (ult?(dias===0?"Descargaste una copia hoy.":"Última copia que descargaste: hace "+dias+(dias===1?" día":" días")+"."+(dias>7?" Conviene bajar otra.":"")):"Todavía no has descargado ninguna copia.");
+  $("#rinfo").style.color = (!ult||dias>7)?"var(--dorado)":"";
+}
+async function bajarCopia(){
+  $("#rerr").textContent="";
+  const r=await api({accion:"respaldo"});
+  if(r.s!==200){ $("#rerr").textContent="No se pudo preparar la copia."; return; }
+  const a=document.createElement("a"), b=new Blob([JSON.stringify(r.j)],{type:"application/json"});
+  a.href=URL.createObjectURL(b); a.download="sigilo-copia-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  try{ localStorage.setItem("bo_ult_copia",String(Date.now())); }catch(e){}
+  refrescar();
+}
+async function restaurar(inp){
+  const f=inp.files&&inp.files[0]; inp.value=""; $("#rerr").textContent=""; if(!f) return;
+  let j; try{ j=JSON.parse(await f.text()); }catch(e){ $("#rerr").textContent="Ese archivo no es una copia de Sigilo."; return; }
+  const d=j&&j.datos; if(!d||!d.codigos){ $("#rerr").textContent="Ese archivo no es una copia de Sigilo."; return; }
+  const n=Object.keys(d.codigos).length;
+  if(!confirm("Vas a sustituir los códigos actuales por los de esta copia ("+n+" códigos, hecha el "+fd(j.fecha)+"). Se guarda antes una copia de lo actual. ¿Seguro?")) return;
+  const r=await api({accion:"restaurar",datos:d,confirmar:true});
+  $("#rerr").textContent = r.s===200 ? "Restaurado: "+r.j.codigos+" códigos." : "No se pudo restaurar (archivo no válido).";
+  refrescar();
+}
 async function alternar(){
   const actual=$("#exBtn").textContent==="Apagar";
   if(!actual && !confirm("Al encender, quien no tenga un código vigente dejará de poder usar Sigilo (también tú). ¿Seguro?")) return;

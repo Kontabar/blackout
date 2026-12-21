@@ -871,7 +871,7 @@ applyDisguise(false);
     </div>
     <div class="cbtns">
       <div class="cbw" id="wMute"><button class="cb" id="cMute" onclick="toggleMute()" aria-label="Silenciar el micrófono"><svg class="i"><use href="#i-mic"/></svg></button><span id="cMuteLbl">Silenciar</span></div>
-      <div class="cbw" id="wSpk"><button class="cb camon" id="cSpk" onclick="toggleSpk()" aria-label="Cambiar entre altavoz y normal"><svg class="i"><use href="#i-spk"/></svg></button><span id="cSpkLbl">Altavoz</span></div>
+      <div class="cbw" id="wSpk"><button class="cb camon" id="cSpk" onclick="toggleSpk()" aria-label="Cambiar entre altavoz y normal"><svg class="i"><use href="#i-spk"/></svg></button><span id="cSpkLbl">Altavoz activo</span></div>
       <div class="cbw" id="wCam"><button class="cb" id="cCam" onclick="toggleCam()" aria-label="Activar la cámara"><svg class="i"><use href="#i-camera"/></svg></button><span id="cCamLbl">Cámara</span></div>
       <div class="cbw" id="wHang"><button class="cb red" onclick="hangup(true,'Llamada terminada')" aria-label="Colgar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Colgar</span></div>
       <div class="cbw" id="wRej"><button class="cb red" onclick="rejectCall()" aria-label="Rechazar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Rechazar</span></div>
@@ -2118,8 +2118,15 @@ function applyOut(){
   if(spk && callCtx){ r.muted=true; try{ spkNode=callCtx.createMediaStreamSource(remoteStream); const g=callCtx.createGain(); g.gain.value=1.6; spkNode.connect(g); g.connect(callCtx.destination); }catch(e){ r.muted=false; } }
   else r.muted=false;
   r.volume=1; r.play().catch(()=>{});
-  if(callCtx&&callCtx.state==="suspended") callCtx.resume().catch(()=>{});
-  $("#cSpk").classList.toggle("camon",spk); $("#cSpkLbl").textContent=spk?"Altavoz":"Normal";
+  // "Normal": se para del todo el motor de audio de altavoz (si queda activo, iPhone sigue sacando el sonido por el altavoz) y se pide el modo de llamada (auricular).
+  try{ if(callCtx&&callCtx.state!=="closed"){ if(spk) callCtx.resume().catch(()=>{}); else callCtx.suspend().catch(()=>{}); } }catch(e){} // siempre la última orden gana, aunque se toque muy rápido
+  try{ if(navigator.audioSession) navigator.audioSession.type = spk ? "auto" : "play-and-record"; }catch(e){}
+  setSpkUi();
+}
+function setSpkUi(){
+  const b=$("#cSpk"); if(!b) return;
+  b.classList.toggle("camon",spk); b.setAttribute("aria-pressed",spk?"true":"false");
+  $("#cSpkLbl").textContent=spk?"Altavoz activo":"Altavoz apagado";
 }
 function toggleSpk(){ spk=!spk; applyOut(); }
 function newPC(peer,cfg){
@@ -2209,7 +2216,7 @@ function hangup(sendEnd,note){
   try{ wake&&wake.release(); }catch(e){} wake=null;
   if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
   if(pc){ const p=pc; pc=null; try{ p.onconnectionstatechange=null; p.close(); }catch(e){} }
-  try{ if(spkNode){ spkNode.disconnect(); } }catch(e){} spkNode=null; remoteStream=null; spk=true; try{ $("#cSpk").classList.add("camon"); $("#cSpkLbl").textContent="Altavoz"; }catch(e){}
+  try{ if(spkNode){ spkNode.disconnect(); } }catch(e){} spkNode=null; remoteStream=null; spk=true; try{ setSpkUi(); }catch(e){}
   $("#remote").srcObject=null; const had=callT0; callT0=0; incomingOffer=null; pendingIce.length=0; callRole=null;
   if(note&&$("#callov").classList.contains("on")){
     const o=$("#callov"); o.classList.remove("ring","live","cin"); o.classList.add("cact","ended");

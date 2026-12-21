@@ -211,6 +211,30 @@ function licGuardar() {
     fs.writeFileSync(tmp, JSON.stringify(lic), { mode: 0o600 }); fs.renameSync(tmp, dataFile("licencias.json"));
   } catch (e) { console.log("no puedo guardar licencias.json:", e.message); }
 }
+// ---- Copias de seguridad de las licencias (lo único que no se puede volver a crear) ----------------
+// Una copia al día en DATA_DIR/respaldos (se guardan 14). Protege de borrados por error o ficheros dañados.
+// Para proteger del fallo del disco entero, el panel de administración permite descargar y restaurar una copia.
+// No incluye mensajes, contactos, avisos del móvil ni agenda: eso se vuelve a crear solo.
+const respaldoDir = () => path.join(DATA_DIR, "respaldos");
+const RESP_DIA = /^licencias-\d{4}-\d{2}-\d{2}\.json$/;
+function respaldoLista() { try { return fs.readdirSync(respaldoDir()).filter((f) => RESP_DIA.test(f)).sort(); } catch (e) { return []; } }
+function licRespaldo(prefijo) { // sin prefijo: la copia diaria; con prefijo: copia puntual (p. ej. antes de restaurar)
+  if (!DATA_DIR) return false;
+  try {
+    fs.mkdirSync(respaldoDir(), { recursive: true });
+    const hoy = new Date().toISOString().slice(0, 10);
+    const f = path.join(respaldoDir(), prefijo ? prefijo + "-" + Date.now() + ".json" : "licencias-" + hoy + ".json");
+    if (!prefijo && fs.existsSync(f)) return false;
+    fs.writeFileSync(f, JSON.stringify(lic), { mode: 0o600 });
+    const dia = respaldoLista(); for (const v of dia.slice(0, Math.max(0, dia.length - 14))) { try { fs.unlinkSync(path.join(respaldoDir(), v)); } catch (e) {} }
+    const puntuales = fs.readdirSync(respaldoDir()).filter((x) => x.startsWith("antes-de-restaurar-")).sort();
+    for (const v of puntuales.slice(0, Math.max(0, puntuales.length - 5))) { try { fs.unlinkSync(path.join(respaldoDir(), v)); } catch (e) {} }
+    return true;
+  } catch (e) { console.log("no puedo hacer la copia de seguridad:", e.message); return false; }
+}
+const respaldoInfo = () => { const l = respaldoLista(); return { n: l.length, ultimo: l.length ? l[l.length - 1].slice(10, 20) : null }; };
+if (DATA_DIR) { setTimeout(() => licRespaldo(), 8000).unref(); setInterval(() => licRespaldo(), 6 * 3600e3).unref(); }
+
 const ALFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function genCode() { const b = crypto.randomBytes(16); let s = ""; for (let i = 0; i < 16; i++) s += ALFA[b[i] % 32]; return s; }
 const fmtCode = (c) => "BO-" + c.match(/.{4}/g).join("-");
@@ -324,7 +348,7 @@ function rutaLic(req, res, u) {
   if (p === "/admin/api" && req.method === "POST") {
     if (!limite(ipc + "a", 60, 60000)) { res.writeHead(429); res.end("espera"); return true; }
     if (!adminOk(req)) { if (!limite(ipc + "af", 8, 600000)) { res.writeHead(429); return res.end("espera"), true; } J(res, ADMIN_KEY ? 401 : 503, { error: ADMIN_KEY ? "clave" : "sin-clave" }); return true; }
-    leerJson(req, res, 4096, (o) => {
+    leerJson(req, res, 3e6, (o) => {
       const a = o.accion;
       if (a === "crear") {
         const plan = PLANES[o.plan] ? o.plan : null, n = Math.max(1, Math.min(50, parseInt(o.n, 10) || 1));
@@ -338,7 +362,20 @@ function rutaLic(req, res, u) {
       if (a === "listar") {
         const lista = Object.entries(lic.codigos).sort((x, y) => y[1].t - x[1].t).slice(0, 500)
           .map(([c, L]) => ({ code: fmtCode(c), plan: L.plan, nota: L.nota || "", creado: L.t, exp: L.exp, usado: !!L.rid, cambios: L.cambios || 0, estado: licEstado(L).estado }));
-        return J(res, 200, { exigir: lic.exigir, pagoActivo: PAGO_ON, persistente: !!DATA_DIR, total: Object.keys(lic.codigos).length, codigos: lista });
+        return J(res, 200, { exigir: lic.exigir, pagoActivo: PAGO_ON, persistente: !!DATA_DIR, total: Object.keys(lic.codigos).length, codigos: lista, respaldos: respaldoInfo() });
+      }
+      if (a === "respaldo") return J(res, 200, { version: 1, fecha: new Date().toISOString(), datos: lic });
+      if (a === "restaurar") {
+        const d = o.datos;
+        if (o.confirmar !== true || !d || typeof d !== "object" || !d.codigos || typeof d.codigos !== "object" || Array.isArray(d.codigos)) return J(res, 400, { error: "formato" });
+        const ks = Object.keys(d.codigos); if (ks.length > 50000) return J(res, 400, { error: "formato" });
+        for (const k of ks) { const L = d.codigos[k]; if (!/^[A-Z0-9]{8,32}$/.test(k) || !L || typeof L !== "object" || !PLANES[L.plan]) return J(res, 400, { error: "formato" }); }
+        licRespaldo("antes-de-restaurar"); // por si te equivocas de archivo
+        const obj = (x) => (x && typeof x === "object" && !Array.isArray(x)) ? x : {};
+        lic.exigir = !!d.exigir; lic.codigos = d.codigos; lic.sesiones = obj(d.sesiones); lic.ips = obj(d.ips);
+        if (typeof d.salt === "string" && d.salt) lic.salt = d.salt;
+        licGuardar();
+        return J(res, 200, { ok: true, codigos: ks.length, exigir: lic.exigir });
       }
       J(res, 400, { error: "accion" });
     });
