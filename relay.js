@@ -125,8 +125,11 @@ const pushStats = { ok: 0, gone: 0, fail: 0, porServicio: {} };
 const statHost = (endpoint, k) => { try { const h = new URL(endpoint).hostname; const o = (pushStats.porServicio[h] = pushStats.porServicio[h] || { ok: 0, gone: 0, fail: 0 }); o[k]++; } catch (e) {} };
 
 // Devuelve cuántos teléfonos tienen avisos registrados para ese id (0 = no recibirá aviso).
-function pushNotify(id) {
+const lastPush = new Map(); // id -> { k: "m" | "c", t }  (solo en memoria; dice al móvil si el aviso es de mensaje o de llamada, sin contenido)
+function pushNotify(id, kind) {
   const set = pushSubs.get(id); if (!set || !set.size) return 0;
+  if (lastPush.size > 5000) lastPush.clear();
+  lastPush.set(id, { k: kind === "c" ? "c" : "m", t: Date.now() });
   for (const endpoint of [...set]) {
     fetch(endpoint, { method: "POST", headers: { Authorization: vapidHeader(endpoint), TTL: "86400", Urgency: "high", "Content-Length": "0" } })
       .then((r) => {
@@ -398,7 +401,7 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(buf.toString("utf8"));
         const ok = deliver(to, data);
-        const pushed = (data && (data.k === "m" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to) : 0; // aviso sin contenido (también al recibir una llamada)
+        const pushed = (data && (data.k === "m" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }
@@ -431,6 +434,12 @@ http.createServer((req, res) => {
 
   // Servidores ICE para las llamadas. STUN por defecto; para añadir TURN, pon en Render la variable ICE_SERVERS con un JSON
   // como [{"urls":"turn:host:3478","username":"...","credential":"..."}]. Se ve desde la app, como en cualquier llamada WebRTC.
+  if (u.pathname === "/push-kind") { // el móvil pregunta qué tipo de aviso le ha llegado (solo "m" o "c", nunca contenido)
+    if (!limite(ipDe(req) + "k", 120, 60000)) { res.writeHead(429); return res.end("espera"); }
+    const id = String(u.searchParams.get("id") || ""); const e = lastPush.get(id);
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ k: e && Date.now() - e.t < 120000 ? e.k : "m" }));
+  }
   if (u.pathname === "/ice") {
     if (!limite(ipDe(req) + "i", 60, 60000)) { res.writeHead(429); return res.end("espera"); }
     cfIce().then(cf => {

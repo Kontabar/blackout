@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v16";
+const CACHE = "blackout-v17";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -24,9 +24,27 @@ self.addEventListener("push", e => {
     // si la persona ha cambiado el nombre/icono de la app, el aviso sale con ellos (guardados en la caché "bo-meta")
     let nom = "Sigilo", ico = "icon-180.png";
     try { const r = await (await caches.open("bo-meta")).match(new Request(self.location.origin + "/__meta")); if (r) { const j = await r.json(); if (j.n) nom = String(j.n).slice(0, 30); if (j.i) ico = j.i; } } catch (_) {}
-    await self.registration.showNotification(nom, {
-      body: "Tienes algo nuevo", tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120]
-    });
+    // ¿mensaje o llamada? el servidor solo dice "m" o "c" (nunca quién ni qué); si no responde pronto, aviso de mensaje
+    let kind = "m";
+    try {
+      const idr = await (await caches.open("bo-meta")).match(new Request(self.location.origin + "/__id"));
+      const id = idr ? (await idr.text()).trim() : "";
+      if (id) {
+        const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 2500);
+        const r = await fetch("/push-kind?id=" + encodeURIComponent(id), { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
+        if (r.ok) kind = ((await r.json()).k === "c") ? "c" : "m";
+      }
+    } catch (_) {}
+    if (kind === "c") {
+      await self.registration.showNotification(nom, {
+        body: "📞 Te está llegando una llamada", tag: "sigilo-call", renotify: true, requireInteraction: true, icon: ico,
+        vibrate: [500, 200, 500, 200, 500, 200, 500]
+      });
+    } else {
+      await self.registration.showNotification(nom, {
+        body: "Tienes un mensaje nuevo", tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120]
+      });
+    }
   })());
 });
 self.addEventListener("notificationclick", e => {
@@ -42,7 +60,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // No interceptar el relay (mensajes/llamadas en vivo) ni lo que no sea GET.
   if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send" ||
-      url.pathname === "/vapid-public" || url.pathname === "/push-subscribe" || url.pathname === "/ice" ||
+      url.pathname === "/vapid-public" || url.pathname === "/push-kind" || url.pathname === "/push-subscribe" || url.pathname === "/ice" ||
       url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html") return;
   e.respondWith(
     fetch(e.request).then(res => {

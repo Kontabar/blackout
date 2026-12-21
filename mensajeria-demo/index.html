@@ -289,6 +289,17 @@ applyDisguise(false);
   #callov.cin #wMute,#callov.cin #wHang{display:none}
   #callov.cact #wAcc,#callov.cact #wRej{display:none}
   #callov.ended .cbtns{visibility:hidden}
+  #rvid{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;background:#000}
+  #callov.rv{background:#000}
+  #callov.rv #rvid{display:block}
+  #callov.rv .cav,#callov.rv .clock{display:none}
+  #callov.rv .cmid{justify-content:flex-start;padding-top:8px}
+  #callov.rv .cname,#callov.rv .cst{text-shadow:0 2px 12px #000,0 0 3px #000}
+  #lvid{display:none;position:absolute;top:calc(64px + env(safe-area-inset-top));right:14px;width:84px;height:112px;border-radius:14px;border:2px solid rgba(var(--glow),.7);background:#000;z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+  #lvlb{display:none;position:absolute;top:calc(180px + env(safe-area-inset-top));right:8px;width:96px;text-align:center;font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;z-index:3;line-height:1.25}
+  #callov.cam #lvid,#callov.cam #lvlb{display:block}
+  #callov.cin #wCam{display:none}
+  .cb.camon{background:var(--grad);color:#1a1407}
   .msg.sys{align-self:center;max-width:90%;background:transparent;border:1px dashed var(--borde);color:var(--gris);font-size:14px;font-weight:600;padding:6px 14px 4px;text-align:center;border-radius:16px}
   .msg.sys .meta{text-align:center}
   /* Reacciones con emoticonos */
@@ -742,6 +753,13 @@ applyDisguise(false);
         </div>
         <button class="btn sec" onclick="suSkipInstall()">Prefiero usarla desde el navegador</button>
       </div>
+      <div class="box" id="suAv" style="display:none">
+        <h3 style="margin:0 0 6px">Activa los avisos</h3>
+        <div class="suexp">Con los avisos, el móvil te dice <b>«Tienes un mensaje nuevo»</b> o <b>«Te está llegando una llamada»</b> aunque tengas la app cerrada. El aviso nunca dice quién te escribe ni qué.</div>
+        <div class="suexp">Al pulsar el botón, el móvil te pedirá permiso: pulsa <b>Permitir</b>.</div>
+        <button class="btn" onclick="suAvOn()">Activar avisos</button>
+        <button class="btn sec" onclick="suNext()">Ahora no</button>
+      </div>
       <div class="box" id="su3" style="display:none">
         <h3 style="margin:0 0 6px">Último paso: ponla en tu pantalla de inicio</h3>
         <div class="hint" style="margin-top:0">Para que salga con el nombre y la imagen que has elegido:</div>
@@ -813,6 +831,9 @@ applyDisguise(false);
   <!-- HOJA: CREAR PIN -->
   <!-- LLAMADA: pantalla completa (entrante y en curso) -->
   <div id="callov" role="dialog" aria-live="polite">
+    <video id="rvid" playsinline autoplay muted></video>
+    <canvas id="lvid" width="240" height="320" onclick="fxCycle()"></canvas>
+    <div id="lvlb">Esto es lo que ve la otra persona</div>
     <div class="cbarbox"><span id="cbar"></span></div>
     <div class="cmid">
       <div class="cav"><i></i><i></i><i></i><div class="cface" id="cface">#</div></div>
@@ -822,6 +843,7 @@ applyDisguise(false);
     </div>
     <div class="cbtns">
       <div class="cbw" id="wMute"><button class="cb" id="cMute" onclick="toggleMute()" aria-label="Silenciar el micrófono"><svg class="i"><use href="#i-mic"/></svg></button><span id="cMuteLbl">Silenciar</span></div>
+      <div class="cbw" id="wCam"><button class="cb" id="cCam" onclick="toggleCam()" aria-label="Activar la cámara"><svg class="i"><use href="#i-camera"/></svg></button><span id="cCamLbl">Cámara</span></div>
       <div class="cbw" id="wHang"><button class="cb red" onclick="hangup(true,'Llamada terminada')" aria-label="Colgar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Colgar</span></div>
       <div class="cbw" id="wRej"><button class="cb red" onclick="rejectCall()" aria-label="Rechazar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Rechazar</span></div>
       <div class="cbw" id="wAcc"><button class="cb gold" onclick="acceptCall()" aria-label="Aceptar"><svg class="i"><use href="#i-phone"/></svg></button><span>Aceptar</span></div>
@@ -1148,6 +1170,7 @@ async function registerPush(){
   }
   if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(key)});
   const r=await fetch(API+"/push-subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId,endpoint:sub.endpoint})});
+  try{ const c=await caches.open("bo-meta"); await c.put(new Request(location.origin+"/__id"),new Response(me.routingId)); }catch(e){}   // el aviso del móvil sabe así si es mensaje o llamada
   return r.ok;
 }
 async function enablePush(){
@@ -1161,7 +1184,7 @@ async function enablePush(){
     const p=await Notification.requestPermission();
     if(p!=="granted"){ alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
     const ok=await registerPush();
-    alert(ok?"Avisos activados. Te llegará «Tienes un mensaje» al móvil, sin decir de quién ni qué.":"No se pudieron activar los avisos. Inténtalo de nuevo.");
+    alert(ok?"Avisos activados. Te llegará «Tienes un mensaje nuevo» o «Te está llegando una llamada» al móvil, sin decir de quién ni qué.":"No se pudieron activar los avisos. Inténtalo de nuevo.");
   }catch(e){ alert("No se pudieron activar los avisos: "+(e&&e.message||e)); }
   bellVisibility();
 }
@@ -1174,7 +1197,7 @@ async function testPush(){
     const r=await fetch(API+"/push-test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId})});
     if(r.status===429){ alert("Espera unos segundos y vuelve a probar."); return; }
     const j=await r.json();
-    alert(j.n ? "Hecho. Ahora SAL de la app (botón de inicio o abre otra app) y espera 10 segundos: debería sonar «Tienes un mensaje»." : "El servidor no tiene este móvil registrado. Inténtalo otra vez.");
+    alert(j.n ? "Hecho. Ahora SAL de la app (botón de inicio o abre otra app) y espera 10 segundos: debería sonar «Tienes un mensaje nuevo»." : "El servidor no tiene este móvil registrado. Inténtalo otra vez.");
   }catch(e){ alert("No se pudo probar: "+(e&&e.message||e)); }
 }
 function initPush(){
@@ -1841,6 +1864,48 @@ const CALL_MAX_MS=120000, RING_MS=40000, OFFER_FRESH_MS=45000, DROP_GRACE_MS=800
 let pc=null, localStream=null, callPeer=null, callElapsed=null, callCap=null, callT0=0, callRole=null;
 let ringT=null, dropT=null, endT=null, wake=null, muted=false, vizRaf=0, vizCtx=null, ringCtx=null, ringIv=null;
 let incomingOffer=null; const pendingIce=[];
+// --- videollamada: la cámara se pasa por un filtro en TU móvil (blanco y negro, pixelado, cortes y ruido) y solo se envía la imagen ya distorsionada ---
+let vtx=null, camStream=null, camVid=null, fxIv=0, camOn=false, fxLevel=1; const fxSm=document.createElement("canvas");
+const FX=[{w:120,h:160,noise:.10,glitch:.5,name:"suave"},{w:72,h:96,noise:.18,glitch:1,name:"media"},{w:48,h:64,noise:.28,glitch:1.6,name:"fuerte"}];
+function fxFrame(){
+  const v=camVid, o=$("#lvid"); if(!v||!o||v.readyState<2||!v.videoWidth) return;
+  const L=FX[fxLevel]; if(fxSm.width!==L.w){ fxSm.width=L.w; fxSm.height=L.h; }
+  const sc=fxSm.getContext("2d",{willReadFrequently:true});
+  const vw=v.videoWidth, vh=v.videoHeight, ta=L.w/L.h; let sw=vw, sh=vw/ta; if(sh>vh){ sh=vh; sw=vh*ta; }
+  sc.drawImage(v,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,L.w,L.h);
+  const im=sc.getImageData(0,0,L.w,L.h), d=im.data;
+  for(let i=0;i<d.length;i+=4){ let y=.299*d[i]+.587*d[i+1]+.114*d[i+2]; y=(y-128)*1.35+128+(Math.random()-.5)*255*L.noise; y=y<0?0:y>255?255:y; d[i]=d[i+1]=d[i+2]=y; }
+  sc.putImageData(im,0,0);
+  const g=o.getContext("2d"); g.imageSmoothingEnabled=false; g.drawImage(fxSm,0,0,o.width,o.height);
+  const n=Math.round(2+L.glitch*3);
+  for(let k=0;k<n;k++){ const y=Math.random()*o.height, h=6+Math.random()*28, dx=(Math.random()-.5)*28*L.glitch; g.drawImage(o,0,y,o.width,h,dx,y,o.width,h); }
+  g.fillStyle="rgba(0,0,0,.18)"; for(let y=0;y<o.height;y+=4) g.fillRect(0,y,o.width,1.5);
+}
+function fxLabel(){ $("#lvlb").textContent="Lo que ve la otra persona · distorsión "+FX[fxLevel].name+" (toca para cambiar)"; }
+function fxCycle(){ fxLevel=(fxLevel+1)%FX.length; fxLabel(); }
+async function camStart(){
+  if(!pc||!vtx||camOn) return;
+  try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false}); }
+  catch(e){ callText("Permite la cámara en los ajustes del móvil"); return; }
+  camVid=document.createElement("video"); camVid.muted=true; camVid.playsInline=true; camVid.setAttribute("playsinline",""); camVid.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+  document.body.appendChild(camVid); camVid.srcObject=camStream; try{ await camVid.play(); }catch(e){}
+  const o=$("#lvid"); fxFrame(); fxIv=setInterval(fxFrame,70);
+  const tr=o.captureStream(15).getVideoTracks()[0];
+  try{ await vtx.sender.replaceTrack(tr); }catch(e){ camStop(false); callText("No se pudo enviar la cámara"); return; }
+  try{ const p=vtx.sender.getParameters(); if(!p.encodings||!p.encodings.length) p.encodings=[{}]; p.encodings[0].maxBitrate=220000; await vtx.sender.setParameters(p); }catch(e){}
+  camOn=true; fxLabel(); $("#callov").classList.add("cam"); $("#cCam").classList.add("camon"); $("#cCamLbl").textContent="Quitar cámara";
+  sendCall("vid",{on:true});
+}
+function camStop(notify){
+  clearInterval(fxIv); fxIv=0;
+  try{ vtx&&vtx.sender&&vtx.sender.replaceTrack(null); }catch(e){}
+  if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  if(camVid){ try{ camVid.srcObject=null; camVid.remove(); }catch(e){} camVid=null; }
+  const was=camOn; camOn=false;
+  const o=$("#callov"); o.classList.remove("cam"); $("#cCam").classList.remove("camon"); $("#cCamLbl").textContent="Cámara";
+  if(was&&notify&&callPeer) sendCall("vid",{on:false});
+}
+function toggleCam(){ if(camOn) camStop(true); else camStart(); }
 
 async function iceConfig(){
   if(ICE) return ICE;
@@ -1854,13 +1919,13 @@ const mmss2=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStar
 function callShow(mode,text){            // mode: "in" (entrante) | "act" (en curso)
   clearTimeout(endT);
   const o=$("#callov"); o.classList.add("on"); o.classList.toggle("cin",mode==="in"); o.classList.toggle("cact",mode==="act");
-  o.classList.remove("live","ended");
+  o.classList.remove("live","ended","rv","cam"); $("#cCam").classList.remove("camon"); $("#cCamLbl").textContent="Cámara";
   const nm=callName(); $("#cname").textContent=nm; $("#cface").textContent=(nm.trim()[0]||"#").toUpperCase();
   $("#cst").textContent=text||""; $("#cbar").style.width="0";
   o.classList.add("ring");
 }
 function callText(t){ $("#cst").textContent=t; }
-function callHide(){ clearTimeout(endT); $("#callov").classList.remove("on","cin","cact","live","ring","ended"); }
+function callHide(){ clearTimeout(endT); $("#callov").classList.remove("on","cin","cact","live","ring","ended","rv","cam"); }
 function setMuteUI(){
   $("#cMute").classList.toggle("off",muted); $("#cMuteLbl").textContent=muted?"Activar micro":"Silenciar";
 }
@@ -1922,7 +1987,10 @@ function newPC(peer,cfg){
   callPeer=peer;
   pc=new RTCPeerConnection(cfg||ICE_DEFAULT);
   pc.onicecandidate=e=>{ if(e.candidate) sendCall("ice",{cand:e.candidate}); };
-  pc.ontrack=e=>{ $("#remote").srcObject=e.streams[0]; };
+  pc.ontrack=e=>{
+    if(e.track.kind==="video"){ const v=$("#rvid"); v.srcObject=new MediaStream([e.track]); v.play().catch(()=>{}); }
+    else $("#remote").srcObject=e.streams[0];
+  };
   pc.onconnectionstatechange=()=>{
     if(!pc) return; const s=pc.connectionState;
     if(s==="connected"){ clearTimeout(dropT); dropT=null; if(callT0) callText("En llamada "+mmss2(Math.floor((Date.now()-callT0)/1000))); onConnected(); }
@@ -1942,6 +2010,7 @@ async function startCall(){
   try{
     const cfg=await iceConfig();
     newPC(cur,cfg); callShow("act","Llamando…"); await mic();
+    vtx=pc.addTransceiver("video",{direction:"sendrecv"});
     const off=await pc.createOffer(); await pc.setLocalDescription(off);
     sendCall("offer",{sdp:off,t:Date.now()});
     ringStart("back");
@@ -1956,6 +2025,7 @@ async function acceptCall(){
     const cfg=await iceConfig();
     newPC(from,cfg); callShow("act","Conectando…"); if(cur!==from) openChat(from);
     await mic(); await pc.setRemoteDescription(sdp); flushIce();
+    vtx=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="video")||null; if(vtx){ try{ vtx.direction="sendrecv"; }catch(e){} }
     const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
     sendCall("answer",{sdp:ans});
   }catch(e){ hangup(true,"No se pudo contestar: "+e.message); }
@@ -1984,7 +2054,8 @@ async function onConnected(){
 function hangup(sendEnd,note){
   if(sendEnd&&callPeer) sendCall("end");
   clearInterval(callElapsed); clearTimeout(callCap); clearTimeout(ringT); clearTimeout(dropT); callElapsed=callCap=ringT=dropT=null;
-  ringStop(); stopViz();
+  ringStop(); stopViz(); camStop(false); vtx=null;
+  try{ $("#rvid").srcObject=null; $("#callov").classList.remove("rv"); }catch(e){}
   try{ wake&&wake.release(); }catch(e){} wake=null;
   if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
   if(pc){ const p=pc; pc=null; try{ p.onconnectionstatechange=null; p.close(); }catch(e){} }
@@ -2024,6 +2095,8 @@ async function onCallSignal(d){
   }else if(d.sub==="end"){
     if(incomingOffer&&incomingOffer.from===d.from){ clearTimeout(ringT); ringStop(); const f=d.from; incomingOffer=null; callPeer=null; callRole=null; callHide(); addSys(f,"📞 Llamada perdida"); }
     else if(callPeer===d.from) hangup(false,"Llamada terminada");
+  }else if(d.sub==="vid"){
+    if(pc&&callPeer===d.from) $("#callov").classList.toggle("rv",!!d.on);
   }else if(d.sub==="reject"){
     if(pc&&callRole==="out"&&callPeer===d.from) hangup(false,"No ha podido contestar");
   }else if(d.sub==="busy"){
@@ -2775,7 +2848,7 @@ function suInit(edit){
   suPre = !edit && needGate();
   if(edit) suSteps=["su1","su3"];
   else if(suPre) suSteps=["su1","suInst"];
-  else suSteps=(isStandalone?[]:["su1"]).concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],isStandalone?[]:["su3"]);   // ya instalada: solo PIN (el nombre del icono ya está fijado)
+  else suSteps=(isStandalone?[]:["su1"]).concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],(pushSupported()&&Notification.permission==="default")?["suAv"]:[],isStandalone?[]:["su3"]);   // ya instalada: solo PIN (el nombre del icono ya está fijado)
   let a=null; try{ a=JSON.parse(store.getItem("bo_app")||"null"); }catch(e){}
   $("#suName").value = a&&a.name&&a.name!=="Sigilo" ? a.name : "";
   if(a&&a.custom&&a.i192) suIcon={i192:a.i192,i512:a.i512};
@@ -2788,7 +2861,7 @@ function suInit(edit){
 function suOpen(){ if(decoy) return; suInit(true); show("scr-setup"); }
 function suRender(){
   if(suI>=suSteps.length){ suDone(); return; }   // sin más pasos (p. ej. app ya instalada: solo PIN) se termina
-  for(const id of ["su1","su2","su2b","su3","suInst"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
+  for(const id of ["su1","su2","su2b","su3","suInst","suAv"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
   if(suSteps[suI]==="suInst") suInstSetup();
   if(suSteps[suI]==="su2" && !suEdit && isStandalone && !/[#&][ai]=/.test(location.hash||"")) $("#suInvBox").style.display="";
   if(suSteps[suI]==="su2") padBuild("padSu2"); if(suSteps[suI]==="su2b") padBuild("padSu2b");
@@ -2827,6 +2900,7 @@ function suSkipPin(){
   suSteps=suSteps.filter(x=>x!=="su2b"); suI++; suRender();   // sin PIN no hay PIN señuelo
 }
 function suSkipFake(){ suI++; suRender(); }
+async function suAvOn(){ try{ await enablePush(); }catch(e){} suNext(); }
 function suInvTake(){
   const el=$("#suInv"); if(!el) return; let v=(el.value||"").trim(); if(!v) return;
   let k="i", c=v;
