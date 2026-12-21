@@ -748,16 +748,16 @@ applyDisguise(false);
         <button class="btn sec" onclick="suSkipFake()">Ahora no</button>
       </div>
       <div class="box" id="suInst" style="display:none">
-        <h3 style="margin:0 0 6px">Ahora, añádela a tu pantalla de inicio</h3>
-        <div class="hint" style="margin-top:0">Así saldrá en tu móvil con el nombre y la imagen que has elegido.</div>
+        <h3 style="margin:0 0 6px">Instala Sigilo en 2 toques</h3>
         <div class="suexp" id="suInstHow"></div>
         <button class="btn" id="suInstBtn" style="display:none" onclick="doInstall()">Instalar ahora</button>
-        <div class="suexp">Cuando esté en tu pantalla de inicio, <b>ábrela desde ese icono nuevo</b>. Ahí aceptas las condiciones y pones tu PIN. No tienes que hacer nada más en esta pantalla.</div>
-        <div class="suexp" id="suCode" style="display:none">
-          <span id="suCodeTxt">Si al abrir la app no aparece tu acceso o tu contacto, copia este código y pégalo en «Mi identidad»:</span>
+        <div class="suexp">Después, <b>abre el icono nuevo</b> de tu pantalla de inicio. Nada más.</div>
+        <details class="suexp" id="suCode" style="display:none"><summary style="cursor:pointer;opacity:.8">¿Al abrir la app no aparece tu contacto?</summary>
+          <span id="suCodeTxt" style="display:block;margin-top:8px">Si al abrir la app no aparece tu acceso o tu contacto, copia este código y pégalo en «Mi identidad»:</span>
           <input class="fld" id="suCodeVal" readonly style="margin-top:8px;font-size:12px">
-          <button class="btn sec" type="button" onclick="suCopy()">Copiar código</button>
-        </div>
+          <button class="btn sec" type="button" onclick="suCopy()">Copiar enlace</button>
+        </details>
+        <button class="btn sec" onclick="suCustom()">Cambiar nombre e icono (opcional)</button>
         <button class="btn sec" onclick="suSkipInstall()">Prefiero usarla desde el navegador</button>
       </div>
       <div class="box" id="suAv" style="display:none">
@@ -945,11 +945,13 @@ function termsUpd(){ const ok=termsAllOk(); const b=$("#termBtn"); b.disabled=!o
 function acceptTerms(){
   if(!termsAllOk()) return;
   try{ localStorage.setItem("bo_terms",TERMS_V); localStorage.setItem("bo_terms_at",new Date().toISOString()); }catch(e){}
-  termsOk=true; show("scr-list"); if(setupOk) handleInviteLink();
+  termsOk=true;
+  try{ if(isStandalone && pushSupported() && Notification.permission==="default") enablePush(true); }catch(e){}   // el permiso de avisos se pide aquí mismo, en el mismo toque
+  show("scr-list"); if(setupOk) handleInviteLink();
 }
 // Primera vez: tras los acuerdos, nombre e imagen de la app y PIN (se hace una sola vez)
 let setupOk=false; try{ setupOk=localStorage.getItem("bo_setup")==="1"; }catch(e){}
-let suInited=false, suEdit=false, suPre=false, suSteps=[], suI=0, suIcon=null;
+let suCarried=false, suInited=false, suEdit=false, suPre=false, suSteps=[], suI=0, suIcon=null;
 // En móvil, si abren el enlace en el navegador (sin instalar), primero solo se pide nombre/imagen y se les lleva a añadirla a la pantalla de inicio:
 // lo demás (acuerdos y PIN) se hace ya dentro de la app instalada, que en iPhone guarda sus datos aparte del navegador.
 const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -1184,7 +1186,7 @@ async function registerPush(){
   try{ const c=await caches.open("bo-meta"); await c.put(new Request(location.origin+"/__id"),new Response(me.routingId)); }catch(e){}   // el aviso del móvil sabe así si es mensaje o llamada
   return r.ok;
 }
-async function enablePush(){
+async function enablePush(quiet){
   if(!pushSupported()){
     alert(isIOS&&!isStandalone
       ? "En iPhone: pulsa Compartir (cuadrado con flecha) → «Añadir a pantalla de inicio», abre Sigilo desde ese icono y pulsa 🔔 otra vez."
@@ -1193,8 +1195,9 @@ async function enablePush(){
   }
   try{
     const p=await Notification.requestPermission();
-    if(p!=="granted"){ alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
+    if(p!=="granted"){ if(!quiet) alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
     const ok=await registerPush();
+    if(quiet){ bellVisibility(); return; }
     alert(ok?"Avisos activados. Te llegará «Tienes un mensaje nuevo» o «Te está llegando una llamada» al móvil, sin decir de quién ni qué.":"No se pudieron activar los avisos. Inténtalo de nuevo.");
   }catch(e){ alert("No se pudieron activar los avisos: "+(e&&e.message||e)); }
   bellVisibility();
@@ -2857,11 +2860,11 @@ function suInstSetup(){
   applyDisguise(false);
   const how=$("#suInstHow");
   how.innerHTML = isIOS
-    ? "<b>iPhone:</b> abre este enlace en <b>Safari</b>, toca el botón <b>Compartir</b> ⬆ de la barra de abajo y elige <b>«Añadir a pantalla de inicio»</b>."
-    : "<b>Android:</b> toca <b>«Instalar ahora»</b>. Si no sale, abre el menú ⋮ de Chrome y elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.";
+    ? "<b>1.</b> Toca el botón <b>Compartir ⬆</b> de la barra de abajo de Safari.<br><b>2.</b> Elige <b>«Añadir a pantalla de inicio»</b> y toca <b>Añadir</b>.<br><small style=\"opacity:.7\">(Si no ves la barra, abre este enlace en Safari.)</small>"
+    : "Toca <b>«Instalar ahora»</b>. Si no sale, abre el menú ⋮ de Chrome y elige <b>«Instalar aplicación»</b>.";
   $("#suInstBtn").style.display = installEv ? "" : "none";
   const hs=(location.hash||"").replace(/^#/,"").split("&").filter(x=>/^[ai]=/.test(x)), box=$("#suCode");
-  if(hs.length){ box.style.display=""; $("#suCodeVal").value=location.origin+"/#"+hs.join("&"); $("#suCodeTxt").textContent="Si al abrir la app no aparece tu acceso o tu contacto, copia este enlace y pégalo en el campo «Pega aquí tu enlace» que verás al poner tu PIN:"; }
+  if(hs.length){ box.style.display=""; $("#suCodeVal").value=location.origin+"/#"+hs.join("&"); $("#suCodeTxt").textContent="Copia este enlace y pégalo en la app donde te lo pida."; }
   else box.style.display="none";
 }
 function suCopy(){ const v=$("#suCodeVal"); try{ navigator.clipboard.writeText(v.value); }catch(e){ v.select(); try{ document.execCommand("copy"); }catch(_){} } }
@@ -2882,8 +2885,8 @@ function suInit(edit){
   let hasF=false; try{ hasF=!!store.getItem("bo_pin_f"); }catch(e){}
   suPre = !edit && needGate();
   if(edit) suSteps=["su1","su3"];
-  else if(suPre) suSteps=["su1","suInst"];
-  else suSteps=(isStandalone?[]:["su1"]).concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],(pushSupported()&&Notification.permission==="default")?["suAv"]:[],isStandalone?[]:["su3"]);   // ya instalada: solo PIN (el nombre del icono ya está fijado)
+  else if(suPre) suSteps=["suInst"];
+  else suSteps=(isStandalone?[]:["su1"]).concat(hasPin()?[]:["su2"],(!isStandalone&&pushSupported()&&Notification.permission==="default")?["suAv"]:[],isStandalone?[]:["su3"]);   // ya instalada: solo PIN (el nombre del icono ya está fijado)
   let a=null; try{ a=JSON.parse(store.getItem("bo_app")||"null"); }catch(e){}
   $("#suName").value = a&&a.name&&a.name!=="Sigilo" ? a.name : "";
   if(a&&a.custom&&a.i192) suIcon={i192:a.i192,i512:a.i512};
@@ -2897,7 +2900,7 @@ function suOpen(){ if(decoy) return; suInit(true); show("scr-setup"); }
 function suRender(){
   if(suI>=suSteps.length){ suDone(); return; }   // sin más pasos (p. ej. app ya instalada: solo PIN) se termina
   for(const id of ["su1","su2","su2b","su3","suInst","suAv"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
-  if(suSteps[suI]==="suInst") suInstSetup();
+  if(suSteps[suI]==="suInst"){ if(suPre && !suCarried){ suCarried=true; suSave(); } suInstSetup(); }
   if(suSteps[suI]==="su2" && !suEdit && isStandalone && !/[#&][ai]=/.test(location.hash||"")) $("#suInvBox").style.display="";
   if(suSteps[suI]==="su2") padBuild("padSu2"); if(suSteps[suI]==="su2b") padBuild("padSu2b");
   $("#suTag").textContent = suEdit ? "NOMBRE E IMAGEN" : "PASO "+(suI+1)+" DE "+suSteps.length;
@@ -2913,6 +2916,7 @@ function suSave(){
   }
   suCarry(); applyDisguise(true); return true;
 }
+function suCustom(){ suSteps=["su1","suInst"]; suI=0; suRender(); }   // nombre/imagen del icono: opcional, desde la pantalla de instalar
 function suNext(){ if(!suSave()) return; suI++; suRender(); }
 function suDefault(){ $("#suName").value=""; suIcon=null; suPrev(); suNext(); }
 function suCancel(){ suInited=false; show("scr-id"); }
