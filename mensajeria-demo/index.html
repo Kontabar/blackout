@@ -146,7 +146,7 @@ applyDisguise(false);
   /* barra de pestañas flotante */
   .tabs{position:absolute;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));height:68px;display:flex;align-items:center;justify-content:space-around;
     background:rgba(26,25,23,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--borde);border-radius:34px;box-shadow:0 12px 40px rgba(0,0,0,.55);z-index:5}
-  .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gris2);font-size:11px;font-weight:700;cursor:pointer;width:84px;padding:6px 0}
+  .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--gris2);font-size:11px;font-weight:700;cursor:pointer;width:64px;padding:6px 0}
   .tab.on{color:var(--dorado)}
   .tab.add{width:60px;height:60px;margin-top:-26px;border-radius:50%;background:var(--grad);color:#1a1407;justify-content:center;box-shadow:0 8px 26px rgba(var(--glow),.4),0 0 0 6px var(--fondo);padding:0}
   .tab.add .i{width:28px;height:28px;stroke-width:2.2}
@@ -222,6 +222,15 @@ applyDisguise(false);
   .ststrip::-webkit-scrollbar{display:none}
   .sti{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;flex-shrink:0;color:var(--gris);padding:0}
   .stav{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tarjeta2);color:var(--texto);font-weight:800;font-size:19px;box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde)}
+  .agi{display:flex;gap:12px;align-items:center;padding:13px 14px;border:1px solid var(--borde);border-radius:16px;background:var(--tarjeta);margin:8px 0;cursor:pointer}
+  .agi .agt{font-weight:800;min-width:50px;color:var(--dorado);font-size:15px}
+  .agi .agm{flex:1;min-width:0}.agi .agm b{display:block;font-size:15px;overflow-wrap:anywhere}.agi .agm small{color:var(--gris);font-size:12.5px}
+  .agi.past{opacity:.5}.agi .agc{font-size:11px;font-weight:800;border:1px solid var(--dorado);color:var(--dorado);border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .agday{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);margin:18px 4px 2px}
+  #agBanner{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));top:calc(10px + env(safe-area-inset-top));z-index:95;display:none;flex-direction:column;gap:8px}
+  #agBanner.on{display:flex}
+  #agBanner .agn{background:var(--tarjeta2);border:1.5px solid var(--dorado);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px}
+  .stav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
   .stav b{font-weight:800}.stav .i{width:24px;height:24px;color:var(--dorado)}
   .sti.none .stav{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde);border:0}
   .sti.has .stav{background:var(--grad);color:#1a1407;box-shadow:0 0 0 3px var(--fondo),0 0 0 5.5px var(--dorado)}
@@ -303,7 +312,7 @@ applyDisguise(false);
   #lvid{display:none;position:absolute;top:calc(64px + env(safe-area-inset-top));right:14px;width:84px;height:112px;border-radius:14px;border:2px solid rgba(var(--glow),.7);background:#000;z-index:3;box-shadow:0 6px 20px rgba(0,0,0,.6)}
   #lvlb{display:none;position:absolute;top:calc(180px + env(safe-area-inset-top));right:8px;width:96px;text-align:center;font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000;z-index:3;line-height:1.25}
   #callov.cam #lvid,#callov.cam #lvlb{display:block}
-  #callov.cin #wCam{display:none}
+  #callov.cin #wCam,#callov.cin #wSpk{display:none}
   .cb.camon{background:var(--grad);color:#1a1407}
   .msg.sys{align-self:center;max-width:90%;background:transparent;border:1px dashed var(--borde);color:var(--gris);font-size:14px;font-weight:600;padding:6px 14px 4px;text-align:center;border-radius:16px}
   .msg.sys .meta{text-align:center}
@@ -422,6 +431,8 @@ applyDisguise(false);
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M10 3h4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-spk" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
@@ -460,6 +471,7 @@ applyDisguise(false);
       <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
       <button class="tab" onclick="openNotes()"><svg class="i"><use href="#i-note"/></svg>Notas</button>
       <button class="tab add" title="Nuevo contacto" onclick="openIdentity(true)"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button class="tab" onclick="openAg()"><svg class="i"><use href="#i-cal"/></svg>Agenda</button>
       <button class="tab" onclick="openIdentity()"><svg class="i"><use href="#i-key"/></svg>Identidad</button>
     </nav>
   </div>
@@ -474,6 +486,7 @@ applyDisguise(false);
         <small><svg class="i"><use href="#i-lock"/></svg>Cifrado · se borra al leer</small>
       </button>
       <button class="ic" title="Llamar" onclick="startCall()"><svg class="i"><use href="#i-phone"/></svg></button>
+      <button class="ic" id="foldBtnChat" title="Bloquear este chat" onclick="foldToggle(cur)"><svg class="i"><use href="#i-lock"/></svg></button>
       <button class="ic" title="Código de seguridad" onclick="showSafety()"><svg class="i"><use href="#i-shield"/></svg></button>
     </div>
     <div class="safety" id="safety"></div>
@@ -793,6 +806,14 @@ applyDisguise(false);
   </div>
 
   <!-- PANTALLA: NOTAS PRIVADAS -->
+  <div id="scr-ag" class="screen">
+    <div class="bar">
+      <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
+      <h1>Agenda</h1>
+      <button class="ic" onclick="agNew()" aria-label="Nuevo"><svg class="i"><use href="#i-plus"/></svg></button>
+    </div>
+    <div class="scroll"><div class="hint" id="agHint" style="margin:0 4px 6px"></div><div id="aglist"></div><div style="height:90px"></div></div>
+  </div>
   <div id="scr-notes" class="screen">
     <div class="bar">
       <button class="ic back" onclick="show('scr-list')" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
@@ -837,7 +858,7 @@ applyDisguise(false);
 
   <!-- HOJA: CREAR PIN -->
   <!-- LLAMADA: pantalla completa (entrante y en curso) -->
-  <div id="callov" role="dialog" aria-live="polite">
+  <div id="callov" role="dialog" aria-live="polite" onpointerdown="audioUnlock()">
     <video id="rvid" playsinline autoplay muted></video>
     <canvas id="lvid" width="240" height="320" onclick="fxCycle()"></canvas>
     <div id="lvlb">Esto es lo que ve la otra persona</div>
@@ -850,6 +871,7 @@ applyDisguise(false);
     </div>
     <div class="cbtns">
       <div class="cbw" id="wMute"><button class="cb" id="cMute" onclick="toggleMute()" aria-label="Silenciar el micrófono"><svg class="i"><use href="#i-mic"/></svg></button><span id="cMuteLbl">Silenciar</span></div>
+      <div class="cbw" id="wSpk"><button class="cb camon" id="cSpk" onclick="toggleSpk()" aria-label="Cambiar entre altavoz y normal"><svg class="i"><use href="#i-spk"/></svg></button><span id="cSpkLbl">Altavoz</span></div>
       <div class="cbw" id="wCam"><button class="cb" id="cCam" onclick="toggleCam()" aria-label="Activar la cámara"><svg class="i"><use href="#i-camera"/></svg></button><span id="cCamLbl">Cámara</span></div>
       <div class="cbw" id="wHang"><button class="cb red" onclick="hangup(true,'Llamada terminada')" aria-label="Colgar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Colgar</span></div>
       <div class="cbw" id="wRej"><button class="cb red" onclick="rejectCall()" aria-label="Rechazar"><svg class="i ph"><use href="#i-phone"/></svg></button><span>Rechazar</span></div>
@@ -903,6 +925,42 @@ applyDisguise(false);
   </div>
 
   <!-- HOJA: PONERLE NOMBRE A UN CONTACTO -->
+  <div class="sheet" id="agsheet" onclick="if(event.target===this)agClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="agTitleH">Nuevo recordatorio o cita</h3>
+      <input class="fld" id="agT" maxlength="80" autocomplete="off" placeholder="¿Qué tienes que hacer?">
+      <div style="display:flex;gap:8px"><input class="fld" id="agD" type="date"><input class="fld" id="agH" type="time"></div>
+      <div id="agWbox"><div class="label" style="margin-top:12px">Con quién</div><select class="fld" id="agW" style="margin-top:6px"></select></div>
+      <div id="agLbox"><div class="label" style="margin-top:12px">Avisarme</div><select class="fld" id="agL" style="margin-top:6px"><option value="0">A la hora</option><option value="10">10 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div>
+      <div class="hint" id="agErr" style="color:var(--rojo)"></div>
+      <button class="btn" onclick="agSaveForm()">Guardar</button>
+      <button class="btn sec" onclick="agClose()">Cancelar</button>
+    </div>
+  </div>
+  <div class="sheet" id="agdet" onclick="if(event.target===this)agdClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="agdT"></h3>
+      <p id="agdP"></p>
+      <div id="agdB"></div>
+      <button class="btn sec" onclick="agdClose()">Cerrar</button>
+    </div>
+  </div>
+  <div id="agBanner" role="alert"></div>
+  <div class="sheet" id="foldsheet" onclick="if(event.target===this)foldClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="foldTitle">Chats bloqueados</h3>
+      <p id="foldTxt"></p>
+      <input class="fld" id="foldA" type="password" autocomplete="off" placeholder="Clave" onkeydown="if(event.key==='Enter')foldOk()">
+      <input class="fld" id="foldB" type="password" autocomplete="off" placeholder="Repite la clave" style="display:none" onkeydown="if(event.key==='Enter')foldOk()">
+      <div class="hint" id="foldErr" style="color:var(--rojo)"></div>
+      <button class="btn" onclick="foldOk()">Continuar</button>
+      <button class="btn sec" onclick="foldClose()">Cancelar</button>
+      <button class="btn sec" id="foldForgot" style="display:none" onclick="foldForgot()">Olvidé la clave: borrar estos chats</button>
+    </div>
+  </div>
   <div class="sheet" id="namesheet" onclick="if(event.target===this)closeName()">
     <div class="sheet-card">
       <div class="grip"></div>
@@ -991,8 +1049,21 @@ async function redeemCode(code){ // -> {ok,status,j}
     return {ok:r.ok,status:r.status,j};
   }catch(e){ return {ok:false,status:0,j:null}; }
 }
+let trialDenied=false;
+async function startTrial(){ // prueba gratuita de 7 días (solo existe cuando el cobro está encendido)
+  try{
+    const r=await _fetch(API+"/lic/prueba",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j&&j.code){ setLic(j.code); return {ok:true}; }
+    return {ok:false,status:r.status};
+  }catch(e){ return {ok:false,status:0}; }
+}
 async function checkLic(){
   let st=await fetchLicState(); if(!st) return; // sin conexión o servidor caído: nunca se bloquea por eso
+  if(st.exigir && st.estado==="sin" && !LIC){
+    const t=await startTrial(); trialDenied=(!t.ok&&t.status===429);
+    if(t.ok) st=(await fetchLicState())||st;
+  }
   if(st.estado==="sin" && LIC){ // identidad nueva con un código ya canjeado: se vuelve a ligar
     const r=await redeemCode(LIC);
     if(r.status===404) setLic(""); // código anulado
@@ -1007,6 +1078,8 @@ async function checkLic(){
 }
 function licLine(st){
   if(!st||!st.exigir&&!LIC) return "Ahora mismo no hace falta código de acceso.";
+  if(st.prueba&&(st.estado==="activa"||st.estado==="aviso")) return "Prueba gratuita hasta el "+fmtDate(st.exp)+" (quedan "+st.dias+(st.dias===1?" día":" días")+"). Después hace falta elegir un plan.";
+  if(st.prueba&&st.estado==="caducada") return "Tu prueba gratuita terminó el "+fmtDate(st.exp)+". Elige un plan para seguir.";
   if(st.estado==="activa") return "Acceso activo hasta el "+fmtDate(st.exp)+" ("+st.dias+" días).";
   if(st.estado==="aviso") return st.exp<Date.now() ? "Tu acceso caducó el "+fmtDate(st.exp)+". Renuévalo hoy para no perder la conexión." : "Tu acceso caduca el "+fmtDate(st.exp)+" (quedan "+st.dias+" días). Renuévalo para no perder la conexión.";
   if(st.estado==="caducada") return "Tu acceso caducó el "+fmtDate(st.exp)+".";
@@ -1017,14 +1090,17 @@ function renderLic(){
   const bar=$("#licbar"); if(!bar) return;
   const aviso=licState&&licState.exigir&&licState.estado==="aviso";
   bar.style.display=aviso?"flex":"none";
-  if(aviso) $("#lictxt").textContent = licState.exp<Date.now() ? "Tu acceso ha caducado. Renuévalo hoy." : "Tu acceso caduca en "+licState.dias+(licState.dias===1?" día.":" días.");
+  if(aviso&&licState.prueba) $("#lictxt").textContent="Prueba gratuita: "+(licState.dias===1?"queda 1 día.":"quedan "+licState.dias+" días.");
+  else if(aviso) $("#lictxt").textContent = licState.exp<Date.now() ? "Tu acceso ha caducado. Renuévalo hoy." : "Tu acceso caduca en "+licState.dias+(licState.dias===1?" día.":" días.");
 }
 function goRenew(){ openIdentity(); setTimeout(()=>{ const sc=document.querySelector("#scr-id .scroll"), e=$("#licsec"); if(sc&&e) sc.scrollTo({top:e.offsetTop-8,behavior:"smooth"}); },80); }
 function showPaywall(){
   const st=licState||{};
-  $("#lictitle").textContent = st.estado==="caducada" ? "Tu acceso ha caducado" : "Activa tu acceso";
+  $("#lictitle").textContent = st.estado==="caducada" ? (st.prueba?"Tu prueba gratuita ha terminado":"Tu acceso ha caducado") : "Activa tu acceso";
   $("#licmsg").textContent = st.estado==="caducada"
-    ? "Caducó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: renueva y vuelves a estar conectado."
+    ? (st.prueba?"Terminó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: elige un plan y vuelves a estar conectado."
+        :"Caducó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: renueva y vuelves a estar conectado.")
+    : trialDenied ? "La prueba gratuita ya se usó desde esta conexión. Elige un plan o introduce tu código de acceso para entrar."
     : "Sigilo es un servicio privado de pago. Introduce tu código de acceso para entrar.";
   const pl=st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"), list=$("#licplanlist");
   box.style.display=pl.length?"block":"none";
@@ -1062,7 +1138,7 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock","bo_app","bo_setup"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ indexedDB.deleteDatabase("bo"); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
@@ -1087,12 +1163,12 @@ async function init(){
   try{
     const saved=JSON.parse(store.getItem("bo_ct")||"[]");
     for(const s of saved){
-      try{ contacts.set(s.pub,{alias:(/^Anónimo /.test(s.alias||"")?"Contacto nuevo":s.alias),named:(s.named!==undefined?!!s.named:!/^Anónimo /.test(s.alias||"")),routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified}); }catch(e){}
+      try{ contacts.set(s.pub,{alias:(/^Anónimo /.test(s.alias||"")?"Contacto nuevo":s.alias),named:(s.named!==undefined?!!s.named:!/^Anónimo /.test(s.alias||"")),routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified,locked:!!s.locked}); }catch(e){}
     }
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
-  if(!hasPin()){ await stLoad(); await pfLoad(); }
+  if(!hasPin()){ await stLoad(); await pfLoad(); await agLoad(); }
   renderList();
   renderSecurity();
   if(hasPin()){ locked=true; show("scr-pin"); }
@@ -1108,7 +1184,7 @@ async function init(){
 }
 function saveContacts(){
   if(decoy) return; // en modo señuelo nunca se toca lo guardado
-  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified})))); }catch(e){}
+  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified,locked:!!c.locked})))); }catch(e){}
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
@@ -1269,7 +1345,7 @@ async function addContact(){
     const key=await deriveKey(memberPub);
     const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):"Contacto nuevo");
     contacts.set(memberPub,{alias,named:!!customAlias||verified,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
-    const rc=contacts.get(memberPub);
+    const rc=contacts.get(memberPub); setTimeout(()=>{ try{ stResend(); }catch(e){} },2500);
     fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:rc.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{});
     $("#peercode").value="";$("#peeralias").value="";
     renderList(); openChat(memberPub);
@@ -1289,7 +1365,19 @@ function renderList(){
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>Aquí no hay números, ni nombres, ni rastro. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>100% anónimo</span></div></div>'; return; }
   el.innerHTML="";
+  const lockedList=[...contacts.values()].filter(c=>c.locked);
+  if(foldView && !lockedList.length) foldView=false;
+  if(foldView){
+    const b=document.createElement("div"); b.className="row";
+    b.innerHTML='<div class="av"><svg class="i"><use href="#i-back"/></svg></div><div class="rtext"><div class="rtop"><span class="rname">Chats bloqueados</span></div><div class="rsnip">Toca para cerrar la carpeta</div></div>';
+    b.onclick=()=>{ foldView=false; renderList(); }; el.appendChild(b);
+  }else if(lockedList.length){
+    const n=lockedList.reduce((a,c)=>a+(c.unread||0),0), b=document.createElement("div"); b.className="row";
+    b.innerHTML='<div class="av"><svg class="i"><use href="#i-lock"/></svg></div><div class="rtext"><div class="rtop"><span class="rname">Chats bloqueados</span>'+(n?'<span class="badge">'+n+'</span>':'')+'</div><div class="rsnip">Protegidos con tu clave</div></div>';
+    b.onclick=foldAsk; el.appendChild(b);
+  }
   for(const [pub,c] of contacts){
+    if(!!c.locked!==foldView) continue;
     const last=c.msgs[c.msgs.length-1];
     const snip=last? (last.aud?"🎤 Audio · "+mmss(last.aud.dur):last.img?"📷 Foto":esc(last.text||"")) : "Toca para chatear";
     const w=document.createElement("div"); w.className="rowwrap";
@@ -1311,6 +1399,7 @@ function openChat(pub){
   $("#chatname").textContent=c.alias;
   $("#chatav").innerHTML=avInner(pub,c);
   $("#safety").style.display="none";
+  { const fb=$("#foldBtnChat"); if(fb){ fb.title=c.locked?"Sacar de Chats bloqueados":"Bloquear este chat"; fb.style.color=c.locked?"var(--dorado)":""; } }
   show("scr-chat"); renderMessages(); renderList();
   if(!c.named && !c.asked){ c.asked=true; setTimeout(()=>askName(pub),380); }
   for(const m of c.msgs) if(m.dir==="in"&&!m.read) markRead(pub,m);
@@ -1829,13 +1918,14 @@ async function handle(d){
     const from=d.from;
     if(from && from!==me.pubB64 && !contacts.has(from)){
       contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
-      renderList();
+      renderList(); setTimeout(()=>{ try{ stResend(); }catch(e){} },1500);
     }
   }
   else if(d.k==="c"){ onCallSignal(d); }
   else if(d.k==="e"){ onReact(d); }
   else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"||d.k==="sl"){ onStoryMsg(d); }
   else if(d.k==="pf"||d.k==="pp"||d.k==="pa"){ onProfileMsg(d); }
+  else if(d.k==="ev"||d.k==="evk"){ onEv(d); }
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
@@ -1939,7 +2029,7 @@ async function iceConfig(){
   try{ const ac=new AbortController(); const tm=setTimeout(()=>ac.abort(),4000); const r=await fetch(API+"/ice",{cache:"no-store",signal:ac.signal}); clearTimeout(tm); if(r.ok){ const j=await r.json(); if(j&&Array.isArray(j.iceServers)&&j.iceServers.length) return {iceServers:j.iceServers,iceTransportPolicy:j.relay===true?"relay":"all"}; } }catch(e){}
   return ICE_DEFAULT;
 }
-const callName=()=>{ const c=contacts.get(callPeer); return c?c.alias:"Contacto"; };
+const callName=()=>{ const c=contacts.get(callPeer); return c&&!(c.locked&&!foldView)?c.alias:"Contacto"; };
 const mmss2=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 
 // --- pantalla de llamada ---
@@ -2010,13 +2100,32 @@ async function mic(){
   localStream.getAudioTracks().forEach(t=>{ t.enabled=!muted; });
   for(const t of localStream.getTracks()) pc.addTrack(t,localStream);
 }
+// Sonido de la llamada: "Altavoz" (por defecto) o "Normal". Se desbloquea con el toque de llamar/contestar (iPhone no deja sonar si no).
+let spk=true, callCtx=null, spkNode=null, remoteStream=null;
+function audioUnlock(){
+  try{ if(!callCtx||callCtx.state==="closed") callCtx=new (window.AudioContext||window.webkitAudioContext)(); if(callCtx.state==="suspended") callCtx.resume(); }catch(e){}
+  try{ const r=$("#remote"); if(r.srcObject) r.play().catch(()=>{}); }catch(e){}
+  if(callCtx&&remoteStream&&!spkNode&&spk) applyOut();
+}
+function applyOut(){
+  const r=$("#remote");
+  try{ if(spkNode){ spkNode.disconnect(); spkNode=null; } }catch(e){}
+  if(!remoteStream) return;
+  r.srcObject=remoteStream;
+  if(spk && callCtx){ r.muted=true; try{ spkNode=callCtx.createMediaStreamSource(remoteStream); const g=callCtx.createGain(); g.gain.value=1.6; spkNode.connect(g); g.connect(callCtx.destination); }catch(e){ r.muted=false; } }
+  else r.muted=false;
+  r.volume=1; r.play().catch(()=>{});
+  if(callCtx&&callCtx.state==="suspended") callCtx.resume().catch(()=>{});
+  $("#cSpk").classList.toggle("camon",spk); $("#cSpkLbl").textContent=spk?"Altavoz":"Normal";
+}
+function toggleSpk(){ spk=!spk; applyOut(); }
 function newPC(peer,cfg){
   callPeer=peer;
   pc=new RTCPeerConnection(cfg||ICE_DEFAULT);
   pc.onicecandidate=e=>{ if(e.candidate) sendCall("ice",{cand:e.candidate}); };
   pc.ontrack=e=>{
     if(e.track.kind==="video"){ const v=$("#rvid"); v.srcObject=new MediaStream([e.track]); v.play().catch(()=>{}); }
-    else $("#remote").srcObject=e.streams[0];
+    else{ remoteStream=e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]); applyOut(); }
   };
   pc.onconnectionstatechange=()=>{
     if(!pc) return; const s=pc.connectionState;
@@ -2033,7 +2142,7 @@ function sendCall(sub,extra){
 async function startCall(){
   if(!cur||decoy||locked) return;
   if(pc||incomingOffer||callRole){ status("ya hay una llamada en curso."); return; }
-  const peer=cur; callRole="out"; callPeer=peer; muted=false; setMuteUI(); callShow("act","Llamando…");
+  audioUnlock(); const peer=cur; callRole="out"; callPeer=peer; muted=false; setMuteUI(); callShow("act","Llamando…");
   const gone=()=>callRole!=="out"||callPeer!==peer||!pc;
   try{
     const cfg=await iceConfig();
@@ -2049,7 +2158,7 @@ async function startCall(){
 }
 async function acceptCall(){
   if(!incomingOffer) return;
-  const {from,sdp}=incomingOffer; incomingOffer=null; clearTimeout(ringT); ringStop();
+  audioUnlock(); const {from,sdp}=incomingOffer; incomingOffer=null; clearTimeout(ringT); ringStop();
   callRole="in"; muted=false; setMuteUI();
   const gone=()=>callRole!=="in"||callPeer!==from||!pc;
   try{
@@ -2097,6 +2206,7 @@ function hangup(sendEnd,note){
   try{ wake&&wake.release(); }catch(e){} wake=null;
   if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
   if(pc){ const p=pc; pc=null; try{ p.onconnectionstatechange=null; p.close(); }catch(e){} }
+  try{ if(spkNode){ spkNode.disconnect(); } }catch(e){} spkNode=null; remoteStream=null; spk=true; try{ $("#cSpk").classList.add("camon"); $("#cSpkLbl").textContent="Altavoz"; }catch(e){}
   $("#remote").srcObject=null; const had=callT0; callT0=0; incomingOffer=null; pendingIce.length=0; callRole=null;
   if(note&&$("#callov").classList.contains("on")){
     const o=$("#callov"); o.classList.remove("ring","live","cin"); o.classList.add("cact","ended");
@@ -2275,7 +2385,7 @@ async function pinApply(mode,a,b){
       if(F && await pinHash(a,F.s)===F.h) return "Tiene que ser distinto del PIN señuelo.";
       const raw=NKraw||rnd(32), s=b64(rnd(16));
       store.setItem("bo_pin",JSON.stringify({s,w:await sealRaw(await pinKey(a,s),raw)}));
-      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; stSave(); pfSave(); }
+      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; stSave(); pfSave(); agSave(); }
     }else{
       const P=JSON.parse(store.getItem("bo_pin")||"null"); let same=false;
       try{ await openRaw(await pinKey(a,P.s),P.w); same=true; }catch(e){}
@@ -2295,7 +2405,7 @@ function pinRemove(){
   if(!confirm("Se quita el PIN y se BORRAN tus notas privadas (están cifradas con él). ¿Seguro?")) return;
   try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes"]) store.removeItem(k); }catch(e){}
   try{ store.removeItem("bo_st"); }catch(e){}
-  NKraw=NK=null; notes=[]; renderSecurity(); stSave(); pfSave();
+  NKraw=NK=null; notes=[]; renderSecurity(); stSave(); pfSave(); agSave();
 }
 
 async function pinUnlock(){
@@ -2319,7 +2429,7 @@ async function pinUnlock(){
   try{ store.removeItem("bo_pinf"); }catch(e){}
   msg.textContent=""; locked=false;
   if(kind==="real"){
-    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad();
+    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad();
     if(needSub){ needSub=false; subscribe(); }
   }else{
     decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset(); pfReset();
@@ -2333,7 +2443,7 @@ function lockNow(){
   flushNote(); cancelRec(); stopPlay(); stClose(); stComposeClose(); stReset(); pfReset(); pfD=null; pfLightClose();
   if(pc) hangup(true); else if(incomingOffer) rejectCall(); callHide();
   if(decoy){ contacts.clear(); if(stash) for(const [k,v] of stash) contacts.set(k,v); stash=null; decoy=false; needSub=true; document.body.classList.remove("decoy"); }
-  locked=true; NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
+  locked=true; foldView=false; AG=[]; agLoaded=false; agBannerClose(); agdClose(); agClose(); NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
   $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
   for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
   show("scr-pin"); renderStrip();
@@ -2435,11 +2545,12 @@ function renderStrip(){
     d.onclick=fn; el.appendChild(d);
   };
   const mine=ST.mine.length;
-  add("Tu estado", mine?'<b>Tú</b>':'<svg class="i"><use href="#i-plus"/></svg>', mine?"has":"none", ()=>mine?stOpen("me"):stCompose());
+  const M=PF.mine, myAv=(M&&!M.gone&&M.av&&PF_IMG.test(M.av))?'<img alt="" src="'+M.av+'">':"";
+  add("Tu estado", myAv||(mine?'<b>Tú</b>':'<svg class="i"><use href="#i-plus"/></svg>'), mine?"has":"none", ()=>mine?stOpen("me"):stCompose());
   const rows=[];
-  for(const [pub,l] of Object.entries(ST.theirs)){ const c=contacts.get(pub); if(!c||!l.length) continue; rows.push({pub,c,unseen:l.some(s=>!s.seen),ts:Math.max(...l.map(s=>s.ts))}); }
+  for(const [pub,l] of Object.entries(ST.theirs)){ const c=contacts.get(pub); if(!c||c.locked||!l.length) continue; rows.push({pub,c,unseen:l.some(s=>!s.seen),ts:Math.max(...l.map(s=>s.ts))}); }
   rows.sort((a,b)=>(b.unseen-a.unseen)||(b.ts-a.ts));
-  for(const r of rows) add(r.c.alias,'<b>'+esc(initial(r.c.alias))+'</b>',r.unseen?"has":"has seen",()=>stOpen(r.pub));
+  for(const r of rows){ const av=avInner(r.pub,r.c); add(r.c.alias,av.startsWith("<img")?av:'<b>'+av+'</b>',r.unseen?"has":"has seen",()=>stOpen(r.pub)); }
 }
 
 // --- publicar ---
@@ -2487,8 +2598,14 @@ function stTell(s,k){ for(const pub of (s.to||[])){ const c=contacts.get(pub); i
 function stResend(){ // a quien aún no ha confirmado haberlo recibido, como mucho cada 90 s
   if(!me||decoy||locked||stBad||document.visibilityState==="hidden"||licBlocked) return;
   const now=Date.now();
-  for(const s of ST.mine){ if(now-s.ts>=ST_TTL) continue; for(const pub of (s.to||[])){ if(!contacts.has(pub)||(s.ok&&s.ok[pub])) continue; if(now-((s.tt||{})[pub]||0)>90000) stSend(s,pub); } }
+  for(const s of ST.mine){
+    if(now-s.ts>=ST_TTL) continue;
+    s.to=s.to||[];
+    for(const pub of contacts.keys()){ if(!s.to.includes(pub)) s.to.push(pub); }   // quien se añadió DESPUÉS de publicar también recibe el estado
+    for(const pub of s.to){ if(!contacts.has(pub)||(s.ok&&s.ok[pub])) continue; if(now-((s.tt||{})[pub]||0)>90000) stSend(s,pub); }
+  }
 }
+setInterval(()=>stResend(),60000);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ stSweep(); setTimeout(stResend,1500); } else if(stV) stClose(); });
 
 // --- recibir ---
@@ -2957,6 +3074,205 @@ function suDone(){
   setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){}
   renderSecurity(); renderList(); show("scr-list"); handleInviteLink();
 }
+
+// --- Agenda: recordatorios y citas con otra persona ---
+// Todo se guarda en el móvil (cifrado con tu PIN si lo tienes). El servidor solo recibe HORAS sueltas para avisarte con la app cerrada: nunca el título ni con quién.
+let AG=[], agLoaded=false, agEdit=null, agMode="new", agRetry=0;
+const p2=n=>String(n).padStart(2,"0");
+const agDateVal=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const agTimeVal=d=>p2(d.getHours())+":"+p2(d.getMinutes());
+const agHM=ts=>new Date(ts).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+function agFmtDay(ts){ const d=new Date(ts), t0=new Date(); t0.setHours(0,0,0,0); const diff=Math.round((new Date(ts).setHours(0,0,0,0)-t0.getTime())/864e5); if(diff===0) return "Hoy"; if(diff===1) return "Mañana"; if(diff===-1) return "Ayer"; return d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}); }
+function agWho(e){ if(!e.with) return ""; const c=contacts.get(e.with); return c&&!(c.locked&&!foldView)?c.alias:"Contacto"; }
+function agStat(e){ return e.st==="own"?"Solo tú":e.st==="wait"?(e.acked?"esperando respuesta":"enviando…"):e.st==="ok"?"confirmada":e.st==="no"?(e.cancel?"cancelada":"rechazada"):e.st==="inv"?(e.cnt?"propone otra hora":"te invita"):""; }
+const agTok=()=>{ let t=""; try{ t=store.getItem("bo_agtok")||""; if(!t){ t=b64(rnd(24)); store.setItem("bo_agtok",t); } }catch(e){} return t; };
+async function agLoad(){
+  AG=[]; agLoaded=false; if(decoy) return;
+  try{
+    const s=store.getItem("bo_ag");
+    if(s){ let j; if(s[0]==="p"){ if(!NK) return; j=JSON.parse(new TextDecoder().decode(await openRaw(NK,s.slice(1)))); } else j=JSON.parse(s.slice(1)); AG=Array.isArray(j)?j:[]; }
+    agLoaded=true;
+  }catch(e){ AG=[]; agLoaded=false; return; }
+  const lim=Date.now()-30*864e5; AG=AG.filter(e=>e&&typeof e.id==="string"&&e.at>lim);
+  agSync(); agCheck();
+}
+async function agSave(){
+  if(decoy||locked||!agLoaded) return;
+  try{ const j=JSON.stringify(AG); if(hasPin()){ if(!NK) return; store.setItem("bo_ag","p"+await sealRaw(NK,new TextEncoder().encode(j))); } else store.setItem("bo_ag","j"+j); }catch(e){}
+}
+function agSync(){   // manda al servidor solo las horas de aviso (sin texto)
+  if(!me||decoy||locked||!agLoaded) return;
+  const now=Date.now(), at=AG.filter(e=>(e.st==="own"||e.st==="ok")&&e.at-e.lead*60000>now).map(e=>e.at-e.lead*60000).sort((a,b)=>a-b).slice(0,60);
+  let sent=false; try{ sent=store.getItem("bo_agsent")==="1"; }catch(e){}
+  if(!at.length&&!sent) return;
+  fetch(API+"/agenda",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId,tok:agTok(),at})})
+    .then(r=>{ if(r.ok){ try{ store.setItem("bo_agsent","1"); }catch(e){} } else if(r.status===404&&!agRetry){ agRetry=setTimeout(()=>{ agRetry=0; agSync(); },20000); } }).catch(()=>{});
+}
+function agNote(html,keep){
+  const box=$("#agBanner"); if(!box) return;
+  const d=document.createElement("div"); d.className="agn"; d.innerHTML=html+'<button class="btn" style="margin-top:10px">Vale</button>';
+  d.querySelector("button").onclick=()=>{ d.remove(); if(!box.children.length) box.classList.remove("on"); };
+  box.appendChild(d); box.classList.add("on"); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){}
+}
+function agBannerClose(){ const box=$("#agBanner"); if(box){ box.innerHTML=""; box.classList.remove("on"); } }
+function agCheck(){
+  if(!agLoaded||decoy||locked) return;
+  const now=Date.now(); let ch=false;
+  for(const e of AG){ if(e.fired||!(e.st==="own"||e.st==="ok")) continue; const f=e.at-e.lead*60000; if(f<=now){ e.fired=true; ch=true; if(now-f<6*3600e3) agNote('⏰ <b>'+esc(e.t)+'</b><div style="margin-top:4px;color:var(--gris)">'+esc(agFmtDay(e.at)+" · "+agHM(e.at))+(e.with?" · con "+esc(agWho(e)):"")+'</div>'); } }
+  if(ch){ agSave(); if($("#scr-ag").classList.contains("on")) agRender(); }
+}
+async function agSendRaw(pub,obj,kind){
+  const c=contacts.get(pub); if(!c) return;
+  try{ const blob=await enc(c.key,JSON.stringify(obj)); fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:kind||"ev",from:me.pubB64,blob}})}).catch(()=>{}); }catch(e){}
+}
+function agOut(e,st,at){ e.out={st,at}; e.acked=false; e.lt=Date.now(); agSendRaw(e.with,{id:e.id,t:e.t,at,st}); }
+function agResend(){   // reintenta cada 90 s hasta que la otra persona confirme que lo recibió
+  if(!agLoaded||decoy||locked||document.hidden) return;
+  const now=Date.now(); let ch=false;
+  for(const e of AG){ if(!e.out||!e.with) continue; if(e.acked){ delete e.out; ch=true; continue; } if(now-(e.lt||0)>90000&&now-e.at<7*864e5){ e.lt=now; agSendRaw(e.with,{id:e.id,t:e.t,at:e.out.at,st:e.out.st}); } }
+  if(ch) agSave();
+}
+async function onEv(d){
+  const c=contacts.get(d.from); if(!c||decoy||locked||!agLoaded||!me) return;
+  let p; try{ p=JSON.parse(await dec(c.key,d.blob)); }catch(e){ return; }
+  if(!p||typeof p.id!=="string"||p.id.length>64) return;
+  let e=AG.find(x=>x.id===p.id);
+  if(d.k==="evk"){ if(e&&e.with===d.from){ e.acked=true; delete e.out; agSave(); } return; }
+  const at=Number(p.at); if(!isFinite(at)||at<=0||at>Date.now()+800*864e5) return;
+  const t=String(p.t||"").slice(0,80), who=c.locked&&!foldView?"Contacto":c.alias;
+  let say="";
+  if(p.st==="i"){ if(!e){ if(AG.length>300) return; e={id:p.id,t,at,lead:10,with:d.from,st:"inv",mine:false,fired:false}; AG.push(e); say="📅 <b>"+esc(who)+"</b> te propone una cita: "+esc(t)+"<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
+  else if(e&&e.with===d.from){
+    if(p.st==="a"){ e.st="ok"; e.at=at; e.cnt=false; e.fired=false; say="✅ <b>"+esc(who)+"</b> ha aceptado: "+esc(e.t); }
+    else if(p.st==="x"){ e.st="no"; e.cancel=!e.mine; say="❌ <b>"+esc(who)+"</b> ha cancelado o rechazado: "+esc(e.t); }
+    else if(p.st==="c"){ if(!(e.at===at&&e.st==="ok")){ e.at=at; e.st="inv"; e.cnt=true; e.fired=false; say="🕒 <b>"+esc(who)+"</b> propone otra hora para «"+esc(e.t)+"»<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
+  }else return;
+  agSendRaw(d.from,{id:p.id},"evk");
+  await agSave(); agSync(); if($("#scr-ag").classList.contains("on")) agRender();
+  if(say) agNote(say);
+}
+function openAg(){ agRender(); show("scr-ag"); }
+function agRender(){
+  const el=$("#aglist"); if(!el) return; el.innerHTML="";
+  $("#agHint").textContent=(pushSupported()&&Notification.permission==="granted")?"Con la app cerrada, el aviso dirá solo «Tienes un recordatorio». El título nunca sale de tu móvil.":"Para que te avise con la app cerrada, activa los avisos (la campana de la pantalla de chats).";
+  if(decoy||!agLoaded||!AG.length){ el.innerHTML='<div class="empty">'+((decoy||!agLoaded)?"Tu agenda está vacía.":"No tienes nada apuntado. Toca + para crear un recordatorio o una cita con alguien de tus contactos.")+'</div>'; return; }
+  const now=Date.now(), s=[...AG].sort((a,b)=>a.at-b.at);
+  const inv=s.filter(e=>e.st==="inv"), up=s.filter(e=>e.st!=="inv"&&e.st!=="no"&&e.at>=now-3600e3), past=s.filter(e=>e.st!=="inv"&&(e.st==="no"||e.at<now-3600e3)).reverse().slice(0,15);
+  const title=t=>{ const h=document.createElement("div"); h.className="agday"; h.textContent=t; el.appendChild(h); };
+  const row=(e,cls)=>{ const d=document.createElement("div"); d.className="agi"+(cls?" "+cls:""); const who=agWho(e);
+    d.innerHTML='<div class="agt">'+esc(agHM(e.at))+'</div><div class="agm"><b>'+esc(e.t)+'</b><small>'+esc((who?"Con "+who+" · ":"")+agStat(e))+'</small></div>'+(e.st==="inv"?'<span class="agc">Responde</span>':"");
+    d.onclick=()=>agOpen(e.id); el.appendChild(d); };
+  if(inv.length){ title("Te piden respuesta"); inv.forEach(e=>row(e)); }
+  let day=""; for(const e of up){ const dl=agFmtDay(e.at); if(dl!==day){ day=dl; title(dl); } row(e); }
+  if(past.length){ title("Pasadas o canceladas"); past.forEach(e=>row(e,"past")); }
+}
+function agFillWho(sel){
+  const w=$("#agW"); w.innerHTML=""; const o0=document.createElement("option"); o0.value=""; o0.textContent="Solo yo (recordatorio)"; w.appendChild(o0);
+  for(const [pub,c] of contacts){ if(c.locked&&!foldView) continue; const o=document.createElement("option"); o.value=pub; o.textContent="Cita con "+c.alias; w.appendChild(o); }
+  w.value=sel||"";
+}
+function agForm(mode,e){
+  agMode=mode; agEdit=e?e.id:null; $("#agErr").textContent="";
+  const move=mode==="move", own=mode==="edit";
+  $("#agTitleH").textContent=move?"Proponer otra hora":own?"Editar recordatorio":"Nuevo recordatorio o cita";
+  const d=e?new Date(e.at):new Date(Date.now()+3600e3); if(!e) d.setMinutes(0,0,0);
+  $("#agT").value=e?e.t:""; $("#agT").style.display=move?"none":""; $("#agD").value=agDateVal(d); $("#agH").value=agTimeVal(d);
+  $("#agWbox").style.display=(mode==="new")?"":"none"; $("#agLbox").style.display=move?"none":"";
+  agFillWho(""); $("#agL").value=String(e&&e.lead!==undefined?e.lead:10);
+  $("#agsheet").classList.add("on"); if(!move) setTimeout(()=>{ try{ $("#agT").focus(); }catch(_){} },300);
+}
+function agNew(){ if(decoy||locked||!agLoaded){ return; } agForm("new"); }
+function agClose(){ $("#agsheet").classList.remove("on"); try{ $("#agT").blur(); }catch(e){} agEdit=null; }
+async function agSaveForm(){
+  const err=$("#agErr"); err.textContent="";
+  const dv=$("#agD").value, tv=$("#agH").value, at=new Date(dv+"T"+tv).getTime();
+  if(!dv||!tv||!isFinite(at)){ err.textContent="Elige día y hora."; return; }
+  if(at<=Date.now()){ err.textContent="Elige una hora que aún no haya pasado."; return; }
+  if(agMode==="move"){
+    const e=AG.find(x=>x.id===agEdit); if(!e) return;
+    e.at=at; e.st="wait"; e.cnt=false; e.fired=false; agOut(e,"c",at);
+  }else{
+    const t=$("#agT").value.trim().slice(0,80); if(!t){ err.textContent="Escribe qué es."; return; }
+    const lead=Number($("#agL").value)||0;
+    if(agMode==="edit"){ const e=AG.find(x=>x.id===agEdit); if(e){ e.t=t; e.at=at; e.lead=lead; e.fired=false; } }
+    else{ const w=$("#agW").value, e={id:crypto.randomUUID(),t,at,lead,with:w||"",st:w?"wait":"own",mine:true,fired:false}; AG.push(e); if(w) agOut(e,"i",at); }
+  }
+  agClose(); await agSave(); agSync(); agRender();
+}
+function agOpen(id){
+  const e=AG.find(x=>x.id===id); if(!e) return;
+  $("#agdT").textContent=e.t; const who=agWho(e);
+  $("#agdP").textContent=agFmtDay(e.at)+" · "+agHM(e.at)+(who?" · con "+who:"")+" · "+agStat(e);
+  const B=$("#agdB"); B.innerHTML="";
+  const add=(txt,fn,cls)=>{ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=txt; b.onclick=()=>{ agdClose(); fn(); }; B.appendChild(b); };
+  if(e.st==="inv"){ add("Aceptar",()=>agAnswer(id,"a")); add("Proponer otra hora",()=>agForm("move",e),"sec"); add("Rechazar",()=>agAnswer(id,"x"),"sec"); }
+  else if(e.st==="own"){ add("Editar",()=>agForm("edit",e),"sec"); add("Borrar",()=>agDelete(id),"danger"); }
+  else if(e.st==="ok"||e.st==="wait"){ add("Proponer otra hora",()=>agForm("move",e),"sec"); add("Cancelar la cita",()=>agCancel(id),"danger"); }
+  else add("Borrar",()=>agDelete(id),"danger");
+  $("#agdet").classList.add("on");
+}
+function agdClose(){ $("#agdet").classList.remove("on"); }
+async function agAnswer(id,st){ const e=AG.find(x=>x.id===id); if(!e) return; e.st=st==="a"?"ok":"no"; e.cancel=false; e.cnt=false; e.fired=false; agOut(e,st,e.at); await agSave(); agSync(); agRender(); }
+async function agCancel(id){ const e=AG.find(x=>x.id===id); if(!e) return; e.st="no"; e.cancel=true; agOut(e,"x",e.at); await agSave(); agSync(); agRender(); }
+async function agDelete(id){ AG=AG.filter(x=>x.id!==id); await agSave(); agSync(); agRender(); }
+setInterval(()=>{ agCheck(); },15000);
+setInterval(()=>{ agResend(); },60000);
+setInterval(()=>{ agSync(); },300000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ agCheck(); setTimeout(agResend,1500); agSync(); } });
+
+// --- Chats bloqueados (carpeta con clave) ---
+// Esconde chats de la lista. Los avisos del móvil no cambian: siguen diciendo solo «Tienes un mensaje nuevo».
+let foldView=false, foldFails=0, foldWait=0, foldMode="open", foldPub=null;
+const foldGet=()=>{ try{ return JSON.parse(store.getItem("bo_fold")||"null"); }catch(e){ return null; } };
+function foldSheet(mode,pub){
+  foldMode=mode; foldPub=pub||null; const cr=mode==="create";
+  $("#foldTitle").textContent=cr?"Crea la clave de tu carpeta":"Chats bloqueados";
+  $("#foldTxt").textContent=cr?"Los chats que bloquees se esconden de la lista y solo se abren con esta clave. Los avisos del móvil siguen llegando igual. Mínimo 4 caracteres. Si la olvidas, solo podrás borrar esos chats.":"Escribe la clave de tu carpeta.";
+  $("#foldA").value=""; $("#foldB").value=""; $("#foldB").style.display=cr?"":"none"; $("#foldForgot").style.display=cr?"none":""; $("#foldErr").textContent="";
+  $("#foldsheet").classList.add("on"); setTimeout(()=>{ try{ $("#foldA").focus(); }catch(e){} },300);
+}
+function foldClose(){ $("#foldsheet").classList.remove("on"); try{ $("#foldA").blur(); $("#foldB").blur(); }catch(e){} $("#foldA").value=""; $("#foldB").value=""; foldPub=null; }
+function foldAsk(){ if(decoy) return; if(!foldGet()){ foldView=true; renderList(); return; } foldSheet("open"); }
+function foldToggle(pub){
+  const c=contacts.get(pub); if(!c||decoy) return;
+  if(c.locked){ c.locked=false; saveContacts(); const fb=$("#foldBtnChat"); if(fb){ fb.title="Bloquear este chat"; fb.style.color=""; } renderList(); status("Chat fuera de la carpeta."); setTimeout(()=>{ if($("#status").textContent==="Chat fuera de la carpeta.") status(""); },3000); return; }
+  if(!foldGet()) foldSheet("create",pub); else foldLock(pub);
+}
+function foldLock(pub){
+  const c=contacts.get(pub); if(!c) return;
+  c.locked=true; foldView=false; saveContacts();
+  if(cur===pub){ $("#msgs").innerHTML=""; renderedFor=null; show("scr-list"); }
+  renderList();
+}
+async function foldOk(){
+  const a=$("#foldA").value, err=$("#foldErr"); err.textContent="";
+  if(foldMode==="create"){
+    if(a.length<4){ err.textContent="Mínimo 4 caracteres."; return; }
+    if(a!==$("#foldB").value){ err.textContent="Las dos claves no coinciden."; return; }
+    const salt=b64(rnd(16)), h=await pinHash(a,salt);
+    try{ store.setItem("bo_fold",JSON.stringify({s:salt,h})); }catch(e){ err.textContent="No se pudo guardar la clave."; return; }
+    const p=foldPub; foldClose(); if(p) foldLock(p);
+  }else{
+    if(Date.now()<foldWait){ err.textContent="Espera unos segundos…"; return; }
+    const f=foldGet(); if(!f){ foldClose(); return; }
+    const h=await pinHash(a,f.s);
+    if(h!==f.h){ foldFails++; $("#foldA").value=""; if(foldFails>=5){ foldFails=0; foldWait=Date.now()+30000; err.textContent="Demasiados intentos. Espera 30 segundos."; } else err.textContent="Clave incorrecta."; return; }
+    foldFails=0; foldClose(); foldView=true; show("scr-list"); renderList();
+  }
+}
+function foldForgot(){
+  if(!confirm("Se borrarán TODOS los chats de la carpeta bloqueada y su clave. No se puede deshacer. ¿Seguir?")) return;
+  for(const [pub,c] of [...contacts]) if(c.locked) contacts.delete(pub);
+  try{ store.removeItem("bo_fold"); }catch(e){} foldView=false; foldClose(); renderList();
+}
+document.addEventListener("visibilitychange",()=>{   // al salir de la app, la carpeta se vuelve a cerrar
+  if(!document.hidden) return;
+  const inLocked=cur&&contacts.get(cur)&&contacts.get(cur).locked;
+  if(!foldView&&!inLocked) return;
+  foldView=false; foldClose();
+  if(inLocked){ $("#msgs").innerHTML=""; renderedFor=null; show("scr-list"); }
+  renderList();
+});
 
 // pantalla de inicio
 setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("gone"); setTimeout(()=>s.remove(),600); } },900);

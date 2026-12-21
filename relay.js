@@ -53,7 +53,7 @@ function cfIce() {
   })().finally(() => { cfBusy = null; });
   return cfBusy;
 }
-const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
+const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa", "ev", "evk"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
 const BUF_MAX_BYTES = 150 * 1024 * 1024;
 const bufSz = (d) => 300 + ((d && typeof d.blob === "string" && d.blob.length) || 0);
@@ -131,7 +131,7 @@ const lastPush = new Map(); // id -> { k: "m" | "c", t }  (solo en memoria; dice
 function pushNotify(id, kind) {
   const set = pushSubs.get(id); if (!set || !set.size) return 0;
   if (lastPush.size > 5000) lastPush.clear();
-  lastPush.set(id, { k: kind === "c" ? "c" : "m", t: Date.now() });
+  lastPush.set(id, { k: kind === "c" ? "c" : kind === "a" ? "a" : "m", t: Date.now() });
   for (const endpoint of [...set]) {
     fetch(endpoint, { method: "POST", headers: { Authorization: vapidHeader(endpoint), TTL: "86400", Urgency: "high", "Content-Length": "0" } })
       .then((r) => {
@@ -183,23 +183,24 @@ const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || "";   // cobro con tarjeta (
 const STRIPE_WH = process.env.STRIPE_WEBHOOK_SECRET || "";
 const STRIPE_API = process.env.STRIPE_API || "https://api.stripe.com";
 const PUBLIC_URL = (process.env.PUBLIC_URL || "https://blackout-rrxv.onrender.com").replace(/\/+$/, "");
-const PLANES = { prueba: { n: "Prueba 15 días", dias: 15 }, m1: { n: "1 mes", meses: 1 }, m6: { n: "6 meses", meses: 6 }, m12: { n: "12 meses", meses: 12 } };
+const PLANES = { gratis7: { n: "Prueba gratuita 7 días", dias: 7 }, prueba: { n: "Prueba 15 días", dias: 15 }, m1: { n: "1 mes", meses: 1 }, m6: { n: "6 meses", meses: 6 }, m12: { n: "12 meses", meses: 12 } };
 const PRECIOS = { m1: Number(process.env.PRECIO_M1) || 0, m6: Number(process.env.PRECIO_M6) || 0, m12: Number(process.env.PRECIO_M12) || 0 }; // céntimos, IVA incluido
 const PAGO_ON = !!(STRIPE_KEY && STRIPE_WH && (PRECIOS.m1 || PRECIOS.m6 || PRECIOS.m12));
 const planesPago = () => PAGO_ON ? ["m1", "m6", "m12"].filter((p) => PRECIOS[p] > 0).map((p) => ({ id: p, n: PLANES[p].n, precio: PRECIOS[p] })) : [];
 const AVISO_DIAS = 7, CORTESIA_MS = 3 * 864e5;            // aviso 7 días antes; 3 días de cortesía tras caducar
-const lic = { exigir: false, codigos: {}, sesiones: {} };  // codigos[codigo] = {plan, t, rid, exp, cambios, nota}
+const lic = { exigir: false, codigos: {}, sesiones: {}, ips: {}, salt: "" };  // codigos[codigo] = {plan, t, rid, exp, cambios, nota}
 try {
   if (DATA_DIR && fs.existsSync(dataFile("licencias.json"))) {
     try {
       const o = JSON.parse(fs.readFileSync(dataFile("licencias.json"), "utf8"));
-      lic.exigir = !!o.exigir; lic.codigos = o.codigos || {}; lic.sesiones = o.sesiones || {};
+      lic.exigir = !!o.exigir; lic.codigos = o.codigos || {}; lic.sesiones = o.sesiones || {}; lic.ips = o.ips || {}; lic.salt = o.salt || "";
     } catch (e) { // no se pisa: se aparta el fichero dañado
       console.log("licencias.json no válido: lo aparto como licencias.json.malo");
       try { fs.renameSync(dataFile("licencias.json"), dataFile("licencias.json.malo")); } catch (e2) {}
     }
   }
 } catch (e) {}
+if (!lic.salt) lic.salt = crypto.randomBytes(16).toString("hex");
 if (ADMIN_KEY && !DATA_DIR) console.log("AVISO: sin DATA_DIR las licencias se pierden al reiniciar");
 // Se guarda al instante (cambian pocas veces) y de forma atómica: nunca queda un fichero a medias.
 function licGuardar() {
@@ -220,10 +221,11 @@ function crearCodigo(plan, nota) { let c; do c = genCode(); while (lic.codigos[c
 function licEstado(L) {
   if (!L) return { estado: "sin" };
   if (!L.exp) return { estado: "nueva" };
-  const ms = L.exp - Date.now(), dias = Math.max(0, Math.ceil(ms / 864e5));
-  if (ms < -CORTESIA_MS) return { estado: "caducada", exp: L.exp, dias: 0 };
-  if (ms <= AVISO_DIAS * 864e5) return { estado: "aviso", exp: L.exp, dias };
-  return { estado: "activa", exp: L.exp, dias };
+  const prueba = L.plan === "gratis7", cortesia = prueba ? 0 : CORTESIA_MS; // la prueba gratuita no tiene días de cortesía
+  const ms = L.exp - Date.now(), dias = Math.max(0, Math.ceil(ms / 864e5)), x = prueba ? { prueba: true } : {};
+  if (ms < -cortesia) return Object.assign({ estado: "caducada", exp: L.exp, dias: 0 }, x);
+  if (ms <= AVISO_DIAS * 864e5) return Object.assign({ estado: "aviso", exp: L.exp, dias }, x);
+  return Object.assign({ estado: "activa", exp: L.exp, dias }, x);
 }
 function licPermite(code, id) {
   if (!lic.exigir) return true;
@@ -277,6 +279,26 @@ function rutaLic(req, res, u) {
     const L = lic.codigos[code];
     const e = (L && (!L.rid || L.rid === id)) ? licEstado(L) : { estado: "sin" };
     J(res, 200, Object.assign({ exigir: lic.exigir }, e, { pago: { activo: PAGO_ON, planes: planesPago() } }));
+    return true;
+  }
+
+  // Prueba gratuita de 7 días: solo cuando el cobro está encendido. Una por identidad y como mucho 3 por conexión cada 30 días
+  // (de la conexión solo se guarda un resumen irreconocible, no la dirección, y se borra a los 30 días).
+  if (p === "/lic/prueba" && req.method === "POST") {
+    leerJson(req, res, 1024, (o) => {
+      if (!limite(ipc + "p", 20, 60000)) return J(res, 429, { error: "espera" });
+      const id = String(o.id || ""); if (id.length < 8 || id.length > 64) return J(res, 400, { error: "formato" });
+      if (!lic.exigir) return J(res, 200, { exigir: false });
+      for (const [c, L] of Object.entries(lic.codigos)) if (L.plan === "gratis7" && L.rid === id) return J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
+      const n = Date.now(), h = crypto.createHash("sha256").update(lic.salt + ipc).digest("hex").slice(0, 24);
+      if (Object.keys(lic.ips).length > 50000) lic.ips = {};
+      for (const [k, v] of Object.entries(lic.ips)) { const w = v.filter((t) => t > n - 30 * 864e5); if (w.length) lic.ips[k] = w; else delete lic.ips[k]; }
+      const lst = lic.ips[h] || [];
+      if (lst.length >= 3) return J(res, 429, { error: "limite" });
+      const c = crearCodigo("gratis7", "prueba automática"), L = lic.codigos[c];
+      L.rid = id; L.exp = n + 7 * 864e5; lst.push(n); lic.ips[h] = lst; licGuardar();
+      J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
+    });
     return true;
   }
 
@@ -368,6 +390,42 @@ function rutaLic(req, res, u) {
   return false;
 }
 
+// --- Agenda: el servidor guarda SOLO horas sueltas (sin título, sin persona) por identidad para avisar con la app cerrada ---
+const agenda = new Map(); // id -> { h: sha256(token) , at: [ms...] }
+const agFile = () => path.join(DATA_DIR, "agenda.json");
+try { if (DATA_DIR && fs.existsSync(agFile())) { const o = JSON.parse(fs.readFileSync(agFile(), "utf8")); for (const [k, v] of Object.entries(o)) if (v && typeof v.h === "string" && Array.isArray(v.at)) agenda.set(k, v); } } catch (e) { console.log("no puedo leer agenda.json:", e.message); }
+let agTimer = 0;
+function agSave() {
+  if (!DATA_DIR || agTimer) return;
+  agTimer = setTimeout(() => { agTimer = 0; try { const o = {}; for (const [k, v] of agenda) if (v.at.length) o[k] = v; fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(agFile(), JSON.stringify(o), { mode: 0o600 }); } catch (e) {} }, 1500);
+}
+setInterval(() => {
+  const now = Date.now(); let ch = false;
+  for (const [id, v] of agenda) {
+    const due = v.at.filter((t) => t <= now);
+    if (!due.length) continue;
+    v.at = v.at.filter((t) => t > now); ch = true;
+    if (now - Math.min(...due) < 20 * 60 * 1000) pushNotify(id, "a"); // si el servidor estuvo caído más de 20 min, ese aviso ya no tiene sentido
+    if (!v.at.length) agenda.delete(id);
+  }
+  if (ch) agSave();
+}, 15000).unref();
+function agenda_post(req, res) {
+  if (!limite(ipDe(req) + "ag", 60, 60000)) { res.writeHead(429); return res.end("espera"); }
+  leerJson(req, res, 8192, (o) => {
+    const id = String(o.id || ""), tok = String(o.tok || "");
+    if (!/^[0-9a-f]{16,64}$/.test(id) || tok.length < 16 || tok.length > 80 || !Array.isArray(o.at)) { res.writeHead(400); return res.end("bad"); }
+    if (!pushSubs.get(id) || !pushSubs.get(id).size) { res.writeHead(404); return res.end("sin avisos"); }
+    const now = Date.now();
+    const at = [...new Set(o.at.map(Number).filter((t) => Number.isFinite(t) && t > now - 60000 && t < now + 400 * 86400000))].sort((a, b) => a - b).slice(0, 60);
+    const h = crypto.createHash("sha256").update(tok).digest("hex"), cur = agenda.get(id);
+    if (cur && cur.h !== h) { res.writeHead(403); return res.end("no"); }
+    if (!cur && agenda.size >= 20000) { res.writeHead(503); return res.end("lleno"); }
+    if (at.length) agenda.set(id, { h, at }); else if (cur) agenda.set(id, { h, at: [] });
+    agSave(); res.writeHead(200); res.end("ok");
+  });
+}
+
 http.createServer((req, res) => {
   let u; try { u = new URL(req.url, "http://x"); } catch (e) { res.writeHead(400); return res.end("bad"); }
   if (rutaLic(req, res, u)) return;
@@ -398,6 +456,8 @@ http.createServer((req, res) => {
     return;
   }
 
+  if (u.pathname === "/agenda" && req.method === "POST") return agenda_post(req, res);
+
   if (u.pathname === "/send" && req.method === "POST") {
     if (!licPermite(req.headers["x-lic"])) { res.writeHead(402); return res.end("licencia"); }
     if (!limite(ipDe(req) + "s", 300, 60000)) { res.writeHead(429); return res.end("espera"); }
@@ -405,7 +465,7 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(buf.toString("utf8"));
         const ok = deliver(to, data);
-        const pushed = (data && (data.k === "m" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
+        const pushed = (data && (data.k === "m" || data.k === "ev" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }

@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v19";
+const CACHE = "blackout-v20";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -32,15 +32,15 @@ self.addEventListener("push", e => {
       if (id) {
         const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 2500);
         const r = await fetch("/push-kind?id=" + encodeURIComponent(id), { cache: "no-store", signal: ctl.signal }); clearTimeout(to);
-        if (r.ok) kind = ((await r.json()).k === "c") ? "c" : "m";
+        if (r.ok) { const k = (await r.json()).k; kind = k === "c" ? "c" : k === "a" ? "a" : "m"; }
       }
     } catch (_) {}
-    const call = kind === "c";
-    const body = call ? "📞 Te está llegando una llamada" : "Tienes un mensaje nuevo";
+    const call = kind === "c", agd = kind === "a";
+    const body = call ? "📞 Te está llegando una llamada" : agd ? "⏰ Tienes un recordatorio" : "Tienes un mensaje nuevo";
     try {
       await self.registration.showNotification(nom, call
         ? { body, tag: "sigilo-call", renotify: true, requireInteraction: true, icon: ico, vibrate: [500, 200, 500, 200, 500, 200, 500] }
-        : { body, tag: "blackout-msg", renotify: true, icon: ico, vibrate: [120, 60, 120] });
+        : { body, tag: agd ? "sigilo-ag" : "blackout-msg", renotify: true, icon: ico, vibrate: agd ? [200, 100, 200, 100, 200] : [120, 60, 120] });
     } catch (_) {
       await self.registration.showNotification("Sigilo", { body });   // plan B sin icono ni opciones: el aviso nunca se queda sin mostrar
     }

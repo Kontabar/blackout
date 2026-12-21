@@ -62,7 +62,7 @@
     <div class="box">
       <h2>Crear códigos</h2>
       <div class="row">
-        <select id="plan"><option value="prueba">Prueba 15 días</option><option value="m1">1 mes</option><option value="m6">6 meses</option><option value="m12" selected>12 meses</option></select>
+        <select id="plan"><option value="gratis7">Prueba gratuita 7 días</option><option value="prueba">Prueba 15 días</option><option value="m1">1 mes</option><option value="m6">6 meses</option><option value="m12" selected>12 meses</option></select>
         <input id="n" type="number" min="1" max="50" value="1" placeholder="Cantidad">
       </div>
       <input id="nota" placeholder="Nota para ti (p. ej. el nombre de la persona)" maxlength="60">
@@ -81,7 +81,7 @@
   </div>
 </div>
 <script>
-const NOMBRES={prueba:"Prueba 15 días",m1:"1 mes",m6:"6 meses",m12:"12 meses"};
+const NOMBRES={gratis7:"Prueba gratuita 7 días",prueba:"Prueba 15 días",m1:"1 mes",m6:"6 meses",m12:"12 meses"};
 let KEY=""; try{ KEY=sessionStorage.getItem("bo_admin")||""; }catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
