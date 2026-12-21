@@ -54,7 +54,9 @@ function cfIce() {
   return cfBusy;
 }
 const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
-let lastSeq = 0, bufTotal = 0;
+let lastSeq = 0, bufTotal = 0, bufBytes = 0;
+const BUF_MAX_BYTES = 150 * 1024 * 1024;
+const bufSz = (d) => 300 + ((d && typeof d.blob === "string" && d.blob.length) || 0);
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
 // ---- Avisos push (sin contenido) -------------------------------------------------
@@ -146,9 +148,11 @@ function pruneBuf(id) {
   const arr = bufs.get(id); if (!arr) return;
   const lim = Date.now() - BUF_TTL_MS;
   let i = 0; while (i < arr.length && arr[i].t < lim) i++;
-  if (i) { arr.splice(0, i); bufTotal -= i; }
+  if (i) { for (const e of arr.splice(0, i)) bufBytes -= (e.n || 0); bufTotal -= i; }
   if (!arr.length) bufs.delete(id);
 }
+setInterval(() => { try { for (const id of [...bufs.keys()]) pruneBuf(id); const lim = Date.now() - 300000; for (const [k, v] of lastPush) if (v.t < lim) lastPush.delete(k); } catch (e) {} }, 60000).unref();
+process.on("uncaughtException", (e) => { try { console.log("error no controlado:", e && e.message); } catch (_) {} });
 function evt(seq, data) { return "id: " + seq + "\ndata: " + JSON.stringify(Object.assign({}, data, { _s: seq })) + "\n\n"; }
 
 // Devuelve true si había alguna conexión abierta (no garantiza que no esté muerta: por eso el búfer).
@@ -158,10 +162,10 @@ function deliver(id, data) {
     pruneBuf(id);
     if (!bufs.has(id)) bufs.set(id, []);
     const arr = bufs.get(id);
-    arr.push({ seq, t: Date.now(), data }); bufTotal++;
-    if (arr.length > BUF_MAX_PER_ID) { arr.shift(); bufTotal--; }
-    while (bufTotal > BUF_MAX_TOTAL && bufs.size) { // tope global: descarta los más antiguos
-      const k = bufs.keys().next().value; bufTotal -= bufs.get(k).length; bufs.delete(k);
+    const nb = bufSz(data); arr.push({ seq, t: Date.now(), data, n: nb }); bufTotal++; bufBytes += nb;
+    if (arr.length > BUF_MAX_PER_ID) { const o = arr.shift(); bufTotal--; bufBytes -= (o.n || 0); }
+    while ((bufTotal > BUF_MAX_TOTAL || bufBytes > BUF_MAX_BYTES) && bufs.size) { // tope global (nº y bytes): descarta los más antiguos
+      const k = bufs.keys().next().value; const g = bufs.get(k); bufTotal -= g.length; for (const e of g) bufBytes -= (e.n || 0); bufs.delete(k);
     }
   }
   const set = subs.get(id);
@@ -365,7 +369,7 @@ function rutaLic(req, res, u) {
 }
 
 http.createServer((req, res) => {
-  const u = new URL(req.url, "http://x");
+  let u; try { u = new URL(req.url, "http://x"); } catch (e) { res.writeHead(400); return res.end("bad"); }
   if (rutaLic(req, res, u)) return;
 
   if (u.pathname === "/subscribe") {
@@ -477,7 +481,7 @@ http.createServer((req, res) => {
     try {
       const base = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8"));
       const n = String(u.searchParams.get("n") || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
-      const c = String(u.searchParams.get("c") || "").slice(0, 4000);
+      const c = String(u.searchParams.get("c") || "").slice(0, 16000);
       if (n) { base.name = n; base.short_name = n.slice(0, 12); }
       base.start_url = "/" + (c ? "?c=" + encodeURIComponent(c) : "");
       res.writeHead(200, { "Content-Type": TYPES[".webmanifest"], "Cache-Control": "no-store" });

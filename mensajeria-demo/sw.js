@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v18";
+const CACHE = "blackout-v19";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -63,6 +63,7 @@ self.addEventListener("fetch", e => {
       url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html") return;
   e.respondWith(
     fetch(e.request).then(res => {
+      if (!res.ok) return caches.match(e.request).then(c => c || res); // error del servidor (p. ej. arrancando): no se guarda; se usa la copia buena si existe
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
       return res;
