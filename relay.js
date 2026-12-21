@@ -351,11 +351,14 @@ function rutaLic(req, res, u) {
       if (!PAGO_ON) return J(res, 503, { error: "pago-no-activo" });
       if (!limite(ipc + "p", 10, 60000)) return J(res, 429, { error: "espera" });
       const plan = o.plan; if (!["m1", "m6", "m12"].includes(plan) || !(PRECIOS[plan] > 0)) return J(res, 400, { error: "plan" });
+      if (o.consent !== true) return J(res, 400, { error: "consentimiento" }); // sin la casilla de acceso inmediato / desistimiento no se cobra
       const f = new URLSearchParams({
         mode: "payment", success_url: PUBLIC_URL + "/gracias.html?s={CHECKOUT_SESSION_ID}", cancel_url: PUBLIC_URL + "/",
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "eur",
         "line_items[0][price_data][unit_amount]": String(PRECIOS[plan]),
         "line_items[0][price_data][product_data][name]": "Sigilo · acceso " + PLANES[plan].n, "metadata[plan]": plan,
+        "metadata[consent_inicio_inmediato]": "si", "metadata[consent_fecha]": new Date().toISOString(), "metadata[consent_texto]": "v1",
+        "custom_text[submit][message]": "Pides que tu acceso empiece ya. Si desistes dentro de 14 días pagarás la parte proporcional del tiempo disfrutado; pierdes el derecho cuando el servicio se haya prestado por completo. Pago único, sin renovación automática.",
       });
       fetch(STRIPE_API + "/v1/checkout/sessions", { method: "POST", headers: { Authorization: "Bearer " + STRIPE_KEY, "Content-Type": "application/x-www-form-urlencoded" }, body: f })
         .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
