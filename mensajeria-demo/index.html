@@ -142,6 +142,44 @@
   .out.s2::after{opacity:1}
   .out.bad{border-color:var(--rojo);color:var(--rojo)}
   .photo{max-width:220px;max-height:240px;border-radius:14px;display:block}
+  /* Estados de 12 h */
+  .ststrip{display:none;gap:14px;overflow-x:auto;padding:10px 16px 4px;scrollbar-width:none;flex-shrink:0}
+  .ststrip::-webkit-scrollbar{display:none}
+  .sti{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;width:62px;flex-shrink:0;color:var(--gris);padding:0}
+  .stav{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tarjeta2);color:var(--texto);font-weight:800;font-size:19px;box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde)}
+  .stav b{font-weight:800}.stav .i{width:24px;height:24px;color:var(--dorado)}
+  .sti.none .stav{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde);border:0}
+  .sti.has .stav{background:var(--grad);color:#1a1407;box-shadow:0 0 0 3px var(--fondo),0 0 0 5.5px var(--dorado)}
+  .sti.has.seen .stav{background:var(--tarjeta2);color:var(--texto);box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde)}
+  .stn{font-size:11.5px;font-weight:700;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #stov{position:absolute;inset:0;z-index:80;display:none;background:#000;flex-direction:column}
+  #stov.on{display:flex;animation:covin .25s ease-out}
+  .stbody{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .stbody img{max-width:100%;max-height:100%;object-fit:contain;display:none}
+  .sttxt{padding:0 28px;text-align:center;font-size:30px;font-weight:800;line-height:1.25;word-break:break-word;max-height:70%;overflow:hidden}
+  .sttxt.sm{font-size:22px}
+  .stcap{position:absolute;left:0;right:0;bottom:84px;padding:12px 22px;text-align:center;font-size:17px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.7));word-break:break-word}
+  .sttap{position:absolute;top:70px;bottom:70px;z-index:2}.sttap.l{left:0;width:32%}.sttap.r{right:0;width:68%}
+  .stbars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
+  .stbars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+  .stbars i{display:block;height:100%;width:0;background:#fff}
+  @keyframes stfill{from{width:0}to{width:100%}}
+  .sthead{position:absolute;top:calc(20px + env(safe-area-inset-top));left:10px;right:6px;display:flex;align-items:center;gap:10px;z-index:3;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .sthead .av{width:40px;height:40px;font-size:15px}
+  .stinfo{flex:1;display:flex;flex-direction:column;min-width:0}.stinfo b{font-size:16px}.stinfo small{font-size:12px;opacity:.85;font-weight:600}
+  .sthead .ic{color:#fff}
+  .stfoot{position:absolute;left:0;right:0;bottom:0;z-index:3;display:none;align-items:center;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;font-size:13.5px;font-weight:600}
+  .stfoot span{flex:1}
+  .stfoot button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer;display:flex;align-items:center}
+  .stfoot .del{padding:9px 10px;background:rgba(196,65,58,.85)}.stfoot .del .i{width:18px;height:18px}
+  .stprev{display:none;position:relative;height:120px;margin-top:12px;border-radius:16px;overflow:hidden;align-items:center;justify-content:center;text-align:center}
+  .stprev .stpt{display:flex;height:100%;align-items:center;justify-content:center;padding:0 16px;font-weight:800;font-size:19px;line-height:1.25;word-break:break-word;overflow:hidden}
+  .stprev img{width:100%;height:100%;object-fit:contain}
+  .strm{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:10px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer}
+  .stsw{display:flex;gap:10px;margin-top:12px}
+  .stsw .sw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .stsw .sw.on{border-color:var(--texto)}
+  .sterr{color:var(--rojo);font-size:13px;font-weight:600;min-height:4px;margin-top:6px}
   /* Llamadas */
   #callov{position:absolute;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) 20px calc(34px + env(safe-area-inset-bottom));
     background:radial-gradient(120% 70% at 50% 28%,rgba(var(--glow),.22),rgba(var(--glow),.04) 55%,transparent),#0d0c0a}
@@ -324,6 +362,7 @@
       <span id="lictxt"></span>
       <button onclick="goRenew()">Renovar</button>
     </div>
+    <div class="ststrip" id="ststrip" style="display:none"></div>
     <div class="scroll" id="chatlist"></div>
     <nav class="tabs">
       <button class="tab on" onclick="show('scr-list')"><svg class="i"><use href="#i-chat"/></svg>Chats</button>
@@ -534,6 +573,30 @@
       <button class="ic" onclick="delNote()" aria-label="Borrar nota"><svg class="i"><use href="#i-trash"/></svg></button>
     </div>
     <div class="scroll"><div class="box"><textarea class="fld" id="noteText" style="margin-top:0" placeholder="Escribe aquí. Solo se abre con tu PIN." oninput="noteEdit()"></textarea></div></div>
+  </div>
+
+  <!-- ESTADOS DE 12 h -->
+  <div id="stov" role="dialog">
+    <div class="stbody" id="stbody"><div id="sttxt" class="sttxt"></div><img id="stimg" alt=""></div>
+    <div class="sttap l" onclick="stPrev()"></div><div class="sttap r" onclick="stNext()"></div>
+    <div class="stbars" id="stbars"></div>
+    <div class="sthead"><div class="av" id="stav">A</div><div class="stinfo"><b id="stwho"></b><small id="stwhen"></small></div><button class="ic" onclick="stClose()" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="stfoot" id="stfoot"><span id="stseen"></span><button onclick="stAdd()">Añadir</button><button class="del" onclick="stDelCur()" aria-label="Borrar estado"><svg class="i"><use href="#i-trash"/></svg></button></div>
+  </div>
+  <div class="sheet" id="stsheet" onclick="if(event.target===this)stComposeClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3>Nuevo estado</h3>
+      <p>Lo ven tus contactos 12 horas y luego se borra solo.</p>
+      <div class="stprev" id="stprev"></div>
+      <textarea class="fld" id="sttext" maxlength="280" rows="3" style="min-height:0" oninput="if(!stDraft.img)stDraftUI()"></textarea>
+      <div class="stsw" id="stsw"></div>
+      <div class="sterr" id="sterr"></div>
+      <input type="file" id="stfile" accept="image/*" style="display:none" onchange="stPickPhoto(this.files[0])">
+      <button class="btn" onclick="stPublish()">Publicar</button>
+      <button class="btn sec" onclick="document.getElementById('stfile').click()">Añadir una foto</button>
+      <button class="btn sec" onclick="stComposeClose()">Cancelar</button>
+    </div>
   </div>
 
   <!-- HOJA: CREAR PIN -->
@@ -747,7 +810,7 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_autolock"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
 }
@@ -775,6 +838,7 @@ async function init(){
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
+  if(!hasPin()) await stLoad();
   renderList();
   renderSecurity();
   if(hasPin()){ locked=true; show("scr-pin"); }
@@ -814,7 +878,7 @@ function subscribe(){
   if(decoy){ conn(false); return; } // con el PIN señuelo la app no se conecta
   conn(false); beat=Date.now();
   es=new EventSource(API+"/subscribe?id="+me.routingId+"&last="+lastSeq+(LIC?"&lic="+encodeURIComponent(LIC):""));
-  es.onopen=()=>{ beat=Date.now(); conn(true); };
+  es.onopen=()=>{ beat=Date.now(); conn(true); setTimeout(stResend,1500); };
   es.addEventListener("ping",()=>{ beat=Date.now(); conn(true); });
   es.onmessage=ev=>{
     try{
@@ -947,7 +1011,7 @@ async function addContact(){
 function initial(name){ return (name.trim()[0]||"#").toUpperCase(); }
 
 function renderList(){
-  saveContacts();
+  saveContacts(); renderStrip();
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>Aquí no hay números, ni nombres, ni rastro. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>100% anónimo</span></div></div>'; return; }
   el.innerHTML="";
@@ -1108,13 +1172,13 @@ async function sendMsg(){
   if(cur===pub) renderMessages(); renderList();
 }
 
-async function downscale(file){
+async function downscale(file,max=800,q=0.7){
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file);});
-  const max=800, scale=Math.min(1,max/Math.max(img.width,img.height));
+  const scale=Math.min(1,max/Math.max(img.width,img.height));
   const cv=document.createElement("canvas"); cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   URL.revokeObjectURL(img.src);
-  return cv.toDataURL("image/jpeg",0.7);
+  return cv.toDataURL("image/jpeg",q);
 }
 async function sendPhoto(file){
   if(!cur||decoy){return;}
@@ -1482,6 +1546,7 @@ async function handle(d){
   }
   else if(d.k==="c"){ onCallSignal(d); }
   else if(d.k==="e"){ onReact(d); }
+  else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"){ onStoryMsg(d); }
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
@@ -1789,7 +1854,7 @@ function attachSwipe(w,row,onOpen){
 let delPub=null;
 function askDelete(pub){ const c=contacts.get(pub); if(!c) return; delPub=pub; $("#delTitle").textContent="¿Borrar a "+c.alias+"?"; $("#delsheet").classList.add("on"); }
 function closeDelete(){ $("#delsheet").classList.remove("on"); delPub=null; closeRow(); }
-function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
+function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
 // Teclado del móvil: ajusta el alto a la parte realmente visible para que la caja de escribir no quede tapada
 if(window.visualViewport){
   const fit=()=>{
@@ -1857,7 +1922,7 @@ async function pinSave(){
       if(F && await pinHash(a,F.s)===F.h){ err.textContent="Tiene que ser distinto del PIN señuelo."; return; }
       const raw=NKraw||rnd(32), s=b64(rnd(16));
       store.setItem("bo_pin",JSON.stringify({s,w:await sealRaw(await pinKey(a,s),raw)}));
-      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; }
+      if(!NKraw){ NKraw=raw; NK=await nkFrom(raw); notes=[]; notesBad=false; stSave(); }
     }else{
       const P=JSON.parse(store.getItem("bo_pin")||"null"); let same=false;
       try{ await openRaw(await pinKey(a,P.s),P.w); same=true; }catch(e){}
@@ -1871,7 +1936,8 @@ function pinRemove(){
   if(decoy) return;
   if(!confirm("Se quita el PIN y se BORRAN tus notas privadas (están cifradas con él). ¿Seguro?")) return;
   try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes"]) store.removeItem(k); }catch(e){}
-  NKraw=NK=null; notes=[]; renderSecurity();
+  try{ store.removeItem("bo_st"); }catch(e){}
+  NKraw=NK=null; notes=[]; renderSecurity(); stSave();
 }
 
 async function pinUnlock(){
@@ -1895,10 +1961,10 @@ async function pinUnlock(){
   try{ store.removeItem("bo_pinf"); }catch(e){}
   msg.textContent=""; locked=false;
   if(kind==="real"){
-    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes();
+    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad();
     if(needSub){ needSub=false; subscribe(); }
   }else{
-    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null;
+    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset();
     try{ if(es) es.close(); }catch(e){} conn(false);
   }
   document.body.classList.toggle("decoy",decoy);
@@ -1906,13 +1972,13 @@ async function pinUnlock(){
 }
 function lockNow(){
   if(!hasPin()) return;
-  flushNote(); cancelRec(); stopPlay();
+  flushNote(); cancelRec(); stopPlay(); stClose(); stComposeClose(); stReset();
   if(pc) hangup(true); else if(incomingOffer) rejectCall(); callHide();
   if(decoy){ contacts.clear(); if(stash) for(const [k,v] of stash) contacts.set(k,v); stash=null; decoy=false; needSub=true; document.body.classList.remove("decoy"); }
   locked=true; NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
   $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
   for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
-  show("scr-pin");
+  show("scr-pin"); renderStrip();
 }
 document.addEventListener("visibilitychange",()=>{
   if(!hasPin()) return;
@@ -1954,6 +2020,190 @@ function noteEdit(){ const n=notes.find(x=>x.id===noteId); if(!n) return; n.x=$(
 function flushNote(){ clearTimeout(saveT); if(noteId){ const n=notes.find(x=>x.id===noteId); if(n&&!(n.x||"").trim()) notes=notes.filter(x=>x!==n); } saveNotes(); }
 function closeNote(){ flushNote(); noteId=null; renderNotes(); show("scr-notes"); }
 function delNote(){ if(!noteId||!confirm("¿Borrar esta nota? No se puede recuperar.")) return; notes=notes.filter(x=>x.id!==noteId); noteId=null; clearTimeout(saveT); saveNotes(); renderNotes(); show("scr-notes"); }
+
+/* ===== Estados de 12 h =====
+   Un estado (texto con fondo de color, o foto con pie) se cifra una vez por contacto y viaja por el relay como cualquier
+   mensaje (el relay solo lo guarda 10 min si el contacto no está conectado). Para que llegue aunque el contacto estuviera
+   desconectado, tu app lo reenvía cada pocos minutos a quien aún no haya confirmado haberlo recibido (solo mientras la
+   tengas abierta). A las 12 h se borra solo en todas partes. Se guardan en este dispositivo: cifrados con tu PIN si lo
+   tienes. Nunca llegan a quien añadas después de publicarlo. Con el PIN señuelo no se ve ni se guarda nada. */
+const ST_TTL=12*3600*1000, ST_MAX=8;
+const STBG=[["#e3c27e","#a8812f","#1a1407"],["#2e6b57","#143b2f","#eafff5"],["#8a2c45","#4a1424","#ffeef2"],["#27375e","#10172b","#e8eeff"],["#c4d2ee","#7d8fb5","#10172b"],["#2a2a2a","#0b0b0b","#f3dc9a"]];
+let ST={mine:[],theirs:{}}, stBad=false, stDraft={bg:0,img:null}, stV=null, stTimer=null;
+const stReset=()=>{ ST={mine:[],theirs:{}}; stBad=false; };
+async function stLoad(){
+  stReset(); if(decoy) return;
+  try{
+    const s=store.getItem("bo_st"); if(!s) return;
+    let j;
+    if(s[0]==="p"){ if(!NK){ stBad=true; return; } j=JSON.parse(new TextDecoder().decode(await openRaw(NK,s.slice(1)))); }
+    else j=JSON.parse(s.slice(1));
+    ST.mine=Array.isArray(j.mine)?j.mine:[]; ST.theirs=(j.theirs&&typeof j.theirs==="object")?j.theirs:{};
+  }catch(e){ stBad=true; }
+  stSweep();
+}
+async function stSave(){
+  if(decoy||stBad||locked) return;
+  try{
+    const j=JSON.stringify(ST);
+    if(hasPin()){ if(!NK) return; store.setItem("bo_st","p"+await sealRaw(NK,new TextEncoder().encode(j))); }
+    else store.setItem("bo_st","j"+j);
+  }catch(e){}
+}
+function stSweep(){ // borra lo caducado y los estados de contactos que ya no existen
+  if(decoy||locked||stBad) return false;
+  const now=Date.now(), ok=s=>s&&s.id&&now-s.ts<ST_TTL; let ch=false;
+  const m=ST.mine.filter(ok); if(m.length!==ST.mine.length){ ST.mine=m; ch=true; }
+  for(const pub of Object.keys(ST.theirs)){
+    const l=(ST.theirs[pub]||[]).filter(ok);
+    if(!contacts.has(pub)||!l.length){ delete ST.theirs[pub]; ch=true; }
+    else if(l.length!==ST.theirs[pub].length){ ST.theirs[pub]=l; ch=true; }
+  }
+  if(ch){ stSave(); renderStrip(); if(stV&&!stList().length) stClose(); }
+  return ch;
+}
+setInterval(()=>{ stSweep(); stResend(); },60000);
+const stAgo=ts=>{ const m=Math.max(0,Math.round((Date.now()-ts)/60000)); return m<1?"ahora":m<60?"hace "+m+" min":"hace "+Math.floor(m/60)+" h"; };
+const stFg=i=>STBG[i]?STBG[i][2]:STBG[0][2];
+const stGrad=i=>{ const b=STBG[i]||STBG[0]; return "linear-gradient(160deg,"+b[0]+","+b[1]+")"; };
+
+function renderStrip(){
+  const el=$("#ststrip"); if(!el) return;
+  if(decoy||locked||!contacts.size){ el.style.display="none"; el.innerHTML=""; return; }
+  el.style.display="flex"; el.innerHTML="";
+  const add=(label,face,cls,fn)=>{
+    const d=document.createElement("button"); d.className="sti "+cls;
+    d.innerHTML='<span class="stav">'+face+'</span><span class="stn">'+esc(label)+'</span>';
+    d.onclick=fn; el.appendChild(d);
+  };
+  const mine=ST.mine.length;
+  add("Tu estado", mine?'<b>Tú</b>':'<svg class="i"><use href="#i-plus"/></svg>', mine?"has":"none", ()=>mine?stOpen("me"):stCompose());
+  const rows=[];
+  for(const [pub,l] of Object.entries(ST.theirs)){ const c=contacts.get(pub); if(!c||!l.length) continue; rows.push({pub,c,unseen:l.some(s=>!s.seen),ts:Math.max(...l.map(s=>s.ts))}); }
+  rows.sort((a,b)=>(b.unseen-a.unseen)||(b.ts-a.ts));
+  for(const r of rows) add(r.c.alias,'<b>'+esc(initial(r.c.alias))+'</b>',r.unseen?"has":"has seen",()=>stOpen(r.pub));
+}
+
+// --- publicar ---
+function stCompose(){
+  if(decoy||locked) return;
+  if(!contacts.size){ status("Añade a alguien para poder publicar un estado."); setTimeout(()=>status(""),3000); return; }
+  stDraft={bg:Math.floor(Math.random()*STBG.length),img:null};
+  $("#sttext").value=""; $("#sterr").textContent=""; stDraftUI();
+  $("#stsheet").classList.add("on"); setTimeout(()=>{ try{ $("#sttext").focus(); }catch(e){} },300);
+}
+function stComposeClose(){ $("#stsheet").classList.remove("on"); $("#sttext").value=""; stDraft={bg:0,img:null}; }
+function stDraftUI(){
+  const sw=$("#stsw"); sw.innerHTML="";
+  STBG.forEach((b,i)=>{ const x=document.createElement("button"); x.className="sw"+(stDraft.bg===i?" on":""); x.style.background=stGrad(i); x.setAttribute("aria-label","Color "+(i+1)); x.onclick=()=>{ stDraft.bg=i; stDraftUI(); }; sw.appendChild(x); });
+  sw.style.display=stDraft.img?"none":"flex";
+  const pv=$("#stprev"); pv.style.display="block";
+  if(stDraft.img){ pv.style.background="#000"; pv.innerHTML=""; const im=document.createElement("img"); im.src=stDraft.img; pv.appendChild(im);
+    const rm=document.createElement("button"); rm.className="strm"; rm.textContent="Quitar foto"; rm.onclick=()=>{ stDraft.img=null; stDraftUI(); }; pv.appendChild(rm); }
+  else{ pv.style.background=stGrad(stDraft.bg); pv.style.color=stFg(stDraft.bg); pv.innerHTML='<div class="stpt"></div>'; pv.firstChild.textContent=$("#sttext").value||"Tu estado"; }
+  $("#sttext").placeholder=stDraft.img?"Pie de foto (opcional)":"Escribe tu estado…";
+}
+async function stPickPhoto(file){
+  if(!file) return;
+  try{ stDraft.img=await downscale(file,720,0.6); stDraftUI(); }catch(e){ $("#sterr").textContent="No se pudo abrir esa foto."; }
+  $("#stfile").value="";
+}
+async function stPublish(){
+  const x=$("#sttext").value.trim().slice(0,280), err=$("#sterr");
+  if(!x&&!stDraft.img){ err.textContent="Escribe algo o elige una foto."; return; }
+  const to=[...contacts.keys()];
+  const s={id:crypto.randomUUID(),ts:Date.now(),t:stDraft.img?"i":"t",x,bg:stDraft.bg,i:stDraft.img||"",to,ok:{},seen:{},tt:{}};
+  ST.mine.push(s); if(ST.mine.length>ST_MAX){ const old=ST.mine.shift(); stTell(old,"sx"); }
+  await stSave(); stComposeClose(); renderStrip();
+  for(const pub of to) stSend(s,pub);
+  status("Estado publicado · se borra en 12 h"); setTimeout(()=>status(""),3000);
+}
+async function stSend(s,pub){
+  const c=contacts.get(pub); if(!c) return; s.tt=s.tt||{}; s.tt[pub]=Date.now();
+  try{
+    const blob=await enc(c.key,JSON.stringify({id:s.id,ts:s.ts,t:s.t,x:s.x,bg:s.bg,i:s.i}));
+    fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"s",from:me.pubB64,blob}})}).catch(()=>{});
+  }catch(e){}
+}
+function stTell(s,k){ for(const pub of (s.to||[])){ const c=contacts.get(pub); if(!c) continue; fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k,id:s.id,from:me.pubB64}})}).catch(()=>{}); } }
+function stResend(){ // a quien aún no ha confirmado haberlo recibido, como mucho cada 90 s
+  if(!me||decoy||locked||stBad||document.visibilityState==="hidden"||licBlocked) return;
+  const now=Date.now();
+  for(const s of ST.mine){ if(now-s.ts>=ST_TTL) continue; for(const pub of (s.to||[])){ if(!contacts.has(pub)||(s.ok&&s.ok[pub])) continue; if(now-((s.tt||{})[pub]||0)>90000) stSend(s,pub); } }
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ stSweep(); setTimeout(stResend,1500); } else if(stV) stClose(); });
+
+// --- recibir ---
+async function onStoryMsg(d){
+  const from=d.from, c=contacts.get(from);
+  if(!c||decoy||locked||stBad||!me) return;   // sin ack: quien lo envió lo reintenta cuando la app esté abierta
+  if(d.k==="s"){
+    let p; try{ p=JSON.parse(await dec(c.key,d.blob)); }catch(e){ return; }
+    if(!p||typeof p.id!=="string"||p.id.length>64) return;
+    const now=Date.now(); let ts=Number(p.ts)||now; if(ts>now+300000) ts=now;
+    const send=()=>fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"sa",id:p.id,from:me.pubB64}})}).catch(()=>{});
+    if(now-ts>=ST_TTL){ send(); return; }
+    const l=(ST.theirs[from]=ST.theirs[from]||[]);
+    if(l.some(x=>x.id===p.id)){ send(); return; }
+    const img=(p.t==="i"&&typeof p.i==="string"&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.i)&&p.i.length<600000)?p.i:"";
+    const x=typeof p.x==="string"?p.x.slice(0,280):"";
+    if(!img&&!x) return;
+    l.push({id:p.id,ts,t:img?"i":"t",x,bg:(Number.isInteger(p.bg)&&p.bg>=0&&p.bg<STBG.length)?p.bg:0,i:img,seen:false});
+    l.sort((a,b)=>a.ts-b.ts); while(l.length>ST_MAX) l.shift();
+    await stSave(); send(); renderStrip();
+  }else if(d.k==="sx"){
+    const l=ST.theirs[from]; if(!l) return; ST.theirs[from]=l.filter(x=>x.id!==d.id);
+    if(!ST.theirs[from].length) delete ST.theirs[from];
+    await stSave(); renderStrip(); if(stV&&stV.owner===from&&!stList().length) stClose();
+  }else if(d.k==="sa"){
+    const s=ST.mine.find(x=>x.id===d.id); if(s){ s.ok=s.ok||{}; s.ok[from]=true; stSave(); }
+  }else if(d.k==="sv"){
+    const s=ST.mine.find(x=>x.id===d.id); if(s){ s.seen=s.seen||{}; if(!s.seen[from]){ s.seen[from]=Date.now(); stSave(); if(stV&&stV.owner==="me") stFoot(); } }
+  }
+}
+
+// --- ver ---
+const stList=()=>!stV?[]:(stV.owner==="me"?ST.mine:(ST.theirs[stV.owner]||[]));
+function stOpen(owner){
+  if(decoy||locked) return;
+  const l=owner==="me"?ST.mine:(ST.theirs[owner]||[]); if(!l.length) return;
+  l.sort((a,b)=>a.ts-b.ts);
+  let i=0; if(owner!=="me"){ const u=l.findIndex(s=>!s.seen); i=u<0?0:u; }
+  stV={owner,i}; $("#stov").classList.add("on"); stShow(i);
+}
+function stShow(i){
+  clearTimeout(stTimer); const l=stList();
+  if(i>=l.length){ stClose(); return; } if(i<0) i=0;
+  stV.i=i; const s=l[i], mine=stV.owner==="me", c=mine?null:contacts.get(stV.owner);
+  const bars=$("#stbars"); bars.innerHTML="";
+  const dur=s.t==="i"?7000:Math.min(12000,4500+(s.x||"").length*40);
+  l.forEach((_,k)=>{ const g=document.createElement("span"); const f=document.createElement("i"); if(k<i) f.style.width="100%"; else if(k===i) f.style.animation="stfill "+dur+"ms linear forwards"; g.appendChild(f); bars.appendChild(g); });
+  $("#stav").textContent=mine?"Tú":initial(c?c.alias:"#"); $("#stwho").textContent=mine?"Tu estado":(c?c.alias:"");
+  $("#stwhen").textContent=stAgo(s.ts)+" · caduca en "+Math.max(1,Math.ceil((s.ts+ST_TTL-Date.now())/3600000))+" h";
+  const body=$("#stbody"), t=$("#sttxt"), im=$("#stimg");
+  if(s.t==="i"){ body.style.background="#000"; im.src=s.i; im.style.display="block"; t.className="stcap"; t.style.color="#fff"; t.textContent=s.x||""; t.style.display=s.x?"block":"none"; }
+  else{ body.style.background=stGrad(s.bg); im.style.display="none"; im.removeAttribute("src"); t.className="sttxt"+((s.x||"").length>120?" sm":""); t.style.color=stFg(s.bg); t.textContent=s.x; t.style.display="block"; }
+  stFoot();
+  if(!mine&&!s.seen){ s.seen=true; stSave(); renderStrip(); if(c) fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"sv",id:s.id,from:me.pubB64}})}).catch(()=>{}); }
+  stTimer=setTimeout(stNext,dur);
+}
+function stFoot(){
+  const f=$("#stfoot"); if(!stV) return; const mine=stV.owner==="me"; f.style.display=mine?"flex":"none"; if(!mine) return;
+  const s=stList()[stV.i]; if(!s) return;
+  const names=Object.keys(s.seen||{}).map(p=>{ const c=contacts.get(p); return c?c.alias:"Contacto"; });
+  const ok=Object.keys(s.ok||{}).length;
+  $("#stseen").textContent = names.length?("Visto por "+names.join(", ")):("Entregado a "+ok+" de "+((s.to||[]).length)+" · nadie lo ha visto aún");
+}
+const stNext=()=>{ if(stV) stShow(stV.i+1); };
+const stPrev=()=>{ if(stV) stShow(stV.i-1); };
+function stClose(){ clearTimeout(stTimer); stTimer=null; stV=null; const o=$("#stov"); if(o) o.classList.remove("on"); const im=$("#stimg"); if(im) im.removeAttribute("src"); renderStrip(); }
+function stAdd(){ stClose(); stCompose(); }
+async function stDelCur(){
+  if(!stV||stV.owner!=="me") return; const s=ST.mine[stV.i]; if(!s) return;
+  if(!confirm("¿Borrar este estado? Desaparece también de los móviles de tus contactos.")) return;
+  clearTimeout(stTimer); stTell(s,"sx"); ST.mine=ST.mine.filter(x=>x!==s); await stSave();
+  if(!ST.mine.length){ stClose(); return; } renderStrip(); stShow(Math.min(stV.i,ST.mine.length-1));
+}
 
 // pantalla de inicio
 setTimeout(()=>{ const s=$("#splash"); if(s){ s.classList.add("gone"); setTimeout(()=>s.remove(),600); } },900);
