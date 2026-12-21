@@ -33,6 +33,26 @@ const ICE_SERVERS = (() => {
   try { const a = JSON.parse(process.env.ICE_SERVERS || ""); if (Array.isArray(a) && a.length && a.every(s => s && (typeof s.urls === "string" || Array.isArray(s.urls)))) return a; } catch (e) {}
   return [{ urls: "stun:stun.l.google.com:19302" }];
 })();
+// TURN (relé de voz para llamadas entre redes móviles). Si pones en Render TURN_KEY_ID y TURN_KEY_API_TOKEN (de Cloudflare Realtime → TURN),
+// el servidor pide credenciales temporales a Cloudflare y las reparte en /ice. Sin ellas, solo STUN. El audio sigue cifrado de extremo a extremo (DTLS-SRTP).
+const CF_ID = process.env.TURN_KEY_ID || "", CF_TOKEN = process.env.TURN_KEY_API_TOKEN || "";
+let cfCache = null, cfAt = 0, cfBusy = null;
+function cfIce() {
+  if (!CF_ID || !CF_TOKEN) return Promise.resolve(null);
+  if (cfCache && Date.now() - cfAt < 6 * 3600 * 1000) return Promise.resolve(cfCache);   // las credenciales duran 24 h; se renuevan cada 6
+  if (cfBusy) return cfBusy;
+  cfBusy = (async () => {
+    try {
+      const r = await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(CF_ID) + "/credentials/generate-ice-servers", {
+        method: "POST", headers: { Authorization: "Bearer " + CF_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: 86400 }), signal: AbortSignal.timeout(6000) });
+      if (r.ok) { const j = await r.json(); if (Array.isArray(j.iceServers) && j.iceServers.length) { cfCache = j.iceServers; cfAt = Date.now(); } }
+      else console.log("TURN: Cloudflare respondio", r.status);
+    } catch (e) { console.log("TURN:", e.message); }
+    return cfCache;
+  })().finally(() => { cfBusy = null; });
+  return cfBusy;
+}
 const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0;
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
@@ -412,8 +432,13 @@ http.createServer((req, res) => {
   // Servidores ICE para las llamadas. STUN por defecto; para añadir TURN, pon en Render la variable ICE_SERVERS con un JSON
   // como [{"urls":"turn:host:3478","username":"...","credential":"..."}]. Se ve desde la app, como en cualquier llamada WebRTC.
   if (u.pathname === "/ice") {
-    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    return res.end(JSON.stringify({ iceServers: ICE_SERVERS }));
+    if (!limite(ipDe(req) + "i", 60, 60000)) { res.writeHead(429); return res.end("espera"); }
+    cfIce().then(cf => {
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      // Con TURN activo: todas las llamadas pasan por el relé (relay:true) y así ninguno de los dos móviles ve la IP del otro ni se usa STUN de Google.
+      res.end(JSON.stringify(cf && cf.length ? { iceServers: cf, relay: true } : { iceServers: ICE_SERVERS }));
+    }).catch(() => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ iceServers: ICE_SERVERS })); });
+    return;
   }
 
   if (u.pathname === "/vapid-public") {

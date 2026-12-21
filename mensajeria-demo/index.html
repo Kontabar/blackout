@@ -607,7 +607,7 @@ applyDisguise(false);
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que quien recibe lo que envío <b>puede copiarlo, hacer una captura o reenviarlo</b>; el borrado automático no puede impedirlo.</span></label>
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que mis <b>estados</b> los ven mis contactos durante 12 horas y se guardan en su móvil hasta que caducan.</span></label>
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que mi <b>perfil y mi book de fotos</b> los ven solo mis contactos y se guardan en su móvil mientras sigan siendo mis contactos y no lo quite.</span></label>
-        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que en las <b>llamadas</b> los dos móviles pueden ver la dirección IP del otro, y que se usa un servidor público de Google (STUN) para conectarlas.</span></label>
+        <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que las <b>llamadas</b> pasan por un servidor de relé de Cloudflare, que ve las direcciones IP y que hay una llamada, pero no la voz, que va cifrada. Así la otra persona no ve mi IP. Si ese relé no estuviera disponible, los dos móviles se conectarían directamente (con un servidor público de Google, STUN) y podrían ver la IP del otro.</span></label>
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que los <b>avisos del móvil</b> no llevan contenido y pasan por los servicios de Google, Apple, Microsoft o Mozilla.</span></label>
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Me comprometo a un <b>uso lícito</b>: nada de actividades ilegales, contenido sexual de menores, amenazas, acoso, fraude ni suplantación. Soy responsable de lo que envío y Sigilo puede suspender mi acceso ante un uso ilícito grave.</span></label>
         <label class="tkrow"><input type="checkbox" class="tk" onchange="termsUpd()"><span>Entiendo que es una <b>versión beta</b>, todavía no auditada por un tercero independiente, sin garantía de disponibilidad total, y que <b>no es un servicio de emergencias</b>.</span></label>
@@ -884,7 +884,7 @@ const contacts=new Map();
 let cur=null;
 const outIndex=new Map();
 
-const TERMS_V="2"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
+const TERMS_V="3"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
 let termsOk=false; try{ termsOk=localStorage.getItem("bo_terms")===TERMS_V; }catch(e){}
 const termsAllOk=()=>[...document.querySelectorAll("#scr-terms .tk")].every(x=>x.checked);
 function termsAll(v){ for(const x of document.querySelectorAll("#scr-terms .tk")) x.checked=!!v; termsUpd(); }
@@ -1810,7 +1810,7 @@ let incomingOffer=null; const pendingIce=[];
 
 async function iceConfig(){
   if(ICE) return ICE;
-  try{ const r=await fetch(API+"/ice",{cache:"no-store"}); if(r.ok){ const j=await r.json(); if(j&&Array.isArray(j.iceServers)&&j.iceServers.length) return j; } }catch(e){}
+  try{ const r=await fetch(API+"/ice",{cache:"no-store"}); if(r.ok){ const j=await r.json(); if(j&&Array.isArray(j.iceServers)&&j.iceServers.length) return {iceServers:j.iceServers,iceTransportPolicy:j.relay===true?"relay":"all"}; } }catch(e){}
   return ICE_DEFAULT;
 }
 const callName=()=>{ const c=contacts.get(callPeer); return c?c.alias:"Contacto"; };
