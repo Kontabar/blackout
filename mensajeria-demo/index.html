@@ -178,6 +178,8 @@ applyDisguise(false);
   .pfhero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 4px;text-align:center}
   .pfbig{width:104px;height:104px;border-radius:50%;background:var(--grad);color:#1a1407;font-size:42px;font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 3px var(--fondo),0 0 0 5px rgba(var(--glow),.4)}
   .pfbig img{width:100%;height:100%;object-fit:cover}
+  .meav{width:36px;height:36px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--tarjeta2);border:1.5px solid rgba(var(--glow),.55);color:var(--dorado);font-weight:800;font-size:15px}
+  .meav img{width:100%;height:100%;object-fit:cover;display:block}
   .pfgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
   .pfth{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--tarjeta2);cursor:pointer}
   .pfth img{width:100%;height:100%;object-fit:cover;display:block}
@@ -415,6 +417,7 @@ applyDisguise(false);
         <div class="tag">MÁXIMA PRIVACIDAD</div>
       </div>
       <span id="connDot" class="pill wait"><i></i>Conectando</span>
+      <button class="ic" id="meBtn" title="Mi foto de perfil" aria-label="Mi foto de perfil" onclick="pfOpenMe('scr-list')"><span class="meav" id="meAv"></span></button>
       <button class="ic" id="lockBtn" title="Bloquear ahora" aria-label="Bloquear ahora" onclick="lockNow()" style="display:none"><svg class="i"><use href="#i-lock"/></svg></button>
       <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none"><svg class="i"><use href="#i-bell"/></svg></button>
     </div>
@@ -718,6 +721,19 @@ applyDisguise(false);
         <button class="btn" onclick="suPinsFake()">Guardar y continuar</button>
         <button class="btn sec" onclick="suSkipFake()">Ahora no</button>
       </div>
+      <div class="box" id="suInst" style="display:none">
+        <h3 style="margin:0 0 6px">Ahora, añádela a tu pantalla de inicio</h3>
+        <div class="hint" style="margin-top:0">Así saldrá en tu móvil con el nombre y la imagen que has elegido.</div>
+        <div class="suexp" id="suInstHow"></div>
+        <button class="btn" id="suInstBtn" style="display:none" onclick="doInstall()">Instalar ahora</button>
+        <div class="suexp">Cuando esté en tu pantalla de inicio, <b>ábrela desde ese icono nuevo</b>. Ahí aceptas las condiciones y pones tu PIN. No tienes que hacer nada más en esta pantalla.</div>
+        <div class="suexp" id="suCode" style="display:none">
+          <span id="suCodeTxt">Si al abrir la app no aparece tu acceso o tu contacto, copia este código y pégalo en «Mi identidad»:</span>
+          <input class="fld" id="suCodeVal" readonly style="margin-top:8px;font-size:12px">
+          <button class="btn sec" type="button" onclick="suCopy()">Copiar código</button>
+        </div>
+        <button class="btn sec" onclick="suSkipInstall()">Prefiero usarla desde el navegador</button>
+      </div>
       <div class="box" id="su3" style="display:none">
         <h3 style="margin:0 0 6px">Último paso: ponla en tu pantalla de inicio</h3>
         <div class="hint" style="margin-top:0">Para que salga con el nombre y la imagen que has elegido:</div>
@@ -896,9 +912,13 @@ function acceptTerms(){
 }
 // Primera vez: tras los acuerdos, nombre e imagen de la app y PIN (se hace una sola vez)
 let setupOk=false; try{ setupOk=localStorage.getItem("bo_setup")==="1"; }catch(e){}
-let suInited=false, suEdit=false, suSteps=[], suI=0, suIcon=null;
+let suInited=false, suEdit=false, suPre=false, suSteps=[], suI=0, suIcon=null;
+// En móvil, si abren el enlace en el navegador (sin instalar), primero solo se pide nombre/imagen y se les lleva a añadirla a la pantalla de inicio:
+// lo demás (acuerdos y PIN) se hace ya dentro de la app instalada, que en iPhone guarda sus datos aparte del navegador.
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+function needGate(){ try{ return IS_MOBILE && !isStandalone && !termsOk && !setupOk && localStorage.getItem("bo_skipinst")!=="1"; }catch(e){ return false; } }
 let locked=false, decoy=false; // bloqueo con PIN / modo señuelo
-function show(id){ if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; else if(!locked && termsOk && !setupOk && id!=="scr-setup") id="scr-setup"; if(id==="scr-setup" && !suInited) suInit(false); if(id==="scr-pin") padBuild("padLock"); if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function show(id){ if(!termsOk && needGate()) id="scr-setup"; else if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; else if(!locked && termsOk && !setupOk && id!=="scr-setup") id="scr-setup"; if(id==="scr-setup" && !suInited){ suInit(false); if(!suSteps.length){ setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){} suInited=false; id="scr-list"; } } if(id==="scr-pin") padBuild("padLock"); if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -1009,7 +1029,7 @@ async function wipeMyData(){
   location.href=location.pathname;
 }
 async function init(){
-  applyDisguise(true);
+  applyDisguise(true); adoptCarry();
   let kpPriv=null, pubB64=null;
   try{
     const saved=JSON.parse(store.getItem("bo_id")||"null");
@@ -1037,9 +1057,9 @@ async function init(){
   renderList();
   renderSecurity();
   if(hasPin()){ locked=true; show("scr-pin"); }
-  if(!termsOk) show("scr-terms"); else if(!setupOk && !locked) show("scr-setup");
+  if(!termsOk) show(needGate()?"scr-setup":"scr-terms"); else if(!setupOk && !locked) show("scr-setup");
   let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
-  try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
+  try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm && !needGate()){ history.replaceState(null,"",location.pathname); linkRes=await redeemCode(decodeURIComponent(mm[1])); } }catch(e){}
   try{ const pend=store.getItem("bo_lic_pending"); if(pend){ store.removeItem("bo_lic_pending"); await redeemCode(pend); } }catch(e){}
   await checkLic();
   if(linkRes) setTimeout(()=>alert(linkRes.ok ? "Acceso activado hasta el "+fmtDate(linkRes.j.exp)+"." : linkRes.status===409 ? "Ese código ya lo usa otra persona." : linkRes.status===429 ? "Demasiados intentos. Espera un minuto y toca el enlace otra vez." : "Ese código no es válido."),400);
@@ -1205,8 +1225,14 @@ async function addContact(){
 
 function initial(name){ return (name.trim()[0]||"#").toUpperCase(); }
 
+function renderMeAv(){
+  const b=document.getElementById("meBtn"), a=document.getElementById("meAv"); if(!b||!a) return;
+  b.style.display=decoy?"none":"";
+  const M=PF.mine; if(M&&!M.gone&&M.av&&PF_IMG.test(M.av)){ a.innerHTML=""; const i=document.createElement("img"); i.alt=""; i.src=M.av; a.appendChild(i); }
+  else a.innerHTML='<svg class="i"><use href="#i-user"/></svg>';
+}
 function renderList(){
-  saveContacts(); renderStrip();
+  saveContacts(); renderStrip(); renderMeAv();
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>Aquí no hay números, ni nombres, ni rastro. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>100% anónimo</span></div></div>'; return; }
   el.innerHTML="";
@@ -2020,7 +2046,7 @@ function showInstall(){
 }
 function hideInstall(){ const b=$("#installbar"); if(b) b.style.display="none"; try{ store.setItem("bo_noinstall","1"); }catch(e){} }
 async function doInstall(){ if(!installEv) return; installEv.prompt(); try{ await installEv.userChoice; }catch(e){} installEv=null; hideInstall(); }
-window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEv=e; showInstall(); });
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEv=e; showInstall(); const b=document.getElementById("suInstBtn"); if(b&&suSteps[suI]==="suInst") b.style.display=""; });
 window.addEventListener("appinstalled",()=>{ installEv=null; hideInstall(); });
 setTimeout(showInstall,1500);
 
@@ -2573,12 +2599,13 @@ async function onProfileMsg(d){
   }
 }
 // ---- mi perfil (editar) ----
-function pfOpenMe(){
-  if(decoy) return;
+let pfBack="scr-id";
+function pfOpenMe(from){
+  if(decoy) return; pfBack=(from==="scr-list")?"scr-list":"scr-id";
   const M=PF.mine; pfD=(M&&!M.gone)?{name:M.name||"",bio:M.bio||"",av:M.av||"",photos:M.photos.map(p=>({id:p.id,d:p.d}))}:{name:"",bio:"",av:"",photos:[]};
   $("#pfErr").textContent=""; pfRenderMe(); show("scr-me");
 }
-function pfBackMe(){ pfD=null; show("scr-id"); }
+function pfBackMe(){ pfD=null; show(pfBack); }
 function pfRenderMe(){
   if(!pfD) return;
   const av=$("#pfAv"); av.innerHTML=""; if(pfD.av){ const i=document.createElement("img"); i.src=pfD.av; av.appendChild(i); } else av.textContent=(pfD.name.trim()[0]||"?").toUpperCase();
@@ -2617,12 +2644,12 @@ async function pfSaveMe(){
   const name=(pfD.name||"").trim().slice(0,30), bio=(pfD.bio||"").trim().slice(0,240);
   if(!name&&!bio&&!pfD.av&&!pfD.photos.length){ err.textContent="Añade al menos una foto, un nombre o una presentación."; return; }
   PF.mine={ver:Date.now(),name,bio,av:pfD.av||"",photos:pfD.photos.map(p=>({id:p.id,d:p.d})),ok:{}};
-  pfLast={}; await pfSave(); pfResend(true); pfD=null; renderList(); show("scr-id");
+  pfLast={}; await pfSave(); pfResend(true); pfD=null; renderList(); show(pfBack);
   status("Perfil guardado: se envía a tus contactos"); setTimeout(()=>status(""),3500);
 }
 async function pfRemoveMe(){
   if(!confirm("Se quita tu perfil y tu book del móvil de tus contactos. ¿Seguro?")) return;
-  PF.mine={ver:Date.now(),gone:true,name:"",bio:"",av:"",photos:[],ok:{}}; pfLast={}; await pfSave(); pfResend(true); pfD=null; show("scr-id");
+  PF.mine={ver:Date.now(),gone:true,name:"",bio:"",av:"",photos:[],ok:{}}; pfLast={}; await pfSave(); pfResend(true); pfD=null; renderList(); show(pfBack);
 }
 // ---- ver el perfil de un contacto ----
 function profOpen(pub){
@@ -2684,6 +2711,44 @@ function suSquare(im,n){
   const s=Math.min(im.naturalWidth,im.naturalHeight); const c=document.createElement("canvas"); c.width=c.height=n; const g=c.getContext("2d");
   g.fillStyle="#fff"; g.fillRect(0,0,n,n); g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,n,n); return c.toDataURL("image/png");
 }
+function suSquareJ(im,n){
+  const m=Math.min(im.naturalWidth,im.naturalHeight), c=document.createElement("canvas"); c.width=c.height=n; const g=c.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,n,n); g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n); return c.toDataURL("image/jpeg",.6);
+}
+// El nombre (y una miniatura) viajan en la dirección: si el móvil abre la app desde el icono con esa misma dirección, la app ya sabe cómo se llama
+function suCarry(){
+  if(!suPre) return; let a=null; try{ a=JSON.parse(store.getItem("bo_app")||"null"); }catch(e){}
+  const keep=(location.hash||"").replace(/^#/,"").split("&").filter(x=>x&&x.indexOf("d=")!==0);
+  if(a&&a.name){ const o={n:a.name}; if(a.custom&&a.i64) o.i=a.i64; keep.push("d="+encodeURIComponent(JSON.stringify(o))); }
+  try{ history.replaceState(null,"",location.pathname+(keep.length?"#"+keep.join("&"):"")); }catch(e){}
+}
+function adoptCarry(){
+  try{
+    const m=(location.hash||"").match(/[#&]d=([^&]+)/); if(!m) return;
+    const o=JSON.parse(decodeURIComponent(m[1]));
+    const keep=location.hash.replace(/^#/,"").split("&").filter(x=>x&&x.indexOf("d=")!==0);
+    history.replaceState(null,"",location.pathname+(keep.length?"#"+keep.join("&"):""));
+    if(store.getItem("bo_app")||!o||typeof o.n!=="string") return;
+    const name=o.n.replace(/\s+/g," ").trim().slice(0,20); if(!name) return;
+    const i=(typeof o.i==="string"&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(o.i)&&o.i.length<12000)?o.i:null;
+    const ic=i||suLetter(name,192);
+    store.setItem("bo_app",JSON.stringify({name,custom:!!i,i192:ic,i512:i||suLetter(name,512)}));
+    try{ caches.open("bo-meta").then(c=>c.put(new Request(location.origin+"/__meta"),new Response(JSON.stringify({n:name,i:ic}),{headers:{"content-type":"application/json"}}))).catch(()=>{}); }catch(e){}
+    applyDisguise(true);
+  }catch(e){}
+}
+function suInstSetup(){
+  const how=$("#suInstHow");
+  how.innerHTML = isIOS
+    ? "<b>iPhone:</b> abre este enlace en <b>Safari</b>, toca el botón <b>Compartir</b> ⬆ de la barra de abajo y elige <b>«Añadir a pantalla de inicio»</b>."
+    : "<b>Android:</b> toca <b>«Instalar ahora»</b>. Si no sale, abre el menú ⋮ de Chrome y elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.";
+  $("#suInstBtn").style.display = installEv ? "" : "none";
+  const m=(location.hash||"").match(/[#&]([ai])=([^&]+)/), box=$("#suCode");
+  if(m){ let v=""; try{ v=decodeURIComponent(m[2]); }catch(e){ v=m[2]; } box.style.display=""; $("#suCodeVal").value=v; $("#suCodeTxt").textContent = m[1]==="a" ? "Si al abrir la app no aparece tu acceso, copia este código y pégalo en «Mi identidad» → Activar un código:" : "Si al abrir la app no aparece tu contacto, copia este código y pégalo en «Mi identidad» → Añadir contacto:"; }
+  else box.style.display="none";
+}
+function suCopy(){ const v=$("#suCodeVal"); try{ navigator.clipboard.writeText(v.value); }catch(e){ v.select(); try{ document.execCommand("copy"); }catch(_){} } }
+function suSkipInstall(){ try{ localStorage.setItem("bo_skipinst","1"); }catch(e){} suInited=false; show("scr-list"); }
 function suPrev(){
   const name=suNm(); $("#suLbl").textContent=name;
   $("#suImg").src = suIcon ? suIcon.i192 : (name==="Sigilo" ? "icon-180.png" : suLetter(name,192));
@@ -2691,14 +2756,17 @@ function suPrev(){
 function suPick(inp){
   const f=inp.files&&inp.files[0]; inp.value=""; if(!f) return; $("#suErr").textContent="";
   const url=URL.createObjectURL(f), im=new Image();
-  im.onload=()=>{ URL.revokeObjectURL(url); try{ suIcon={i192:suSquare(im,192),i512:suSquare(im,512)}; suPrev(); }catch(e){ $("#suErr").textContent="No se pudo usar esa imagen."; } };
+  im.onload=()=>{ URL.revokeObjectURL(url); try{ suIcon={i192:suSquare(im,192),i512:suSquare(im,512),i64:suSquareJ(im,64)}; suPrev(); }catch(e){ $("#suErr").textContent="No se pudo usar esa imagen."; } };
   im.onerror=()=>{ URL.revokeObjectURL(url); $("#suErr").textContent="Ese archivo no es una imagen válida."; };
   im.src=url;
 }
 function suInit(edit){
   suInited=true; suEdit=!!edit; suI=0; suIcon=null;
   let hasF=false; try{ hasF=!!store.getItem("bo_pin_f"); }catch(e){}
-  suSteps = edit ? ["su1","su3"] : ["su1"].concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],["su3"]);
+  suPre = !edit && needGate();
+  if(edit) suSteps=["su1","su3"];
+  else if(suPre) suSteps=["su1","suInst"];
+  else suSteps=(isStandalone?[]:["su1"]).concat(hasPin()?[]:["su2"],hasF?[]:["su2b"],isStandalone?[]:["su3"]);   // ya instalada: solo PIN (el nombre del icono ya está fijado)
   let a=null; try{ a=JSON.parse(store.getItem("bo_app")||"null"); }catch(e){}
   $("#suName").value = a&&a.name&&a.name!=="Sigilo" ? a.name : "";
   if(a&&a.custom&&a.i192) suIcon={i192:a.i192,i512:a.i512};
@@ -2710,7 +2778,9 @@ function suInit(edit){
 }
 function suOpen(){ if(decoy) return; suInit(true); show("scr-setup"); }
 function suRender(){
-  for(const id of ["su1","su2","su2b","su3"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
+  if(suI>=suSteps.length){ suDone(); return; }   // sin más pasos (p. ej. app ya instalada: solo PIN) se termina
+  for(const id of ["su1","su2","su2b","su3","suInst"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
+  if(suSteps[suI]==="suInst") suInstSetup();
   if(suSteps[suI]==="su2") padBuild("padSu2"); if(suSteps[suI]==="su2b") padBuild("padSu2b");
   $("#suTag").textContent = suEdit ? "NOMBRE E IMAGEN" : "PASO "+(suI+1)+" DE "+suSteps.length;
   const sc=$("#scr-setup .scroll"); if(sc) sc.scrollTop=0;
@@ -2719,11 +2789,11 @@ function suSave(){
   const name=suNm();
   if(name==="Sigilo" && !suIcon){ try{ store.removeItem("bo_app"); }catch(e){} try{ caches.delete("bo-meta"); }catch(e){} }
   else{
-    const o={name,custom:!!suIcon,i192:suIcon?suIcon.i192:suLetter(name,192),i512:suIcon?suIcon.i512:suLetter(name,512)};
+    const o={name,custom:!!suIcon,i192:suIcon?suIcon.i192:suLetter(name,192),i512:suIcon?suIcon.i512:suLetter(name,512),i64:suIcon?suIcon.i64:undefined};
     try{ store.setItem("bo_app",JSON.stringify(o)); }catch(e){ $("#suErr").textContent="No cabe en la memoria del móvil. Prueba con otra imagen."; return false; }
     try{ caches.open("bo-meta").then(c=>c.put(new Request(location.origin+"/__meta"),new Response(JSON.stringify({n:name,i:o.i192}),{headers:{"content-type":"application/json"}}))).catch(()=>{}); }catch(e){}   // el aviso del móvil usa también este nombre
   }
-  applyDisguise(true); return true;
+  applyDisguise(true); suCarry(); return true;
 }
 function suNext(){ if(!suSave()) return; suI++; suRender(); }
 function suDefault(){ $("#suName").value=""; suIcon=null; suPrev(); suNext(); }
