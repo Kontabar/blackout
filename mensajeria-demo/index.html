@@ -15,6 +15,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Sigilo</title>
 <script>
+/* La app instalada se abre desde la pantalla de inicio con la dirección que le dejamos al instalarla (?c=…): ahí viajan la invitación y el nombre elegidos. */
+(function(){ try{
+  var m=(location.search||"").match(/[?&]c=([^&]*)/);
+  if(m){ var c=decodeURIComponent(m[1]); history.replaceState(null,"",location.pathname+(c?"#"+c:"")); }
+}catch(e){} })();
 /* Nombre e imagen de la app que elige la persona (para que cueste más encontrarla). Se guarda solo en el móvil (bo_app). */
 function applyDisguise(brand){
   try{
@@ -24,17 +29,16 @@ function applyDisguise(brand){
     document.title=name;
     var t=q('meta[name="apple-mobile-web-app-title"]'); if(t) t.setAttribute("content",name);
     var ai=q('link[rel="apple-touch-icon"]'), fi=q('link[rel="icon"]'), mf=q('link[rel="manifest"]');
-    if(custom&&a.i192){
-      if(ai) ai.href=a.i192; if(fi) fi.href=a.i192;
-      var o=location.origin+"/";
-      var m={id:"/",name:name,short_name:name.slice(0,12),start_url:o,scope:o,display:"standalone",orientation:"portrait",background_color:"#0e0e0d",theme_color:"#0e0e0d",
-        icons:[{src:a.i192,sizes:"192x192",type:"image/png",purpose:"any"},{src:a.i512||a.i192,sizes:"512x512",type:"image/png",purpose:"any"}]};
+    var o=location.origin+"/", carry=(location.hash||"").replace(/^#/,"");
+    if(custom&&a.i192){ if(ai) ai.href=a.i192; if(fi) fi.href=a.i192; }
+    else{ if(ai) ai.href="icon-180.png"; if(fi) fi.href="icon-180.png"; }
+    if((custom&&a.i192)||carry){
+      var ic=(custom&&a.i192)?[{src:a.i192,sizes:"192x192",type:"image/png",purpose:"any"},{src:a.i512||a.i192,sizes:"512x512",type:"image/png",purpose:"any"}]:[{src:o+"icon-180.png",sizes:"180x180",type:"image/png",purpose:"any"}];
+      var m={id:"/",name:name,short_name:name.slice(0,12),start_url:o+(carry?"?c="+encodeURIComponent(carry):""),scope:o,display:"standalone",orientation:"portrait",background_color:"#0e0e0d",theme_color:"#0e0e0d",icons:ic};
       if(window._bm) try{ URL.revokeObjectURL(window._bm); }catch(e){}
       window._bm=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));
       if(mf) mf.href=window._bm;
-    }else{
-      if(ai) ai.href="icon-180.png"; if(fi) fi.href="icon-180.png"; if(mf) mf.href="manifest.webmanifest";
-    }
+    }else{ if(mf) mf.href="manifest.webmanifest"; }
     if(brand){
       var w=document.querySelectorAll(".wordmark"); for(var i=0;i<w.length;i++) w[i].textContent=name;
       var sp=q("#splash .tag"); if(sp) sp.style.visibility=custom?"hidden":"";
@@ -710,6 +714,10 @@ applyDisguise(false);
         <div class="hint" id="suPinErr" style="color:var(--rojo)"></div>
         <button class="btn" onclick="suPins()">Guardar y continuar</button>
         <button class="btn sec" onclick="suSkipPin()">Saltar por ahora</button>
+        <div id="suInvBox" style="display:none;margin-top:14px">
+          <div class="hint" style="margin-top:0">¿Te han enviado un enlace o un código de invitación? Pégalo aquí y, al terminar, tu contacto aparecerá solo. Si no lo tienes, ignora esto.</div>
+          <input class="fld" id="suInv" type="text" autocomplete="off" placeholder="Pega aquí tu enlace o código">
+        </div>
       </div>
       <div class="box" id="su2b" style="display:none">
         <h3 style="margin:0 0 6px">Ahora, tu PIN señuelo</h3>
@@ -2738,6 +2746,7 @@ function adoptCarry(){
   }catch(e){}
 }
 function suInstSetup(){
+  applyDisguise(false);
   const how=$("#suInstHow");
   how.innerHTML = isIOS
     ? "<b>iPhone:</b> abre este enlace en <b>Safari</b>, toca el botón <b>Compartir</b> ⬆ de la barra de abajo y elige <b>«Añadir a pantalla de inicio»</b>."
@@ -2781,6 +2790,7 @@ function suRender(){
   if(suI>=suSteps.length){ suDone(); return; }   // sin más pasos (p. ej. app ya instalada: solo PIN) se termina
   for(const id of ["su1","su2","su2b","su3","suInst"]) $("#"+id).style.display = id===suSteps[suI] ? "" : "none";
   if(suSteps[suI]==="suInst") suInstSetup();
+  if(suSteps[suI]==="su2" && !suEdit && isStandalone && !/[#&][ai]=/.test(location.hash||"")) $("#suInvBox").style.display="";
   if(suSteps[suI]==="su2") padBuild("padSu2"); if(suSteps[suI]==="su2b") padBuild("padSu2b");
   $("#suTag").textContent = suEdit ? "NOMBRE E IMAGEN" : "PASO "+(suI+1)+" DE "+suSteps.length;
   const sc=$("#scr-setup .scroll"); if(sc) sc.scrollTop=0;
@@ -2793,7 +2803,7 @@ function suSave(){
     try{ store.setItem("bo_app",JSON.stringify(o)); }catch(e){ $("#suErr").textContent="No cabe en la memoria del móvil. Prueba con otra imagen."; return false; }
     try{ caches.open("bo-meta").then(c=>c.put(new Request(location.origin+"/__meta"),new Response(JSON.stringify({n:name,i:o.i192}),{headers:{"content-type":"application/json"}}))).catch(()=>{}); }catch(e){}   // el aviso del móvil usa también este nombre
   }
-  applyDisguise(true); suCarry(); return true;
+  suCarry(); applyDisguise(true); return true;
 }
 function suNext(){ if(!suSave()) return; suI++; suRender(); }
 function suDefault(){ $("#suName").value=""; suIcon=null; suPrev(); suNext(); }
@@ -2817,9 +2827,20 @@ function suSkipPin(){
   suSteps=suSteps.filter(x=>x!=="su2b"); suI++; suRender();   // sin PIN no hay PIN señuelo
 }
 function suSkipFake(){ suI++; suRender(); }
+function suInvTake(){
+  const el=$("#suInv"); if(!el) return; let v=(el.value||"").trim(); if(!v) return;
+  let k="i", c=v;
+  const m=v.match(/[#?&]([ai])=([^&\s]+)/);
+  if(m){ k=m[1]; try{ c=decodeURIComponent(m[2]); }catch(e){ c=m[2]; } }
+  else if(/^BO-/i.test(v)) k="a";
+  if(k==="a"){ try{ redeemCode(c); }catch(e){} }
+  else{ try{ history.replaceState(null,"",location.pathname+"#i="+encodeURIComponent(c)); }catch(e){} }
+  el.value="";
+}
 function suDone(){
   suInited=false;
   if(suEdit){ show("scr-id"); return; }
+  suInvTake();
   setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){}
   renderSecurity(); renderList(); show("scr-list"); handleInviteLink();
 }
