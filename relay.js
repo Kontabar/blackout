@@ -53,7 +53,7 @@ function cfIce() {
   })().finally(() => { cfBusy = null; });
   return cfBusy;
 }
-const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa", "ev", "evk"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
+const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa", "ev", "evk", "vm"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
 const BUF_MAX_BYTES = 150 * 1024 * 1024;
 const bufSz = (d) => 300 + ((d && typeof d.blob === "string" && d.blob.length) || 0);
