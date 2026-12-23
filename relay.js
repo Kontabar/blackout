@@ -56,7 +56,8 @@ function cfIce() {
 const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa", "ev", "evk", "vm"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
 const BUF_MAX_BYTES = 150 * 1024 * 1024;
-const bufSz = (d) => 300 + ((d && typeof d.blob === "string" && d.blob.length) || 0);
+// Tamaño aproximado de lo guardado: TODOS los campos del mensaje cuentan (antes solo «blob» y se podía llenar la memoria con otro campo).
+const bufSz = (d) => { let n = 300; if (d && typeof d === "object") for (const v of Object.values(d)) n += typeof v === "string" ? v.length : (v && typeof v === "object" ? JSON.stringify(v).length : 16); return n; };
 const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now())); // creciente aunque el servidor se reinicie
 
 // ---- Avisos push (sin contenido) -------------------------------------------------
@@ -322,11 +323,13 @@ function rutaLic(req, res, u) {
   // (de la conexión solo se guarda un resumen irreconocible, no la dirección, y se borra a los 30 días).
   if (p === "/lic/prueba" && req.method === "POST") {
     leerJson(req, res, 1024, (o) => {
-      if (!limite(ipc + "p", 20, 60000)) return J(res, 429, { error: "espera" });
+      if (!limite(ipc + "pr", 20, 60000)) return J(res, 429, { error: "espera" });   // clave propia (antes compartía contador con /pago/crear)
       const id = String(o.id || ""); if (id.length < 8 || id.length > 64) return J(res, 400, { error: "formato" });
       if (!lic.exigir) return J(res, 200, { exigir: false });
       for (const [c, L] of Object.entries(lic.codigos)) if (L.plan === "gratis7" && L.rid === id) return J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
-      const n = Date.now(), h = crypto.createHash("sha256").update(lic.salt + ipc).digest("hex").slice(0, 24);
+      // En IPv6 una misma conexión puede cambiar de dirección dentro de su bloque /64: se cuenta el bloque, no la dirección.
+      const m4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ipc), ipb = m4 ? m4[1] : (ipc.includes(":") ? ipc.split(":").slice(0, 4).join(":") : ipc);
+      const n = Date.now(), h = crypto.createHash("sha256").update(lic.salt + ipb).digest("hex").slice(0, 24);
       if (Object.keys(lic.ips).length > 50000) lic.ips = {};
       for (const [k, v] of Object.entries(lic.ips)) { const w = v.filter((t) => t > n - 30 * 864e5); if (w.length) lic.ips[k] = w; else delete lic.ips[k]; }
       const lst = lic.ips[h] || [];
@@ -400,7 +403,7 @@ function rutaLic(req, res, u) {
   if (p === "/pago/crear" && req.method === "POST") {
     leerJson(req, res, 1024, (o) => {
       if (!PAGO_ON) return J(res, 503, { error: "pago-no-activo" });
-      if (!limite(ipc + "p", 10, 60000)) return J(res, 429, { error: "espera" });
+      if (!limite(ipc + "pg", 10, 60000)) return J(res, 429, { error: "espera" });
       const plan = o.plan; if (!["m1", "m6", "m12"].includes(plan) || !(PRECIOS[plan] > 0)) return J(res, 400, { error: "plan" });
       if (o.consent !== true) return J(res, 400, { error: "consentimiento" }); // sin la casilla de acceso inmediato / desistimiento no se cobra
       const f = new URLSearchParams({

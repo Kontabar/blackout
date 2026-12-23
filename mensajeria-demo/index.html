@@ -229,7 +229,32 @@ applyDisguise(false);
   .agday{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gris);margin:18px 4px 2px}
   #agBanner{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));top:calc(10px + env(safe-area-inset-top));z-index:95;display:none;flex-direction:column;gap:8px}
   #agBanner.on{display:flex}
-  #agBanner .agn{background:var(--tarjeta2);border:1.5px solid var(--dorado);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px}
+  #agBanner .agn{background:var(--tarjeta2);border:1.5px solid var(--dorado);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:15px;position:relative;overflow:hidden}
+  /* Tipos de cita: de amor (corazones), reunión (de ordenadores) y de amigos (de fiesta) */
+  .agk{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .agk button{flex:1 1 44%;border:1.5px solid var(--borde);background:var(--tarjeta2);color:var(--texto);border-radius:14px;padding:11px 10px;font:700 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+  .agk button.on{border-color:var(--dorado);box-shadow:0 0 0 2px rgba(var(--glow),.25)}
+  .agk button.k-love.on{border-color:#ff6b9a;background:linear-gradient(135deg,rgba(255,107,154,.26),rgba(255,64,110,.1))}
+  .agk button.k-work{font-family:ui-monospace,Menlo,Consolas,monospace}.agk button.k-work.on{border-color:#3dff9a;background:#06130c;color:#3dff9a}
+  .agk button.k-fr.on{border-color:#ffb347;background:linear-gradient(135deg,rgba(255,179,71,.26),rgba(255,92,162,.16))}
+  .agi.k-love{border-color:#ff6b9a;background:linear-gradient(135deg,rgba(255,107,154,.18),var(--tarjeta))}.agi.k-love .agt{color:#ff86ad}
+  .agi.k-work{border-color:#2fbf7a;background:#06120b;font-family:ui-monospace,Menlo,Consolas,monospace}.agi.k-work .agt{color:#3dff9a}.agi.k-work .agm small{color:#58b883}
+  .agi.k-fr{border-color:#ffb347;background:linear-gradient(135deg,rgba(255,179,71,.18),rgba(255,92,162,.1),var(--tarjeta))}.agi.k-fr .agt{color:#ffc06b}
+  #agBanner .agn.k-love{border-color:#ff6b9a;background:linear-gradient(135deg,#43132b,#1d0a14)}
+  #agBanner .agn.k-work{border-color:#3dff9a;background:#050d08;font-family:ui-monospace,Menlo,Consolas,monospace;color:#9dffc9}
+  .agn .cur{color:#3dff9a;animation:agblink 1s steps(1) infinite}
+  #agBanner .agn.k-fr{border-color:#ffb347;background:linear-gradient(135deg,#3b2410,#2a1030)}
+  #agdet .sheet-card.ag-love{background:linear-gradient(160deg,#3d1228,#1a0a12 70%);border-color:#ff6b9a}
+  #agdet .sheet-card.ag-work{background:#040b06;border-color:#2fbf7a;font-family:ui-monospace,Menlo,Consolas,monospace;color:#9dffc9}
+  #agdet .sheet-card.ag-work h3::before{content:"> ";color:#3dff9a}#agdet .sheet-card.ag-work p{color:#58b883}
+  #agdet .sheet-card.ag-fr{background:linear-gradient(160deg,#3b2410,#26102c 75%);border-color:#ffb347}
+  #agdet .sheet-card{position:relative;overflow:hidden}
+  .agfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .agfx i{position:absolute;bottom:-18px;font-style:normal;font-size:18px;opacity:0;animation:agrise 3.2s ease-in infinite}
+  @keyframes agrise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.9}100%{transform:translateY(-130px) scale(1.15) rotate(12deg);opacity:0}}
+  @keyframes agblink{50%{opacity:0}}
+  #agdet .sheet-card>*:not(.agfx){position:relative}
+  .agsel{width:100%;margin:6px 0 4px}
   .stav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
   .stav b{font-weight:800}.stav .i{width:24px;height:24px;color:var(--dorado)}
   .sti.none .stav{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde);border:0}
@@ -528,7 +553,7 @@ applyDisguise(false);
       </div>
       <span id="connDot" class="pill wait"><i></i>Conectando</span>
       <button class="ic" id="meBtn" title="Mi foto de perfil" aria-label="Mi foto de perfil" onclick="pfOpenMe('scr-list')"><span class="meav" id="meAv"></span></button>
-      <button class="ic" id="lockBtn" title="Bloquear ahora" aria-label="Bloquear ahora" onclick="lockNow()" style="display:none"><svg class="i"><use href="#i-lock"/></svg></button>
+      <button class="ic" id="lockBtn" title="Bloquear ahora" aria-label="Bloquear ahora" onclick="lockNow(true)" style="display:none"><svg class="i"><use href="#i-lock"/></svg></button>
       <button class="ic" id="bellBtn" title="Activar avisos" onclick="enablePush()" style="display:none"><svg class="i"><use href="#i-bell"/></svg></button>
     </div>
     <div class="installbar" id="installbar">
@@ -581,6 +606,7 @@ applyDisguise(false);
           <button class="it" type="button" onclick="closeAtt();document.getElementById('photo').click()"><svg class="i"><use href="#i-camera"/></svg>Foto</button>
           <button class="it" type="button" onclick="closeAtt();lsOpen()"><svg class="i"><use href="#i-pin"/></svg>Ubicación</button>
           <button class="it" type="button" onclick="attEmotes()"><svg class="i"><use href="#i-smile"/></svg>Emotes grandes</button>
+          <button class="it" type="button" onclick="closeAtt();agFromChat()"><svg class="i"><use href="#i-cal"/></svg>Cita o reunión</button>
           <button class="it" type="button" onclick="attVoice()"><svg class="i"><use href="#i-mic"/></svg>Voz de los audios</button>
         </div>
         <div id="atte" style="display:none"></div>
@@ -1080,10 +1106,11 @@ applyDisguise(false);
     <div class="sheet-card">
       <div class="grip"></div>
       <h3 id="agTitleH">Nuevo recordatorio o cita</h3>
-      <input class="fld" id="agT" maxlength="80" autocomplete="off" placeholder="¿Qué tienes que hacer?">
-      <div style="display:flex;gap:8px"><input class="fld" id="agD" type="date"><input class="fld" id="agH" type="time"></div>
+      <div id="agKbox"><div class="label">¿Qué tipo es?</div><div class="agk" id="agK"></div></div>
+      <input class="fld" id="agT" maxlength="80" autocomplete="off" placeholder="¿Qué tienes que hacer?" style="margin-top:10px">
+      <div id="agDbox" style="display:flex;gap:8px"><input class="fld" id="agD" type="date"><input class="fld" id="agH" type="time"></div>
       <div id="agWbox"><div class="label" style="margin-top:12px">Con quién</div><select class="fld" id="agW" style="margin-top:6px"></select></div>
-      <div id="agLbox"><div class="label" style="margin-top:12px">Avisarme</div><select class="fld" id="agL" style="margin-top:6px"><option value="0">A la hora</option><option value="10">10 minutos antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div>
+      <div id="agLbox"><div class="label" style="margin-top:12px">Avisarme</div><select class="fld" id="agL" style="margin-top:6px"><option value="0">A la hora</option><option value="5">5 minutos antes</option><option value="10">10 minutos antes</option><option value="15">15 minutos antes</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="1440">1 día antes</option><option value="2880">2 días antes</option></select></div>
       <div class="hint" id="agErr" style="color:var(--rojo)"></div>
       <button class="btn" onclick="agSaveForm()">Guardar</button>
       <button class="btn sec" onclick="agClose()">Cancelar</button>
@@ -1490,7 +1517,12 @@ async function dec(key,blob){
   return new TextDecoder().decode(pt);
 }
 
+let addBusy=false;   // un doble toque con un código corto gastaba el código en el primero y daba error en el segundo
 async function addContact(){
+  if(addBusy) return; addBusy=true;
+  try{ await addContact0(); }finally{ addBusy=false; }
+}
+async function addContact0(){
   if(decoy){ idstatus("Sin conexión: no se puede añadir ahora."); return; }
   let raw=$("#peercode").value.trim();
   const customAlias=$("#peeralias").value.trim();
@@ -1515,7 +1547,9 @@ async function addContact(){
   try{
     const key=await deriveKey(memberPub);
     const alias=customAlias||(verified?("✓ "+(orgName||"Verificado")):"Contacto nuevo");
-    contacts.set(memberPub,{alias,named:!!customAlias||verified,routingId:await rid(memberPub),key,msgs:[],unread:0,verified});
+    const rid0=await rid(memberPub);
+    if(contacts.has(memberPub)){ idstatus("Ya tienes a esta persona."); openChat(memberPub); return; }   // la otra persona pudo añadirte justo ahora: no se pisa su contacto
+    contacts.set(memberPub,{alias,named:!!customAlias||verified,routingId:rid0,key,msgs:[],unread:0,verified});
     const rc=contacts.get(memberPub); setTimeout(()=>{ try{ stResend(); }catch(e){} },2500);
     fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:rc.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{});
     $("#peercode").value="";$("#peeralias").value="";
@@ -1643,7 +1677,7 @@ function renderMessages(){
       const bt=document.createElement("span"); bt.className="bt";
       if(m.aud){ bt.appendChild(voiceEl(m)); }
       else if(m.loc){ /* se pinta más abajo (locPaint) en cada vuelta: la ubicación en directo cambia */ }
-      else if(m.img){ bt.innerHTML='<img class="photo" src="'+m.img+'" oncontextmenu="return false">'; } else bt.textContent=m.text;
+      else if(m.img){ const im=document.createElement("img"); im.className="photo"; im.oncontextmenu=()=>false; if(CH_IMG.test(m.img)) im.src=m.img; bt.appendChild(im); } else bt.textContent=m.text;   // por DOM y con la foto validada: nada de lo que mande otro móvil se interpreta como código
       const mt=document.createElement("div"); mt.className="meta";
       d.appendChild(bt); d.appendChild(mt); fresh.push([d,m]);
     }else if(stage>d._stage){ changed.push([d,m,stage]); d._stage=stage; }
@@ -1693,6 +1727,7 @@ async function sendMsg(forced){
   if(!cur||decoy){return;}
   const own=typeof forced==="string";   // un emote enviado desde el menú: no toca lo que estés escribiendo
   const text=(own?forced:$("#msg").value).trim(); if(!text)return;
+  if(!own) $("#msg").value="";   // se vacía ya: un doble toque en «enviar» no manda el mensaje dos veces
   sndSend(); clearTimeout(tyIdle); if(!own) tySend(0);
   const pub=cur, c=contacts.get(pub);
   const id=crypto.randomUUID();
@@ -2183,8 +2218,9 @@ const okNum=(x,a,b)=>typeof x==="number"&&isFinite(x)&&x>=a&&x<=b;
 function parseLoc(s){
   try{
     const o=JSON.parse(s); if(!o||!okNum(o.lat,-90,90)||!okNum(o.lon,-180,180)) return null;
-    const until=okNum(o.until,0,9e15)?o.until:0;
-    return {lat:o.lat,lon:o.lon,acc:okNum(o.acc,0,1e6)?Math.round(o.acc):0,ts:okNum(o.ts,0,9e15)?o.ts:Date.now(),live:!!o.live&&until>Date.now()-60000,until,end:!!o.end};
+    const now=Date.now();   // fechas acotadas: una ubicación «en directo» ajena no puede quedarse viva para siempre
+    const until=okNum(o.until,0,now+9*3600e3)?o.until:0;
+    return {lat:o.lat,lon:o.lon,acc:okNum(o.acc,0,1e6)?Math.round(o.acc):0,ts:okNum(o.ts,0,now+300000)?o.ts:now,live:!!o.live&&until>Date.now()-60000,until,end:!!o.end};
   }catch(e){ return null; }
 }
 function locLiveNow(m){
@@ -2217,8 +2253,8 @@ function lsOpen(){ if(!cur||decoy) return; $("#lstatus").textContent=""; $("#lsh
 function lsClose(){ $("#lsheet").classList.remove("on"); }
 function lsStatus(t){ $("#lstatus").textContent=t||""; }
 const posPayload=(p,live,until,end)=>({lat:R5(p.coords.latitude),lon:R5(p.coords.longitude),acc:Math.round(p.coords.accuracy||0),ts:Date.now(),live:!!live,until:until||0,end:!!end});
-async function sendLoc(payload){
-  const pub=cur, c=contacts.get(pub); if(!c||decoy||!me) return null;
+async function sendLoc(payload,toPub){
+  const pub=toPub||cur, c=contacts.get(pub); if(!c||decoy||!me) return null;   // al chat donde se pidió, aunque mientras tanto hayas abierto otro
   sndSend(); const id=crypto.randomUUID();
   const blob=await enc(c.key,JSON.stringify(payload));
   if(payload.live) liveShares.set(id,{pub,until:payload.until,wid:null,t:Date.now(),lat:payload.lat,lon:payload.lon,acc:payload.acc});
@@ -2228,20 +2264,25 @@ async function sendLoc(payload){
     const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"m",t:"loc",id,from:me.pubB64,blob}})});
     msg.status = r.ok ? sendStatus(await r.text()) : r.status===402 ? "acceso caducado ⚠" : "no enviado ⚠";
     if(r.status===402) checkLic();
-  }catch(e){ msg.status="no enviado ⚠"; }
+    if(!r.ok) liveShares.delete(id);   // si el mensaje no salió, no se sigue emitiendo la posición a nadie
+  }catch(e){ msg.status="no enviado ⚠"; liveShares.delete(id); }
   if(cur===pub) renderMessages(); renderList();
   return id;
 }
+let locBusy=false;   // un solo envío de ubicación a la vez (un doble toque creaba dos)
 async function locSendNow(){
+  if(locBusy) return; const pub=cur; if(!pub) return; locBusy=true;
   lsStatus("Buscando tu posición…");
-  try{ const p=await getPos(); lsClose(); await sendLoc(posPayload(p,false)); }catch(e){ lsStatus(locErr(e)); }
+  try{ const p=await getPos(); lsClose(); await sendLoc(posPayload(p,false),pub); }catch(e){ lsStatus(locErr(e)); }
+  locBusy=false;
 }
 async function locLive(ms){
-  const pub=cur; if(!pub||decoy) return;
+  const pub=cur; if(!pub||decoy||locBusy) return; locBusy=true;
   lsStatus("Buscando tu posición…");
-  let p; try{ p=await getPos(); }catch(e){ lsStatus(locErr(e)); return; }
+  let p; try{ p=await getPos(); }catch(e){ lsStatus(locErr(e)); locBusy=false; return; }
   lsClose();
-  const id=await sendLoc(posPayload(p,true,Date.now()+ms)); if(!id) return;
+  let id=null; try{ id=await sendLoc(posPayload(p,true,Date.now()+ms),pub); }finally{ locBusy=false; }
+  if(!id) return;
   const s=liveShares.get(id); if(!s) return;
   try{ s.wid=navigator.geolocation.watchPosition(q=>liveTick(id,q),()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:30000}); }catch(e){}
   wakeSync();
@@ -2469,16 +2510,28 @@ function renderOrg(){
   $("#inviteonly").checked=inviteOnly;
 }
 
+// Todo lo que llega del otro móvil es dato no fiable: fotos con formato estricto e identificadores con forma de identificador.
+const CH_IMG=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/, CH_ID=/^[A-Za-z0-9_-]{8,64}$/;
+// Crea el contacto una sola vez aunque lleguen varios mensajes seguidos del mismo desconocido (antes el segundo pisaba al primero y se perdía un mensaje).
+const _mkContact=new Map();
+async function ensureContact(from){
+  if(contacts.has(from)) return contacts.get(from);
+  let p=_mkContact.get(from);
+  if(!p){
+    p=(async()=>{ const r=await rid(from), k=await deriveKey(from); if(!contacts.has(from)) contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:r,key:k,msgs:[],unread:0}); return contacts.get(from); })().finally(()=>{ _mkContact.delete(from); });
+    _mkContact.set(from,p);
+  }
+  return p;
+}
 async function handle(d){
   if(d.k==="m"){
     const from=d.from;
-    if(!contacts.has(from)){
-      contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
-    }
-    const c=contacts.get(from);
+    const c=await ensureContact(from);
     let payload; try{ payload=await dec(c.key,d.blob); }catch(e){ payload=""; }
-    const m={id:d.id,dir:"in",read:false,ts:Date.now()};
-    if(d.t==="img") m.img=payload;
+    const mid=(typeof d.id==="string"&&CH_ID.test(d.id))?d.id:"x-"+crypto.randomUUID();
+    if(c.msgs.some(x=>x.id===mid)) return;   // el mismo mensaje dos veces (reenvío del relay): se ignora
+    const m={id:mid,dir:"in",read:false,ts:Date.now()};
+    if(d.t==="img"){ if(typeof payload==="string"&&payload.length<3200000&&CH_IMG.test(payload)) m.img=payload; else m.text="[foto que no se pudo abrir]"; }
     else if(d.t==="aud"){ m.aud=parseAudio(payload); if(!m.aud) m.text="[audio que no se pudo abrir]"; }
     else if(d.t==="loc"){ m.loc=parseLoc(payload); if(m.loc) m.text="📍 Ubicación"; else m.text="[ubicación que no se pudo abrir]"; }
     else m.text=payload||"[no se pudo descifrar]";
@@ -2495,8 +2548,8 @@ async function handle(d){
   }
   else if(d.k==="hi"){
     const from=d.from;
-    if(from && from!==me.pubB64 && !contacts.has(from)){
-      contacts.set(from,{alias:"Contacto nuevo",named:false,routingId:await rid(from),key:await deriveKey(from),msgs:[],unread:0});
+    if(typeof from==="string" && from && from!==me.pubB64 && !contacts.has(from)){
+      await ensureContact(from);
       renderList(); setTimeout(()=>{ try{ stResend(); }catch(e){} },1500);
     }
   }
@@ -2510,7 +2563,7 @@ async function handle(d){
   else if(d.k==="ev"||d.k==="evk"){ onEv(d); }
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
-    const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
+    const c=contacts.get(pub); const m=c&&c.msgs.find(x=>x.id===d.id);
     if(m){ m.stage=2; if(cur===pub)renderMessages(); if(m.loc&&locActive(m)) locHold(pub,m); else if(!m.aud||d.l) scheduleDelete(pub,d.id); }
   }
 }
@@ -2531,9 +2584,13 @@ document.addEventListener("visibilitychange",onBackVisible);
 window.addEventListener("pageshow",onBackVisible);
 async function markRead(pub,m){
   if(m.read)return; m.read=true;
-  const c=contacts.get(pub);
-  await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
-    body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64}})});
+  const c=contacts.get(pub); if(!c) return;
+  // El acuse de lectura se reintenta unas veces si falla la red; pase lo que pase, el mensaje se borra aquí (promesa de «se borra al leer»).
+  for(let i=0;i<4;i++){
+    try{ const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64}})}); if(r.status!==429&&r.status<500) break; }catch(e){}
+    await new Promise(r=>setTimeout(r,3000));
+    if(!contacts.has(pub)) return;
+  }
   if(m.aud) return;   // un audio se borra 15 s después de oírlo entero, no al abrir el chat
   if(m.loc&&locActive(m)){ locHold(pub,m); return; }   // ubicación en directo: se queda en el chat mientras la persona la comparta
   if(cur===pub){m.vanishing=true;renderMessages();}
@@ -2556,7 +2613,7 @@ function locHold(pub,m){
   },3000);
 }
 function scheduleDelete(pub,id){
-  const el=document.querySelector('.msg[data-id="'+id+'"]');
+  let el=null; for(const x of document.querySelectorAll(".msg")) if(x.dataset.id===id){ el=x; break; }   // sin construir selectores con el identificador
   const ms=vanMs(pub);
   if(el){ el.style.animationDuration=(ms/1000)+"s"; el.classList.add("vanishing"); }
   const go=()=>{
@@ -2833,8 +2890,9 @@ function addSys(pub,text){
 async function onCallSignal(d){
   if(d.sub==="offer"){
     if(locked||decoy) return;
-    if(!contacts.has(d.from)){ contacts.set(d.from,{alias:"Contacto nuevo",named:false,routingId:await rid(d.from),key:await deriveKey(d.from),msgs:[],unread:0}); renderList(); }
-    const age=d.t?Date.now()-d.t:Infinity;
+    if(typeof d.from!=="string"||!d.from) return;
+    if(!contacts.has(d.from)){ await ensureContact(d.from); renderList(); }
+    const age=(typeof d.t==="number"&&isFinite(d.t))?Math.max(0,Date.now()-d.t):Infinity;
     if(age>OFFER_FRESH_MS){ addSys(d.from,"📞 Llamada perdida"); return; }          // llegó cuando ya habían colgado
     if(pc||incomingOffer||callRole){                                               // ya estamos en otra llamada
       const r=contacts.get(d.from).routingId;
@@ -2927,7 +2985,10 @@ function attachSwipe(w,row,onOpen){
 let delPub=null;
 function askDelete(pub){ const c=contacts.get(pub); if(!c) return; delPub=pub; $("#delTitle").textContent="¿Borrar a "+c.alias+"?"; $("#delsheet").classList.add("on"); }
 function closeDelete(){ $("#delsheet").classList.remove("on"); delPub=null; closeRow(); }
-function confirmDelete(){ if(delPub){ contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); pfSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
+function confirmDelete(){ if(delPub){
+  for(const [id,s] of [...liveShares]) if(s.pub===delPub) liveStop(id,false);          // ubicaciones en directo hacia esa persona: se paran (y se apaga el GPS)
+  { const c0=contacts.get(delPub); if(c0) for(const m of c0.msgs) outIndex.delete(m.id); }
+  contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); pfSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
 // Teclado del móvil: ajusta el alto a la parte realmente visible para que la caja de escribir no quede tapada
 if(window.visualViewport){
   const fit=()=>{
@@ -3002,7 +3063,10 @@ function pinSetup(mode){
   $("#pinsheet").classList.add("on"); padBuild("padSheet");
 }
 function pinSheetClose(){ $("#pinsheet").classList.remove("on"); $("#pinNew").value=""; $("#pinNew2").value=""; }
-async function pinApply(mode,a,b){
+// Un doble toque no puede crear dos llaves de notas distintas (la segunda dejaría estados, perfil, agenda y notas imposibles de abrir): la segunda llamada espera a la primera.
+let pinApplyP=null;
+function pinApply(mode,a,b){ if(pinApplyP) return pinApplyP; pinApplyP=pinApply0(mode,a,b).finally(()=>{ pinApplyP=null; }); return pinApplyP; }
+async function pinApply0(mode,a,b){
   if(!pinOk(a)) return "Usa de 4 a 8 números.";
   if(a!==b) return "Los dos PIN no coinciden.";
   try{
@@ -3088,13 +3152,19 @@ async function fidUnlock(silent){
   try{
     const prf=await fidGet(F.id,F.s);
     const raw=await openRaw(await fidWrapKey(prf),F.w);
-    await unlockReal(raw);
+    if(locked&&!pinBusy) await unlockReal(raw);   // si mientras esperaba la cara ya se entró con el PIN (real o señuelo), no se pisa nada
   }catch(e){
     msg.textContent = silent===true ? "" : fidCancelled(e) ? "Face ID cancelado. Toca el botón o escribe tu PIN." : "No se pudo usar Face ID. Escribe tu PIN.";
   }
   fidBusy=false;
 }
+// Un doble toque en «Entrar» no puede ejecutar el desbloqueo dos veces (con el PIN señuelo, la segunda vez guardaba los contactos reales como una lista vacía y se perdían).
+let pinBusy=false;
 async function pinUnlock(){
+  if(pinBusy) return; pinBusy=true;
+  try{ await pinUnlock0(); }finally{ pinBusy=false; }
+}
+async function pinUnlock0(){
   const inp=$("#pinInput"), pin=inp.value, msg=$("#pinMsg");
   let f={n:0,t:0}; try{ f=JSON.parse(store.getItem("bo_pinf")||'{"n":0,"t":0}'); }catch(e){}
   const wait=(f.t||0)-Date.now(); if(wait>0){ msg.textContent="Espera "+Math.ceil(wait/1000)+" s para volver a probar."; return; }
@@ -3124,7 +3194,7 @@ async function pinUnlock(){
   document.body.classList.toggle("decoy",decoy);
   renderList(); renderSecurity(); show("scr-list");
 }
-function lockNow(){
+function lockNow(manual){   // manual = lo pulsó la persona: no se pide Face ID sola (si no, el botón «Bloquear» no bloquearía nada)
   if(!hasPin()) return;
   flushNote(); cancelRec(); stopPlay(); stClose(); stComposeClose(); stReset(); pfReset(); pfD=null; pfLightClose();
   if(pc) hangup(true); else if(incomingOffer) rejectCall(); callHide();
@@ -3133,8 +3203,11 @@ function lockNow(){
   $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
   for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
   show("scr-pin"); renderStrip(); fidUI();
-  if(fidHas()) setTimeout(()=>fidUnlock(true),400);   // si el móvil lo permite sin tocar, pide Face ID solo; si no, queda el botón
+  if(fidHas()&&manual!==true) setTimeout(()=>fidUnlock(true),400);   // si el móvil lo permite sin tocar, pide Face ID solo; si no, queda el botón
 }
+// Al salir de la app se guarda ya lo último escrito en la nota (antes dependía de un temporizador que el sistema podía matar)
+document.addEventListener("visibilitychange",()=>{ if(document.hidden&&noteId){ clearTimeout(saveT); saveNotes(); } });
+window.addEventListener("pagehide",()=>{ if(noteId){ clearTimeout(saveT); saveNotes(); } });
 document.addEventListener("visibilitychange",()=>{
   if(!hasPin()) return;
   const al=getAutolock();
@@ -3725,12 +3798,16 @@ function suCustom(){ suSteps=["su1","suInst"]; suI=0; suRender(); }   // nombre/
 function suNext(){ if(!suSave()) return; suI++; suRender(); }
 function suDefault(){ $("#suName").value=""; suIcon=null; suPrev(); suNext(); }
 function suCancel(){ suInited=false; show("scr-id"); }
+let suPinsBusy=false;
 async function suPins(){
-  const e=$("#suPinErr"); e.textContent="";
-  const a=$("#pinA").value, b=$("#pinB").value;
-  if(!a&&!b){ e.textContent="Marca tu PIN y repítelo, o pulsa «Saltar por ahora»."; return; }
-  const r=await pinApply("real",a,b); if(r){ e.textContent=r; padBuild("padSu2"); for(const id of ["pinA","pinB"]) $("#"+id).value=""; return; }
-  renderSecurity(); suI++; suRender();
+  if(suPinsBusy) return; suPinsBusy=true;
+  try{
+    const e=$("#suPinErr"); e.textContent="";
+    const a=$("#pinA").value, b=$("#pinB").value;
+    if(!a&&!b){ e.textContent="Marca tu PIN y repítelo, o pulsa «Saltar por ahora»."; return; }
+    const r=await pinApply("real",a,b); if(r){ e.textContent=r; padBuild("padSu2"); for(const id of ["pinA","pinB"]) $("#"+id).value=""; return; }
+    renderSecurity(); suI++; suRender();
+  }finally{ suPinsBusy=false; }
 }
 async function suPinsFake(){
   const e=$("#suPinErr2"); e.textContent="";
@@ -3796,28 +3873,53 @@ function agSync(){   // manda al servidor solo las horas de aviso (sin texto)
   fetch(API+"/agenda",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId,tok:agTok(),at})})
     .then(r=>{ if(r.ok){ try{ store.setItem("bo_agsent","1"); }catch(e){} } else if(r.status===404&&!agRetry){ agRetry=setTimeout(()=>{ agRetry=0; agSync(); },20000); } }).catch(()=>{});
 }
-function agNote(html,keep){
-  const box=$("#agBanner"); if(!box) return;
-  const d=document.createElement("div"); d.className="agn"; d.innerHTML=html+'<button class="btn" style="margin-top:10px">Vale</button>';
+/* Tipos de cita. Cada tipo cambia los textos, los colores y los adornos (corazones, «ordenador» o fiesta). Todo lo que se pinta aquí
+   ya viene escapado: «w» (quién) y «t» (título) pasan por esc() antes de llegar. El tipo viaja cifrado con la cita; el servidor no lo ve. */
+const AG_K={
+  other:{ic:"📅",chip:"📅 Otro",fx:[],
+    inv:(w,t)=>"📅 <b>"+w+"</b> te propone una cita: "+t, ok:(w,t)=>"✅ <b>"+w+"</b> ha aceptado: "+t, no:(w,t)=>"❌ <b>"+w+"</b> ha cancelado o rechazado: "+t,
+    mv:(w,t)=>"🕒 <b>"+w+"</b> propone otra hora para «"+t+"»", due:t=>"⏰ <b>"+t+"</b>", yes:"Aceptar", alt:"Proponer otra hora", nope:"Rechazar"},
+  love:{ic:"❤️",chip:"❤️ Cita de amor",fx:["💗","💖","💕","💞","❤️","💘"],
+    inv:(w,t)=>"💘 <b>"+w+"</b> te invita a una cita ❤️ <b>"+t+"</b>", ok:(w,t)=>"💖 <b>"+w+"</b> ha dicho que SÍ a vuestra cita ❤️ "+t, no:(w,t)=>"💔 <b>"+w+"</b> no puede esta vez: "+t,
+    mv:(w,t)=>"🕒 <b>"+w+"</b> propone otra hora para vuestra cita 💕 «"+t+"»", due:t=>"💕 Es la hora de tu cita ❤️ <b>"+t+"</b>", yes:"Aceptar 💖", alt:"Proponer otra hora 🕒", nope:"No puedo 💔"},
+  work:{ic:"💻",chip:"💻 Reunión",fx:["0","1","💻","{ }","1","0"],
+    inv:(w,t)=>"&gt; NUEVA_REUNIÓN de <b>"+w+"</b>: "+t+' <span class="cur">▌</span>', ok:(w,t)=>"&gt; REUNIÓN_CONFIRMADA ✔ <b>"+w+"</b>: "+t, no:(w,t)=>"&gt; REUNIÓN_CANCELADA ✖ <b>"+w+"</b>: "+t,
+    mv:(w,t)=>"&gt; REPROGRAMAR: <b>"+w+"</b> propone otra hora «"+t+"»", due:t=>"&gt; REUNIÓN_PRÓXIMA ⏱ <b>"+t+'</b> <span class="cur">▌</span>', yes:"[ ACEPTAR ]", alt:"[ REPROGRAMAR ]", nope:"[ RECHAZAR ]"},
+  fr:{ic:"🎉",chip:"🎉 Plan con amigos",fx:["🎉","🎈","🥳","🍻","✨","🍕"],
+    inv:(w,t)=>"🎉 <b>"+w+"</b> te propone un plan: "+t, ok:(w,t)=>"🥳 <b>"+w+"</b> se apunta: "+t, no:(w,t)=>"😅 <b>"+w+"</b> esta vez no puede: "+t,
+    mv:(w,t)=>"🕒 <b>"+w+"</b> propone cambiar la hora del plan «"+t+"»", due:t=>"🎉 ¡Hoy toca plan con amigos! <b>"+t+"</b>", yes:"¡Me apunto! 🎉", alt:"Otra hora", nope:"Esta vez no 😅"}
+};
+const agKy=e=>(e&&typeof e.ky==="string"&&Object.prototype.hasOwnProperty.call(AG_K,e.ky))?e.ky:"other";
+const agClsK=ky=>ky==="love"?"k-love":ky==="work"?"k-work":ky==="fr"?"k-fr":"";
+function agFx(el,ky){   // adornos que suben (corazones, bits, confeti); se omiten si tienes el movimiento reducido
+  const k=AG_K[ky]; if(!k||!k.fx.length) return; try{ if(REDUCED()) return; }catch(e){}
+  const box=document.createElement("div"); box.className="agfx";
+  for(let i=0;i<9;i++){ const s=document.createElement("i"); s.textContent=k.fx[i%k.fx.length]; s.style.left=(5+i*10.5)+"%"; s.style.animationDelay=(i*0.35)+"s"; s.style.fontSize=(14+(i*7)%10)+"px"; box.appendChild(s); }
+  el.prepend(box);
+}
+function agNote(html,ky){
+  const box=$("#agBanner"); if(!box) return; ky=AG_K[ky]?ky:"other";
+  const d=document.createElement("div"); d.className="agn "+agClsK(ky); d.innerHTML=html+'<button class="btn" style="margin-top:10px">Vale</button>';
   d.querySelector("button").onclick=()=>{ d.remove(); if(!box.children.length) box.classList.remove("on"); };
+  agFx(d,ky);
   box.appendChild(d); box.classList.add("on"); try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){}
 }
 function agBannerClose(){ const box=$("#agBanner"); if(box){ box.innerHTML=""; box.classList.remove("on"); } }
 function agCheck(){
   if(!agLoaded||decoy||locked) return;
   const now=Date.now(); let ch=false;
-  for(const e of AG){ if(e.fired||!(e.st==="own"||e.st==="ok")) continue; const f=e.at-e.lead*60000; if(f<=now){ e.fired=true; ch=true; if(now-f<6*3600e3) agNote('⏰ <b>'+esc(e.t)+'</b><div style="margin-top:4px;color:var(--gris)">'+esc(agFmtDay(e.at)+" · "+agHM(e.at))+(e.with?" · con "+esc(agWho(e)):"")+'</div>'); } }
+  for(const e of AG){ if(e.fired||!(e.st==="own"||e.st==="ok")) continue; const f=e.at-e.lead*60000; if(f<=now){ e.fired=true; ch=true; if(now-f<6*3600e3){ const ky=agKy(e); agNote(AG_K[ky].due(esc(e.t))+'<div style="margin-top:4px;color:var(--gris)">'+esc(agFmtDay(e.at)+" · "+agHM(e.at))+(e.with?" · con "+esc(agWho(e)):"")+'</div>',ky); } } }
   if(ch){ agSave(); if($("#scr-ag").classList.contains("on")) agRender(); }
 }
 async function agSendRaw(pub,obj,kind){
   const c=contacts.get(pub); if(!c) return;
   try{ const blob=await enc(c.key,JSON.stringify(obj)); fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:kind||"ev",from:me.pubB64,blob}})}).catch(()=>{}); }catch(e){}
 }
-function agOut(e,st,at){ e.out={st,at}; e.acked=false; e.lt=Date.now(); agSendRaw(e.with,{id:e.id,t:e.t,at,st}); }
+function agOut(e,st,at){ e.out={st,at}; e.acked=false; e.lt=Date.now(); agSendRaw(e.with,{id:e.id,t:e.t,at,st,ky:agKy(e)}); }
 function agResend(){   // reintenta cada 90 s hasta que la otra persona confirme que lo recibió
   if(!agLoaded||decoy||locked||document.hidden) return;
   const now=Date.now(); let ch=false;
-  for(const e of AG){ if(!e.out||!e.with) continue; if(e.acked){ delete e.out; ch=true; continue; } if(now-(e.lt||0)>90000&&now-e.at<7*864e5){ e.lt=now; agSendRaw(e.with,{id:e.id,t:e.t,at:e.out.at,st:e.out.st}); } }
+  for(const e of AG){ if(!e.out||!e.with) continue; if(e.acked){ delete e.out; ch=true; continue; } if(now-(e.lt||0)>90000&&now-e.at<7*864e5){ e.lt=now; agSendRaw(e.with,{id:e.id,t:e.t,at:e.out.at,st:e.out.st,ky:agKy(e)}); } }
   if(ch) agSave();
 }
 async function onEv(d){
@@ -3828,16 +3930,17 @@ async function onEv(d){
   if(d.k==="evk"){ if(e&&e.with===d.from){ e.acked=true; delete e.out; agSave(); } return; }
   const at=Number(p.at); if(!isFinite(at)||at<=0||at>Date.now()+800*864e5) return;
   const t=String(p.t||"").slice(0,80), who=c.locked&&!foldView?"Contacto":c.alias;
-  let say="";
-  if(p.st==="i"){ if(!e){ if(AG.length>300) return; e={id:p.id,t,at,lead:10,with:d.from,st:"inv",mine:false,fired:false}; AG.push(e); say="📅 <b>"+esc(who)+"</b> te propone una cita: "+esc(t)+"<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
+  let say="", sky="other";
+  if(p.st==="i"){ if(!e){ if(AG.length>300) return; const ky=(typeof p.ky==="string"&&Object.prototype.hasOwnProperty.call(AG_K,p.ky))?p.ky:"other"; e={id:p.id,t,at,lead:10,with:d.from,st:"inv",mine:false,fired:false,ky}; AG.push(e); sky=ky; say=AG_K[ky].inv(esc(who),esc(t))+"<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
   else if(e&&e.with===d.from){
-    if(p.st==="a"){ e.st="ok"; e.at=at; e.cnt=false; e.fired=false; say="✅ <b>"+esc(who)+"</b> ha aceptado: "+esc(e.t); }
-    else if(p.st==="x"){ e.st="no"; e.cancel=!e.mine; say="❌ <b>"+esc(who)+"</b> ha cancelado o rechazado: "+esc(e.t); }
-    else if(p.st==="c"){ if(!(e.at===at&&e.st==="ok")){ e.at=at; e.st="inv"; e.cnt=true; e.fired=false; say="🕒 <b>"+esc(who)+"</b> propone otra hora para «"+esc(e.t)+"»<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
+    sky=agKy(e); const K=AG_K[sky];
+    if(p.st==="a"){ e.st="ok"; e.at=at; e.cnt=false; e.fired=false; say=K.ok(esc(who),esc(e.t)); }
+    else if(p.st==="x"){ e.st="no"; e.cancel=!e.mine; say=K.no(esc(who),esc(e.t)); }
+    else if(p.st==="c"){ if(!(e.at===at&&e.st==="ok")){ e.at=at; e.st="inv"; e.cnt=true; e.fired=false; say=K.mv(esc(who),esc(e.t))+"<div style='margin-top:4px;color:var(--gris)'>"+esc(agFmtDay(at)+" · "+agHM(at))+"</div>"; } }
   }else return;
   agSendRaw(d.from,{id:p.id},"evk");
   await agSave(); agSync(); if($("#scr-ag").classList.contains("on")) agRender();
-  if(say) agNote(say);
+  if(say){ agNote(say,sky); try{ const tmp=document.createElement("div"); tmp.innerHTML=say; addSys(d.from,"📅 "+tmp.textContent.replace(/[▌]/g,"").trim()); }catch(e2){} }   // y queda una línea en el chat con esa persona
 }
 function openAg(){ agRender(); show("scr-ag"); }
 function agRender(){
@@ -3847,8 +3950,8 @@ function agRender(){
   const now=Date.now(), s=[...AG].sort((a,b)=>a.at-b.at);
   const inv=s.filter(e=>e.st==="inv"), up=s.filter(e=>e.st!=="inv"&&e.st!=="no"&&e.at>=now-3600e3), past=s.filter(e=>e.st!=="inv"&&(e.st==="no"||e.at<now-3600e3)).reverse().slice(0,15);
   const title=t=>{ const h=document.createElement("div"); h.className="agday"; h.textContent=t; el.appendChild(h); };
-  const row=(e,cls)=>{ const d=document.createElement("div"); d.className="agi"+(cls?" "+cls:""); const who=agWho(e);
-    d.innerHTML='<div class="agt">'+esc(agHM(e.at))+'</div><div class="agm"><b>'+esc(e.t)+'</b><small>'+esc((who?"Con "+who+" · ":"")+agStat(e))+'</small></div>'+(e.st==="inv"?'<span class="agc">Responde</span>':"");
+  const row=(e,cls)=>{ const d=document.createElement("div"); const ky=agKy(e); d.className="agi "+agClsK(ky)+(cls?" "+cls:""); const who=agWho(e);
+    d.innerHTML='<div class="agt">'+esc(agHM(e.at))+'</div><div class="agm"><b>'+(ky!=="other"?AG_K[ky].ic+" ":"")+esc(e.t)+'</b><small>'+esc((who?"Con "+who+" · ":"")+agStat(e))+'</small></div>'+(e.st==="inv"?'<span class="agc">Responde</span>':"");
     d.onclick=()=>agOpen(e.id); el.appendChild(d); };
   if(inv.length){ title("Te piden respuesta"); inv.forEach(e=>row(e)); }
   let day=""; for(const e of up){ const dl=agFmtDay(e.at); if(dl!==day){ day=dl; title(dl); } row(e); }
@@ -3859,48 +3962,83 @@ function agFillWho(sel){
   for(const [pub,c] of contacts){ if(c.locked&&!foldView) continue; const o=document.createElement("option"); o.value=pub; o.textContent="Cita con "+c.alias; w.appendChild(o); }
   w.value=sel||"";
 }
+let agKsel="other", agFromPub=null;
+function agKPaint(){
+  const box=$("#agK"); box.innerHTML="";
+  for(const k of ["love","work","fr","other"]){ const b=document.createElement("button"); b.type="button"; b.className=agClsK(k)+(agKsel===k?" on":""); b.textContent=AG_K[k].chip; b.onclick=()=>{ agKsel=k; agKPaint(); }; box.appendChild(b); }
+}
 function agForm(mode,e){
   agMode=mode; agEdit=e?e.id:null; $("#agErr").textContent="";
-  const move=mode==="move", own=mode==="edit";
-  $("#agTitleH").textContent=move?"Proponer otra hora":own?"Editar recordatorio":"Nuevo recordatorio o cita";
+  const move=mode==="move", own=mode==="edit", lead=mode==="lead";
+  $("#agTitleH").textContent=lead?"¿Cómo quieres que te avise?":move?"Proponer otra hora":own?"Editar recordatorio":"Nuevo recordatorio o cita";
   const d=e?new Date(e.at):new Date(Date.now()+3600e3); if(!e) d.setMinutes(0,0,0);
-  $("#agT").value=e?e.t:""; $("#agT").style.display=move?"none":""; $("#agD").value=agDateVal(d); $("#agH").value=agTimeVal(d);
+  $("#agT").value=e?e.t:""; $("#agT").style.display=(move||lead)?"none":""; $("#agD").value=agDateVal(d); $("#agH").value=agTimeVal(d);
+  $("#agDbox").style.display=lead?"none":"flex";
   $("#agWbox").style.display=(mode==="new")?"":"none"; $("#agLbox").style.display=move?"none":"";
+  agKsel=agKy(e); $("#agKbox").style.display=(mode==="new"||own)?"":"none"; agKPaint();
   agFillWho(""); $("#agL").value=String(e&&e.lead!==undefined?e.lead:10);
-  $("#agsheet").classList.add("on"); if(!move) setTimeout(()=>{ try{ $("#agT").focus(); }catch(_){} },300);
+  $("#agsheet").classList.add("on"); if(!move&&!lead) setTimeout(()=>{ try{ $("#agT").focus(); }catch(_){} },300);
 }
-function agNew(){ if(decoy||locked||!agLoaded){ return; } agForm("new"); }
-function agClose(){ $("#agsheet").classList.remove("on"); try{ $("#agT").blur(); }catch(e){} agEdit=null; }
+function agNew(){ if(decoy||locked||!agLoaded){ return; } agFromPub=null; agForm("new"); }
+// Desde el chat: «+» → Cita o reunión. Se abre ya con esa persona elegida.
+function agFromChat(){ const pub=cur; if(!pub||decoy||locked||!agLoaded) return; const c=contacts.get(pub); if(!c) return; agForm("new"); agFromPub=pub; $("#agW").value=pub; }
+function agClose(){ $("#agsheet").classList.remove("on"); try{ $("#agT").blur(); }catch(e){} agEdit=null; agFromPub=null; }
+function agChatLine(pub,text){ const c=contacts.get(pub); if(!c) return; c.msgs.push({id:"sys-"+crypto.randomUUID(),dir:"in",sys:true,read:true,acked:true,text,ts:Date.now()}); if(cur===pub) renderMessages(); renderList(); }
 async function agSaveForm(){
   const err=$("#agErr"); err.textContent="";
+  if(agMode==="lead"){   // solo cambia cómo te avisa
+    const e=AG.find(x=>x.id===agEdit); if(!e) return;
+    e.lead=Number($("#agL").value)||0; e.fired=false; agClose(); await agSave(); agSync(); agRender(); return;
+  }
   const dv=$("#agD").value, tv=$("#agH").value, at=new Date(dv+"T"+tv).getTime();
   if(!dv||!tv||!isFinite(at)){ err.textContent="Elige día y hora."; return; }
   if(at<=Date.now()){ err.textContent="Elige una hora que aún no haya pasado."; return; }
+  let chatPub=null, sentE=null;
   if(agMode==="move"){
     const e=AG.find(x=>x.id===agEdit); if(!e) return;
     e.at=at; e.st="wait"; e.cnt=false; e.fired=false; agOut(e,"c",at);
   }else{
     const t=$("#agT").value.trim().slice(0,80); if(!t){ err.textContent="Escribe qué es."; return; }
     const lead=Number($("#agL").value)||0;
-    if(agMode==="edit"){ const e=AG.find(x=>x.id===agEdit); if(e){ e.t=t; e.at=at; e.lead=lead; e.fired=false; } }
-    else{ const w=$("#agW").value, e={id:crypto.randomUUID(),t,at,lead,with:w||"",st:w?"wait":"own",mine:true,fired:false}; AG.push(e); if(w) agOut(e,"i",at); }
+    if(agMode==="edit"){ const e=AG.find(x=>x.id===agEdit); if(e){ e.t=t; e.at=at; e.lead=lead; e.fired=false; e.ky=agKsel; } }
+    else{ const w=$("#agW").value, e={id:crypto.randomUUID(),t,at,lead,with:w||"",st:w?"wait":"own",mine:true,fired:false,ky:agKsel}; AG.push(e); if(w){ agOut(e,"i",at); chatPub=w; sentE=e; } }
   }
-  agClose(); await agSave(); agSync(); agRender();
+  const fromChat=agFromPub; agClose(); await agSave(); agSync(); agRender();
+  if(chatPub&&sentE&&(fromChat===chatPub)) agChatLine(chatPub,AG_K[agKy(sentE)].ic+" Has propuesto: "+sentE.t+" · "+agFmtDay(at)+" "+agHM(at)+" (esperando su respuesta)");
+}
+const AG_LEADS=[[0,"A la hora"],[5,"5 minutos antes"],[10,"10 minutos antes"],[15,"15 minutos antes"],[30,"30 minutos antes"],[60,"1 hora antes"],[120,"2 horas antes"],[1440,"1 día antes"],[2880,"2 días antes"]];
+// Archivo de calendario (.ics) para llevar la cita al calendario del móvil. Sale de Sigilo y queda fuera de su cifrado: se avisa antes.
+function agIcs(e){
+  const z=ts=>new Date(ts).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,""), tx=s=>String(s).replace(/[\\;,]/g,m=>"\\"+m).replace(/\r?\n/g," ");
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Sigilo//ES","BEGIN:VEVENT","UID:"+e.id+"@sigilo.me","DTSTAMP:"+z(Date.now()),"DTSTART:"+z(e.at),"DTEND:"+z(e.at+3600e3),"SUMMARY:"+tx(e.t)];
+  if(e.lead>0) L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tx(e.t),"TRIGGER:-PT"+Math.round(e.lead)+"M","END:VALARM");
+  L.push("END:VEVENT","END:VCALENDAR"); return L.join("\r\n");
+}
+function agToPhoneCal(id){
+  const e=AG.find(x=>x.id===id); if(!e) return;
+  if(!confirm("Se guardará esta cita en el calendario de tu móvil. Allí ya no está protegida por Sigilo: la verán otras apps de tu móvil. ¿Seguir?")) return;
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([agIcs(e)],{type:"text/calendar"})); a.download="cita-sigilo.ics"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); }catch(x){}
 }
 function agOpen(id){
   const e=AG.find(x=>x.id===id); if(!e) return;
-  $("#agdT").textContent=e.t; const who=agWho(e);
+  const ky=agKy(e), K=AG_K[ky];
+  $("#agdT").textContent=(ky!=="other"?K.ic+" ":"")+e.t; const who=agWho(e);
   $("#agdP").textContent=agFmtDay(e.at)+" · "+agHM(e.at)+(who?" · con "+who:"")+" · "+agStat(e);
+  const card=$("#agdet .sheet-card"); card.className="sheet-card"+(ky!=="other"?" ag-"+ky:""); for(const x of card.querySelectorAll(".agfx")) x.remove(); agFx(card,ky);
   const B=$("#agdB"); B.innerHTML="";
   const add=(txt,fn,cls)=>{ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=txt; b.onclick=()=>{ agdClose(); fn(); }; B.appendChild(b); };
-  if(e.st==="inv"){ add("Aceptar",()=>agAnswer(id,"a")); add("Proponer otra hora",()=>agForm("move",e),"sec"); add("Rechazar",()=>agAnswer(id,"x"),"sec"); }
-  else if(e.st==="own"){ add("Editar",()=>agForm("edit",e),"sec"); add("Borrar",()=>agDelete(id),"danger"); }
-  else if(e.st==="ok"||e.st==="wait"){ add("Proponer otra hora",()=>agForm("move",e),"sec"); add("Cancelar la cita",()=>agCancel(id),"danger"); }
+  if(e.st==="inv"){
+    const lb=document.createElement("div"); lb.className="label"; lb.textContent="¿Cómo quieres que te avise?"; B.appendChild(lb);
+    const sel=document.createElement("select"); sel.className="fld agsel"; for(const [v,t] of AG_LEADS){ const o=document.createElement("option"); o.value=String(v); o.textContent=t; sel.appendChild(o); } sel.value=String(e.lead!==undefined?e.lead:10); B.appendChild(sel);
+    add(K.yes,()=>agAnswer(id,"a",Number(sel.value))); add(K.alt,()=>agForm("move",e),"sec"); add(K.nope,()=>agAnswer(id,"x"),"sec");
+  }
+  else if(e.st==="own"){ add("Editar",()=>agForm("edit",e),"sec"); add("Cambiar el aviso",()=>agForm("lead",e),"sec"); add("Añadir al calendario del móvil",()=>agToPhoneCal(id),"sec"); add("Borrar",()=>agDelete(id),"danger"); }
+  else if(e.st==="ok"||e.st==="wait"){ add(K.alt,()=>agForm("move",e),"sec"); if(e.st==="ok"){ add("Cambiar el aviso",()=>agForm("lead",e),"sec"); add("Añadir al calendario del móvil",()=>agToPhoneCal(id),"sec"); } add("Cancelar la cita",()=>agCancel(id),"danger"); }
   else add("Borrar",()=>agDelete(id),"danger");
   $("#agdet").classList.add("on");
 }
 function agdClose(){ $("#agdet").classList.remove("on"); }
-async function agAnswer(id,st){ const e=AG.find(x=>x.id===id); if(!e) return; e.st=st==="a"?"ok":"no"; e.cancel=false; e.cnt=false; e.fired=false; agOut(e,st,e.at); await agSave(); agSync(); agRender(); }
+async function agAnswer(id,st,lead){ const e=AG.find(x=>x.id===id); if(!e) return; e.st=st==="a"?"ok":"no"; e.cancel=false; e.cnt=false; e.fired=false; if(st==="a"&&Number.isFinite(lead)) e.lead=lead; agOut(e,st,e.at); await agSave(); agSync(); agRender(); }
 async function agCancel(id){ const e=AG.find(x=>x.id===id); if(!e) return; e.st="no"; e.cancel=true; agOut(e,"x",e.at); await agSave(); agSync(); agRender(); }
 async function agDelete(id){ AG=AG.filter(x=>x.id!==id); await agSave(); agSync(); agRender(); }
 setInterval(()=>{ agCheck(); },15000);
@@ -3950,7 +4088,8 @@ async function foldOk(){
 }
 function foldForgot(){
   if(!confirm("Se borrarán TODOS los chats de la carpeta bloqueada y su clave. No se puede deshacer. ¿Seguir?")) return;
-  for(const [pub,c] of [...contacts]) if(c.locked) contacts.delete(pub);
+  for(const [pub,c] of [...contacts]) if(c.locked){ for(const [id,s] of [...liveShares]) if(s.pub===pub) liveStop(id,false); contacts.delete(pub); }
+  try{ stSweep(); pfSweep(); }catch(e){}   // también se borran los estados, el perfil y el book guardados de esos contactos
   try{ store.removeItem("bo_fold"); }catch(e){} foldView=false; foldClose(); renderList();
 }
 document.addEventListener("visibilitychange",()=>{   // al salir de la app, la carpeta se vuelve a cerrar
