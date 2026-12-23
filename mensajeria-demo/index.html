@@ -339,6 +339,11 @@ applyDisguise(false);
   #attp.on{display:block;animation:pickin .22s cubic-bezier(.2,.9,.3,1.3)}
   #attp .it{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--texto);font:700 16px inherit;font-family:inherit;padding:12px;border-radius:14px;cursor:pointer;text-align:left}
   #attp .it:active{background:rgba(var(--glow),.14)}
+  #attv .it{padding-left:16px}
+  #attv .it.on{color:var(--dorado)}
+  #attv .it.on::before{content:"✓ "}
+  #micBtn{position:relative}
+  #micBtn.vx::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--dorado);box-shadow:0 0 0 2px var(--tarjeta)}
   #attp .it .i{width:22px;height:22px;color:var(--dorado);flex:none}
   #attp .emg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;max-width:270px}
   #attp .emg button{font-size:32px;line-height:1;background:none;border:0;padding:8px 4px;border-radius:14px;cursor:pointer;transition:transform .12s}
@@ -576,8 +581,10 @@ applyDisguise(false);
           <button class="it" type="button" onclick="closeAtt();document.getElementById('photo').click()"><svg class="i"><use href="#i-camera"/></svg>Foto</button>
           <button class="it" type="button" onclick="closeAtt();lsOpen()"><svg class="i"><use href="#i-pin"/></svg>Ubicación</button>
           <button class="it" type="button" onclick="attEmotes()"><svg class="i"><use href="#i-smile"/></svg>Emotes grandes</button>
+          <button class="it" type="button" onclick="attVoice()"><svg class="i"><use href="#i-mic"/></svg>Voz de los audios</button>
         </div>
         <div id="atte" style="display:none"></div>
+        <div id="attv" style="display:none"></div>
       </div>
       <input type="text" id="msg" placeholder="Escribe un mensaje" autocomplete="off" enterkeyhint="send" onkeydown="if(event.key==='Enter')sendMsg()">
       <button class="ic" id="micBtn" title="Grabar un audio" onclick="startRec()"><svg class="i"><use href="#i-mic"/></svg></button>
@@ -1314,6 +1321,7 @@ async function init(){
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
   if(!hasPin()){ await stLoad(); await pfLoad(); await agLoad(); }
+  voiceUI();
   { let t0=null; try{ t0=store.getItem("bo_theme"); }catch(e){} if(!t0&&xmasWanted()) document.documentElement.setAttribute("data-theme","navidad"); applySnow(); }
   renderList();
   renderSecurity();
@@ -1733,20 +1741,102 @@ const MAXREC=90;
 let rec=null, vplay=null;
 const mmss=s=>{ s=Math.max(0,Math.round(s||0)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 function recMsg(t){ status(t); setTimeout(()=>{ if($("#status").textContent===t) status(""); },3500); }
+/* ---- Voz distorsionada (Grave, Aguda, Robot) ----
+   Se aplica EN DIRECTO mientras grabas: el micrófono pasa por el efecto y lo que se graba, cifra y envía ya es la voz cambiada
+   (la original no sale del móvil). Grave/Aguda cambian el tono ~5 semitonos; Robot es una modulación a 45 Hz que se sigue entendiendo.
+   Si el efecto falla, NO se envía el audio (para no mandar sin querer la voz real). */
+const VOICES=[["0","Normal"],["g","Grave"],["a","Aguda"],["r","Robot"]], VOICE_OK=new Set(VOICES.map(x=>x[0]));
+const voiceCur=()=>{ try{ const v=store.getItem("bo_voice"); return VOICE_OK.has(v)?v:"0"; }catch(e){ return "0"; } };
+function setVoice(v){ if(!VOICE_OK.has(v)) return; try{ store.setItem("bo_voice",v); }catch(e){} voiceUI(); }
+function voiceUI(){
+  const v=voiceCur(), mb=$("#micBtn"); if(mb){ mb.classList.toggle("vx",v!=="0"); mb.title=v==="0"?"Grabar un audio":"Grabar un audio con voz "+(VOICES.find(x=>x[0]===v)||[,""])[1].toLowerCase(); }
+  const b=$("#attv"); if(b) for(const it of b.querySelectorAll("[data-v]")) it.classList.toggle("on",it.dataset.v===v);
+}
+const PS_SRC=`class PS{constructor(r){this.r=r;this.N=8192;this.b=new Float32Array(8192);this.w=0;this.W=2048;this.ph=0;}
+rd(x){const N=this.N;x=((x%N)+N)%N;const i=Math.floor(x),f=x-i;return this.b[i]*(1-f)+this.b[(i+1)%N]*f;}
+p(a,o){const N=this.N,W=this.W,r=this.r;let w=this.w,ph=this.ph;
+for(let i=0;i<a.length;i++){this.b[w]=a[i];ph+=(1-r)/W;ph-=Math.floor(ph);let q=ph+0.5;q-=Math.floor(q);
+const g1=0.5-0.5*Math.cos(6.283185307179586*ph),g2=0.5-0.5*Math.cos(6.283185307179586*q);
+o[i]=g1*this.rd(w-ph*W-1)+g2*this.rd(w-q*W-1);w=(w+1)%N;}
+this.w=w;this.ph=ph;}}`;
+const PS_WORKLET=PS_SRC+`
+class SgPS extends AudioWorkletProcessor{constructor(o){super();this.s=new PS(o.processorOptions.r);}
+process(i,o){const a=i[0]&&i[0][0],b=o[0]&&o[0][0];if(b){if(a)this.s.p(a,b);}return true;}}
+registerProcessor("sg-ps",SgPS);`;
+let PS_URL=null;
+async function pitchNode(ac,semi){
+  const r=Math.pow(2,semi/12);
+  if(ac.audioWorklet&&window.AudioWorkletNode){
+    try{
+      if(!PS_URL) PS_URL=URL.createObjectURL(new Blob([PS_WORKLET],{type:"text/javascript"}));
+      await ac.audioWorklet.addModule(PS_URL);
+      return new AudioWorkletNode(ac,"sg-ps",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{r}});
+    }catch(e){}
+  }
+  if(ac.createScriptProcessor){   // respaldo para navegadores sin AudioWorklet
+    const PS=new Function(PS_SRC+";return PS;")(), s=new PS(r), sp=ac.createScriptProcessor(2048,1,1);
+    sp.onaudioprocess=e=>s.p(e.inputBuffer.getChannelData(0),e.outputBuffer.getChannelData(0));
+    return sp;
+  }
+  throw new Error("sin efecto");
+}
+// Devuelve el nodo de salida con la voz ya cambiada (sin conectarlo a ningún sitio)
+async function voiceChain(ac,src,v){
+  const post=ac.createGain();
+  if(v==="r"){
+    const dry=ac.createGain(); dry.gain.value=0.3; src.connect(dry); dry.connect(post);
+    const ring=ac.createGain(); ring.gain.value=0; const osc=ac.createOscillator(); osc.type="sine"; osc.frequency.value=45; osc.connect(ring.gain); osc.start();
+    const wet=ac.createGain(); wet.gain.value=1.5; src.connect(ring); ring.connect(wet); wet.connect(post);
+  }else{
+    const n=await pitchNode(ac,v==="g"?-5:5); src.connect(n); n.connect(post);
+  }
+  return post;
+}
+async function voiceTest(){
+  const v=voiceCur();
+  if(rec||window._vtest){ return; }
+  if(v==="0"){ recMsg("Elige una voz distinta de «Normal» para probarla."); return; }
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ recMsg("Este navegador no puede grabar audio."); return; }
+  window._vtest=1; closeAtt();
+  let stream,ac;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; ac=new AC(); if(ac.resume) ac.resume();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const dest=ac.createMediaStreamDestination(); (await voiceChain(ac,ac.createMediaStreamSource(stream),v)).connect(dest);
+    const chunks=[], mr=new MediaRecorder(dest.stream); mr.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+    const done=new Promise(res=>{ mr.onstop=res; });
+    recMsg("Habla ahora… (4 segundos)"); mr.start(); setTimeout(()=>{ try{ mr.stop(); }catch(e){} },4000); await done;
+    const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||"audio/webm"})), a=new Audio(url);
+    a.onended=()=>URL.revokeObjectURL(url); recMsg("Escúchate…"); a.play().catch(()=>{});
+  }catch(e){ recMsg("No se pudo probar la voz."); }
+  try{ stream&&stream.getTracks().forEach(t=>t.stop()); }catch(e){} try{ ac&&ac.close(); }catch(e){}
+  window._vtest=0;
+}
 async function startRec(){
   if(!cur||decoy||rec) return;
   if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ recMsg("Este navegador no puede grabar audio."); return; }
   const pub=cur, mine={pub,pending:true}; rec=mine;
+  const vv=voiceCur(); let ac0=null;
+  try{ const AC=window.AudioContext||window.webkitAudioContext; ac0=new AC(); if(ac0.resume) ac0.resume(); }catch(e){ ac0=null; if(vv!=="0"){ rec=null; recMsg("Este móvil no puede cambiar la voz. No se graba."); return; } }
+  const dropAc=()=>{ try{ ac0&&ac0.close(); }catch(e){} };
   let stream;
   try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}); }
-  catch(e){ if(rec===mine) rec=null; recMsg("Permite el micrófono en los ajustes para grabar audios."); return; }
-  if(rec!==mine||cur!==pub||document.hidden){ stream.getTracks().forEach(t=>t.stop()); if(rec===mine) rec=null; return; }
+  catch(e){ dropAc(); if(rec===mine) rec=null; recMsg("Permite el micrófono en los ajustes para grabar audios."); return; }
+  if(rec!==mine||cur!==pub||document.hidden){ stream.getTracks().forEach(t=>t.stop()); dropAc(); if(rec===mine) rec=null; return; }
+  let recStream=stream, post=null;
+  if(vv!=="0"){
+    try{
+      post=await voiceChain(ac0,ac0.createMediaStreamSource(stream),vv);
+      const dest=ac0.createMediaStreamDestination(); post.connect(dest); recStream=dest.stream;
+    }catch(e){ stream.getTracks().forEach(t=>t.stop()); dropAc(); if(rec===mine) rec=null; recMsg("No se pudo cambiar la voz: no se graba (así no sale tu voz real)."); return; }
+    if(rec!==mine){ stream.getTracks().forEach(t=>t.stop()); dropAc(); return; }
+  }
   const mt=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"].find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } });
   let mr;
-  try{ mr=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000}); }
-  catch(e){ stream.getTracks().forEach(t=>t.stop()); rec=null; recMsg("No se pudo empezar a grabar."); return; }
+  try{ mr=new MediaRecorder(recStream,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000}); }
+  catch(e){ stream.getTracks().forEach(t=>t.stop()); dropAc(); rec=null; recMsg("No se pudo empezar a grabar."); return; }
   const r={pub,mr,stream,chunks:[],peaks:[],t0:Date.now(),mime:mr.mimeType||mt||"audio/webm"};
-  try{ const AC=window.AudioContext||window.webkitAudioContext; r.ac=new AC(); const src=r.ac.createMediaStreamSource(stream); r.an=r.ac.createAnalyser(); r.an.fftSize=512; r.buf=new Uint8Array(r.an.fftSize); src.connect(r.an); }catch(e){ r.an=null; }
+  try{ r.ac=ac0; r.an=r.ac.createAnalyser(); r.an.fftSize=512; r.buf=new Uint8Array(r.an.fftSize); (post||r.ac.createMediaStreamSource(stream)).connect(r.an); }catch(e){ r.an=null; }
   mr.ondataavailable=e=>{ if(e.data&&e.data.size) r.chunks.push(e.data); };
   r.timer=setInterval(()=>{
     if(rec!==r) return;
@@ -2014,7 +2104,14 @@ function chatFx(emoji){
   setTimeout(()=>{ if(L&&!L.children.length) L.remove(); },4600);
 }
 const EMOTES=["❤️","😂","🔥","👍","😍","🎉","😮","😢","🙏","😡","👏","🥳","🎄","🎅","❄️","🎁"];
-function toggleAtt(){ const p=$("#attp"); if(p.classList.contains("on")){ closeAtt(); return; } $("#attm").style.display="block"; $("#atte").style.display="none"; p.classList.add("on"); }
+function toggleAtt(){ const p=$("#attp"); if(p.classList.contains("on")){ closeAtt(); return; } $("#attm").style.display="block"; $("#atte").style.display="none"; $("#attv").style.display="none"; p.classList.add("on"); }
+function attVoice(){
+  $("#attm").style.display="none"; const e=$("#attv"); e.style.display="block";
+  e.innerHTML='<div class="emh">Cambia tu voz al grabar. Se sigue entendiendo y tu voz original no sale de tu móvil.</div>';
+  for(const [k,n] of VOICES){ const b=document.createElement("button"); b.type="button"; b.className="it"; b.dataset.v=k; b.textContent=n; b.onclick=()=>setVoice(k); e.appendChild(b); }
+  const t=document.createElement("button"); t.type="button"; t.className="it"; t.textContent="🎧 Probar mi voz (4 s)"; t.onclick=()=>voiceTest(); e.appendChild(t);
+  voiceUI();
+}
 function closeAtt(){ const p=$("#attp"); if(p) p.classList.remove("on"); }
 function attEmotes(){
   $("#attm").style.display="none"; const e=$("#atte"); e.style.display="block";
