@@ -2983,6 +2983,9 @@ window.addEventListener("blur",()=>{ if(!document.hasFocus||!document.hasFocus()
 window.addEventListener("pagehide",shieldShow);
 window.addEventListener("focus",shieldHide);
 window.addEventListener("pageshow",()=>{ if(!document.hidden) shieldHide(); });
+// Salida segura: la pantalla negra nunca se queda puesta. Un toque en cualquier sitio la quita, y si la app está a la vista y con foco se quita sola.
+for(const ev of ["pointerdown","touchstart","keydown"]) document.addEventListener(ev,shieldHide,true);
+setInterval(()=>{ if(document.body.classList.contains("shielded") && !document.hidden && (!document.hasFocus || document.hasFocus())) shieldHide(); },800);
 
 function pinSetup(mode){
   if(decoy) return;
