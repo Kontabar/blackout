@@ -2505,7 +2505,7 @@ async function handle(d){
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c.msgs.find(x=>x.id===d.id);
-    if(m){ m.stage=2; if(cur===pub)renderMessages(); if(!m.aud||d.l) scheduleDelete(pub,d.id); }
+    if(m){ m.stage=2; if(cur===pub)renderMessages(); if(m.loc&&locActive(m)) locHold(pub,m); else if(!m.aud||d.l) scheduleDelete(pub,d.id); }
   }
 }
 
@@ -2529,8 +2529,25 @@ async function markRead(pub,m){
   await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64}})});
   if(m.aud) return;   // un audio se borra 15 s después de oírlo entero, no al abrir el chat
+  if(m.loc&&locActive(m)){ locHold(pub,m); return; }   // ubicación en directo: se queda en el chat mientras la persona la comparta
   if(cur===pub){m.vanishing=true;renderMessages();}
   scheduleDelete(pub,m.id);
+}
+// Una ubicación en directo NO se desvanece ni se borra mientras se esté compartiendo (hasta que la persona la pare o se cumpla el tiempo
+// que eligió). Cuando termina, pasa a borrarse como cualquier otro mensaje.
+function locActive(m){
+  const l=m&&m.loc; if(!l||!l.live||l.end) return false;
+  return m.dir==="out" ? liveShares.has(m.id) : Date.now()<l.until+20000;
+}
+function locHold(pub,m){
+  if(m.holding) return; m.holding=true;
+  const t=setInterval(()=>{
+    const c=contacts.get(pub); if(!c||!c.msgs.includes(m)){ clearInterval(t); return; }   // el chat o el mensaje ya no existen
+    if(locActive(m)) return;
+    clearInterval(t); m.holding=false;
+    if(cur===pub){ m.vanishing=true; renderMessages(); }
+    scheduleDelete(pub,m.id);
+  },3000);
 }
 function scheduleDelete(pub,id){
   const el=document.querySelector('.msg[data-id="'+id+'"]');
@@ -2539,7 +2556,7 @@ function scheduleDelete(pub,id){
   const go=()=>{
     const c=contacts.get(pub); if(!c)return;
     const mm=c.msgs.find(x=>x.id===id);
-    if(mm&&mm.loc&&locLiveNow(mm)){ setTimeout(go,10000); return; }   // una ubicación en directo no se borra mientras dure
+    if(mm&&mm.loc&&locActive(mm)){ setTimeout(go,10000); return; }   // una ubicación en directo no se borra mientras dure
     c.msgs=c.msgs.filter(x=>x.id!==id);
     outIndex.delete(id);
     if(cur===pub)renderMessages();
