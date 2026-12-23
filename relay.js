@@ -187,7 +187,8 @@ const PLANES = { gratis7: { n: "Prueba gratuita 7 días", dias: 7 }, prueba: { n
 const PRECIOS = { m1: Number(process.env.PRECIO_M1) || 0, m6: Number(process.env.PRECIO_M6) || 0, m12: Number(process.env.PRECIO_M12) || 0 }; // céntimos, IVA incluido
 const PAGO_ON = !!(STRIPE_KEY && STRIPE_WH && (PRECIOS.m1 || PRECIOS.m6 || PRECIOS.m12));
 const planesPago = () => PAGO_ON ? ["m1", "m6", "m12"].filter((p) => PRECIOS[p] > 0).map((p) => ({ id: p, n: PLANES[p].n, precio: PRECIOS[p] })) : [];
-const AVISO_DIAS = 7, CORTESIA_MS = 3 * 864e5;            // aviso 7 días antes; 3 días de cortesía tras caducar
+const PRUEBAS_DIA = process.env.PRUEBAS_DIA === undefined ? 300 : Math.max(0, parseInt(process.env.PRUEBAS_DIA, 10) || 0); // tope de pruebas gratuitas nuevas cada 24 h
+const AVISO_DIAS = 7, CORTESIA_MS = 3 * 864e5;           // aviso 7 días antes; 3 días de cortesía tras caducar
 const lic = { exigir: false, codigos: {}, sesiones: {}, ips: {}, salt: "" };  // codigos[codigo] = {plan, t, rid, exp, cambios, nota}
 try {
   if (DATA_DIR && fs.existsSync(dataFile("licencias.json"))) {
@@ -306,6 +307,13 @@ function rutaLic(req, res, u) {
     return true;
   }
 
+  // SONDA TEMPORAL (quitar tras medir): devuelve a quien pregunta las cabeceras de IP que ve el servidor, para saber cuál es fiable.
+  if (p === "/lic/ip" && req.method === "GET") {
+    const x = String(req.headers["x-forwarded-for"] || "");
+    J(res, 200, { xff: x, saltos: x ? x.split(",").length : 0, cf: !!req.headers["cf-connecting-ip"], tci: !!req.headers["true-client-ip"], xri: !!req.headers["x-real-ip"] });
+    return true;
+  }
+
   // Prueba gratuita de 7 días: solo cuando el cobro está encendido. Una por identidad y como mucho 3 por conexión cada 30 días
   // (de la conexión solo se guarda un resumen irreconocible, no la dirección, y se borra a los 30 días).
   if (p === "/lic/prueba" && req.method === "POST") {
@@ -319,6 +327,8 @@ function rutaLic(req, res, u) {
       for (const [k, v] of Object.entries(lic.ips)) { const w = v.filter((t) => t > n - 30 * 864e5); if (w.length) lic.ips[k] = w; else delete lic.ips[k]; }
       const lst = lic.ips[h] || [];
       if (lst.length >= 3) return J(res, 429, { error: "limite" });
+      // Tope global: protege de que alguien (con la IP falseada) cree miles de pruebas. Con PRUEBAS_DIA=0 no hay tope.
+      if (PRUEBAS_DIA > 0) { let hoy = 0; for (const L of Object.values(lic.codigos)) if (L.plan === "gratis7" && L.t > n - 864e5) hoy++; if (hoy >= PRUEBAS_DIA) return J(res, 429, { error: "limite" }); }
       const c = crearCodigo("gratis7", "prueba automática"), L = lic.codigos[c];
       L.rid = id; L.exp = n + 7 * 864e5; lst.push(n); lic.ips[h] = lst; licGuardar();
       J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
