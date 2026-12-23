@@ -267,7 +267,13 @@ function limite(clave, max, ms) {
   o.c++; if (rl.size > 50000) rl.clear();
   return o.c <= max;
 }
-const ipDe = (req) => String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress || "?";
+// IP del visitante. Medido en producción (23/12/2026): Render + Cloudflare ponen la IP real en la PENÚLTIMA posición de
+// X-Forwarded-For y la IP de Cloudflare en la última; lo que escriba el visitante queda siempre al principio. Por eso
+// NO se usa la primera entrada (falseable). Sin proxy (pruebas locales) se usa la única entrada o la conexión directa.
+const ipDe = (req) => {
+  const p = String(req.headers["x-forwarded-for"] || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return (p.length >= 2 ? p[p.length - 2] : p[0]) || req.socket.remoteAddress || "?";
+};
 function J(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
 function leer(req, res, max, cb) {
   const parts = []; let n = 0, corte = false;
@@ -304,13 +310,6 @@ function rutaLic(req, res, u) {
     const L = lic.codigos[code];
     const e = (L && (!L.rid || L.rid === id)) ? licEstado(L) : { estado: "sin" };
     J(res, 200, Object.assign({ exigir: lic.exigir }, e, { pago: { activo: PAGO_ON, planes: planesPago() } }));
-    return true;
-  }
-
-  // SONDA TEMPORAL (quitar tras medir): devuelve a quien pregunta las cabeceras de IP que ve el servidor, para saber cuál es fiable.
-  if (p === "/lic/ip" && req.method === "GET") {
-    const x = String(req.headers["x-forwarded-for"] || "");
-    J(res, 200, { xff: x, saltos: x ? x.split(",").length : 0, cf: !!req.headers["cf-connecting-ip"], tci: !!req.headers["true-client-ip"], xri: !!req.headers["x-real-ip"] });
     return true;
   }
 
