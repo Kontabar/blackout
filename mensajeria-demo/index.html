@@ -658,6 +658,11 @@ applyDisguise(false);
             <option value="300">A los 5 minutos</option>
           </select>
         </div>
+        <div id="fidbox">
+          <div class="label" style="margin-top:14px">Face ID / huella</div>
+          <button class="btn sec" id="fidBtn" onclick="fidToggle()">Entrar con Face ID / huella</button>
+          <div class="hint">Entras con la cara o la huella en vez de escribir el PIN. El PIN sigue existiendo: cifra tus notas y es tu respaldo. <b>Ojo:</b> quien conozca el código de desbloqueo de tu móvil, o te obligue a mirarlo, también podrá abrir la app real (el PIN señuelo no se usa con Face ID).</div>
+        </div>
         <div class="hint">El PIN tapa la app y cifra tus notas. El <b>PIN señuelo</b> abre una app vacía y sin conexión, para enseñarla si te obligan. Es una barrera contra quien coja tu móvil, no contra un laboratorio forense.</div>
         <div class="label" style="margin-top:14px">Mi perfil y book de fotos</div>
         <button class="btn sec" onclick="pfOpenMe()">Editar mi perfil y mi book</button>
@@ -906,6 +911,7 @@ applyDisguise(false);
     <div class="scroll">
       <div class="hero" style="padding-top:20px"><div class="emblem sm"><svg class="i"><use href="#i-lock"/></svg></div></div>
       <div class="box">
+        <button class="btn" id="fidLockBtn" style="display:none" onclick="fidUnlock()">Entrar con Face ID</button>
         <input class="fld pinin" id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN" onkeydown="if(event.key==='Enter')pinUnlock()">
         <div class="pad" id="padLock"></div>
         <button class="btn" onclick="pinUnlock()">Entrar</button>
@@ -1290,7 +1296,7 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ indexedDB.deleteDatabase("bo"); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
@@ -1325,7 +1331,7 @@ async function init(){
   { let t0=null; try{ t0=store.getItem("bo_theme"); }catch(e){} if(!t0&&xmasWanted()) document.documentElement.setAttribute("data-theme","navidad"); applySnow(); }
   renderList();
   renderSecurity();
-  if(hasPin()){ locked=true; show("scr-pin"); }
+  if(hasPin()){ locked=true; show("scr-pin"); fidUI(); if(fidHas()) setTimeout(()=>fidUnlock(true),500); }
   if(!termsOk) show(needGate()?"scr-setup":"scr-terms"); else if(!setupOk && !locked) show("scr-setup");
   let linkRes=null; // enlace de activación: https://…/#a=BO-XXXX-…  (se activa solo al tocarlo)
   try{ const mm=(location.hash||"").match(/[#&]a=([^&]+)/); if(mm && !needGate()){ const rest=(location.hash||"").replace(/^#/,"").split("&").filter(x=>x&&x.indexOf("a=")!==0); history.replaceState(null,"",location.pathname+(rest.length?"#"+rest.join("&"):"")); const ac=decodeURIComponent(mm[1]); if(store.getItem("bo_a_done")!==ac){ linkRes=await redeemCode(ac); if(linkRes.ok){ try{ store.setItem("bo_a_done",ac); }catch(e){} } } } }catch(e){}
@@ -2970,6 +2976,7 @@ function renderSecurity(){
   $("#lockBtn").style.display=has?"":"none";
   const sw=$("#swatches"); sw.innerHTML="";
   for(const [k,col,name] of THEMES){ const b=document.createElement("button"); b.className="sw"+(curTheme()===k?" on":""); b.style.background=col; b.title=name; b.setAttribute("aria-label",name); b.onclick=()=>setTheme(k); sw.appendChild(b); }
+  { const fb=$("#fidBtn"); if(fb) fb.textContent="Entrar con Face ID / huella: "+(fidHas()?"sí":"no"); }
   { const tb=$("#typBtn"); if(tb) tb.textContent="Aviso de «está escribiendo»: "+(typingOn()?"sí":"no"); }
   { const xb=$("#xmasBtn"); if(xb) xb.textContent="Nieve y colores de Navidad: "+(xmasWanted()?"sí":"no"); const sb=$("#shieldBtn"); if(sb) sb.textContent="Ocultar la app al salir de ella: "+(shieldOn()?"sí":"no"); }
 }
@@ -3022,11 +3029,71 @@ async function pinSave(){
 function pinRemove(){
   if(decoy) return;
   if(!confirm("Se quita el PIN y se BORRAN tus notas privadas (están cifradas con él). ¿Seguro?")) return;
-  try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes"]) store.removeItem(k); }catch(e){}
+  try{ for(const k of ["bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid"]) store.removeItem(k); }catch(e){}
   try{ store.removeItem("bo_st"); }catch(e){}
   NKraw=NK=null; notes=[]; renderSecurity(); stSave(); pfSave(); agSave();
 }
 
+/* ===== Entrar con Face ID / huella (WebAuthn + extensión PRF) =====
+   No sustituye al PIN: lo complementa. La llave de las notas (NKraw) se guarda además cifrada con un secreto que solo el
+   chip seguro del móvil entrega después de reconocer tu cara o huella (PRF). Sin esa verificación la llave no se abre, así
+   que el cifrado sigue siendo real y no solo una pantalla. Si Face ID falla, el PIN sigue funcionando. Nada de esto sale del móvil. */
+const fidData=()=>{ try{ return JSON.parse(store.getItem("bo_fid")||"null"); }catch(e){ return null; } };
+const fidHas=()=>!!fidData();
+async function fidSupported(){ try{ return !!(window.PublicKeyCredential&&navigator.credentials&&PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } }
+async function fidWrapKey(prf){
+  const base=await crypto.subtle.importKey("raw",prf,"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:new TextEncoder().encode("sigilo-faceid-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function fidGet(idB64,saltB64){
+  const cred=await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:"public-key",id:unb64(idB64),transports:["internal"]}],userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:unb64(saltB64)}}}}});
+  const x=cred&&cred.getClientExtensionResults&&cred.getClientExtensionResults(), out=x&&x.prf&&x.prf.results&&x.prf.results.first;
+  if(!out) throw new Error("sin-prf");
+  return new Uint8Array(out instanceof ArrayBuffer?out.slice(0):out.buffer.slice(out.byteOffset,out.byteOffset+out.byteLength));
+}
+const fidCancelled=e=>!!e&&(e.name==="NotAllowedError"||e.name==="AbortError");
+async function fidToggle(){
+  if(decoy) return;
+  if(fidHas()){
+    if(!confirm("¿Quitar Face ID / huella? Volverás a entrar solo con el PIN.")) return;
+    try{ store.removeItem("bo_fid"); }catch(e){} renderSecurity(); return;
+  }
+  if(!hasPin()||!NKraw){ alert("Primero entra con tu PIN."); return; }
+  if(!(await fidSupported())){ alert("Este móvil no tiene Face ID ni huella disponibles para Sigilo."); return; }
+  if(!confirm("Vas a poder entrar con Face ID / huella en vez del PIN.\n\n• El PIN sigue siendo tu respaldo y cifra tus notas.\n• Quien conozca el código de desbloqueo de tu móvil, o te obligue a mirarlo, podrá abrir la app real: el PIN señuelo no se usa con Face ID.\n\n¿Activarlo?")) return;
+  try{
+    const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Sigilo",id:location.hostname},user:{id:rnd(16),name:"sigilo",displayName:"Sigilo"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"discouraged"},attestation:"none",timeout:60000,extensions:{prf:{}}}});
+    const ext=cred.getClientExtensionResults();
+    if(!(ext&&ext.prf&&ext.prf.enabled)){ alert("Este móvil todavía no permite usar Face ID con el cifrado de Sigilo (en iPhone hace falta iOS 18 o superior). Sigue con el PIN."); return; }
+    const idB64=b64(cred.rawId), salt=rnd(32), prf=await fidGet(idB64,b64(salt));
+    const w=await sealRaw(await fidWrapKey(prf),NKraw);
+    store.setItem("bo_fid",JSON.stringify({id:idB64,s:b64(salt),w}));
+    alert("Listo: la próxima vez podrás entrar con Face ID / huella.");
+  }catch(e){
+    alert(fidCancelled(e)?"Cancelado. No se ha activado.":"No se pudo activar Face ID en este móvil. Sigue con el PIN.");
+  }
+  renderSecurity();
+}
+function fidUI(){ const b=$("#fidLockBtn"); if(b) b.style.display=(locked&&fidHas())?"":"none"; }
+async function unlockReal(raw){
+  locked=false; $("#pinMsg").textContent="";
+  NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad();
+  if(needSub){ needSub=false; subscribe(); }
+  document.body.classList.remove("decoy"); renderList(); renderSecurity(); show("scr-list");
+}
+let fidBusy=false;
+async function fidUnlock(silent){
+  const F=fidData(), msg=$("#pinMsg"); if(!F||!locked||fidBusy) return;
+  fidBusy=true; if(silent!==true) msg.textContent="Esperando Face ID…";
+  try{
+    const prf=await fidGet(F.id,F.s);
+    const raw=await openRaw(await fidWrapKey(prf),F.w);
+    await unlockReal(raw);
+  }catch(e){
+    msg.textContent = silent===true ? "" : fidCancelled(e) ? "Face ID cancelado. Toca el botón o escribe tu PIN." : "No se pudo usar Face ID. Escribe tu PIN.";
+  }
+  fidBusy=false;
+}
 async function pinUnlock(){
   const inp=$("#pinInput"), pin=inp.value, msg=$("#pinMsg");
   let f={n:0,t:0}; try{ f=JSON.parse(store.getItem("bo_pinf")||'{"n":0,"t":0}'); }catch(e){}
@@ -3065,7 +3132,8 @@ function lockNow(){
   locked=true; foldView=false; AG=[]; agLoaded=false; agBannerClose(); agdClose(); agClose(); NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
   $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
   for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
-  show("scr-pin"); renderStrip();
+  show("scr-pin"); renderStrip(); fidUI();
+  if(fidHas()) setTimeout(()=>fidUnlock(true),400);   // si el móvil lo permite sin tocar, pide Face ID solo; si no, queda el botón
 }
 document.addEventListener("visibilitychange",()=>{
   if(!hasPin()) return;
