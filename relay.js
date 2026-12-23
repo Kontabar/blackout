@@ -123,6 +123,11 @@ function savePushSubs() {
 // Al apagarse (cada actualización de Render envía SIGTERM) se guarda lo pendiente antes de salir.
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { if (DATA_DIR && saveTimer) { clearTimeout(saveTimer); writePushSubs(); } process.exit(0); });
 const testLast = new Map();
+const CORTOS = new Map();                     // código corto -> { v: código de contacto, exp }
+const CORTO_TTL = 15 * 60000, CORTO_MAX = 20000;
+const CORTO_ALF = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // sin I, L, O, 0, 1 para que no se confundan
+function cortoNuevo() { let s = ""; while (s.length < 8) { const b = crypto.randomBytes(16); for (const x of b) { if (x < 248 && s.length < 8) s += CORTO_ALF[x % 31]; } } return s; }
+setInterval(() => { const n = Date.now(); for (const [k, e] of CORTOS) if (e.exp < n) CORTOS.delete(k); }, 60000).unref();
 const pushStats = { ok: 0, gone: 0, fail: 0, porServicio: {} };
 const statHost = (endpoint, k) => { try { const h = new URL(endpoint).hostname; const o = (pushStats.porServicio[h] = pushStats.porServicio[h] || { ok: 0, gone: 0, fail: 0 }); o[k]++; } catch (e) {} };
 
@@ -506,6 +511,36 @@ http.createServer((req, res) => {
   }
 
   if (u.pathname === "/agenda" && req.method === "POST") return agenda_post(req, res);
+
+  // Códigos cortos para añadir un contacto sin pasar el código largo. Solo en memoria (no se escribe en disco), 15 min y un solo uso.
+  // Guardan únicamente el código de contacto (público) que ya va en el enlace de invitación; se borran al canjearse o caducar.
+  if (u.pathname === "/cod/crear" && req.method === "POST") {
+    if (!licPermite(req.headers["x-lic"])) { res.writeHead(402); return res.end("licencia"); }
+    if (!limite(ipDe(req) + "cc", 12, 600000)) return J(res, 429, { error: "espera" });
+    return leerJson(req, res, 4096, (o) => {
+      const v = o && o.v;
+      if (typeof v !== "string" || v.length < 40 || v.length > 2000) return J(res, 400, { error: "bad" });
+      const n = Date.now();
+      const mios = [];
+      for (const [k, e] of CORTOS) { if (e.exp < n) CORTOS.delete(k); else if (e.v === v) mios.push(k); }   // caducados fuera; hasta 5 activos por persona
+      while (mios.length >= 5) CORTOS.delete(mios.shift());                                                  // el más antiguo deja paso al nuevo
+      if (CORTOS.size >= CORTO_MAX) return J(res, 503, { error: "lleno" });
+      let c; do { c = cortoNuevo(); } while (CORTOS.has(c));
+      CORTOS.set(c, { v, exp: n + CORTO_TTL });
+      J(res, 200, { code: c, exp: n + CORTO_TTL });
+    });
+  }
+  if (u.pathname === "/cod/canjear" && req.method === "POST") {
+    if (!limite(ipDe(req) + "cx", 15, 60000)) return J(res, 429, { error: "espera" });
+    return leerJson(req, res, 1024, (o) => {
+      const c = String((o && o.c) || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (!/^[A-Z0-9]{8}$/.test(c)) return J(res, 400, { error: "bad" });
+      const e = CORTOS.get(c);
+      if (!e || e.exp < Date.now()) { CORTOS.delete(c); return J(res, 404, { error: "no" }); }
+      CORTOS.delete(c);   // un solo uso
+      J(res, 200, { v: e.v });
+    });
+  }
 
   if (u.pathname === "/send" && req.method === "POST") {
     if (!licPermite(req.headers["x-lic"])) { res.writeHead(402); return res.end("licencia"); }

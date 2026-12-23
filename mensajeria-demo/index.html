@@ -373,6 +373,8 @@ applyDisguise(false);
   #typing .dots i:nth-child(2){animation-delay:.15s}#typing .dots i:nth-child(3){animation-delay:.3s}
   @keyframes tyb{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-9px);opacity:1}}
   @media (prefers-reduced-motion:reduce){#typing .dots i{animation:none;opacity:.8}}
+  .shortcode{font:800 38px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-align:center;color:var(--dorado);padding:16px 8px 12px;border:1.5px dashed var(--dorado-osc);border-radius:18px;margin:4px 0 12px;user-select:all;-webkit-user-select:all}
+  .shortcode small{display:block;font:600 12.5px system-ui,sans-serif;letter-spacing:0;color:var(--gris);margin-top:6px}
   /* Ubicación */
   .msg.locm{white-space:normal;padding:8px 8px 6px;min-width:236px}
   .loc .lmap{position:relative;height:104px;border-radius:14px;overflow:hidden;background-color:#15140f;background-image:linear-gradient(rgba(227,194,126,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(227,194,126,.14) 1px,transparent 1px);background-size:22px 22px}
@@ -597,7 +599,16 @@ applyDisguise(false);
       <h1>Mi identidad</h1>
     </div>
     <div class="scroll">
-      <div class="sect">Tu código QR (que te lo escaneen en persona)</div>
+      <div class="sect">Compartir tu contacto con un código corto</div>
+      <div class="box">
+        <div class="shortcode" id="scode" style="display:none"></div>
+        <div class="hint" id="scstatus" style="margin-top:0"></div>
+        <button class="btn" id="scBtn" onclick="shortMake()">Crear código corto</button>
+        <button class="btn sec" id="scShare" style="display:none" onclick="shortShare()">Enviar el código</button>
+        <button class="btn sec" id="scCopy" style="display:none" onclick="shortCopy()">Copiar código</button>
+        <div class="hint">Son 8 letras y números (por ejemplo <b>K7M2-QX9P</b>). Vale <b>15 minutos</b> y <b>para una sola persona</b>: cuando lo usa, se borra. Puedes crear uno por cada persona a la que quieras añadir (hasta 5 activos a la vez). La otra persona lo escribe en «Añadir contacto».</div>
+      </div>
+      <div class="sect">Otras formas: QR, enlace y código largo</div>
       <div class="box">
         <div class="qrwrap" id="myqr"></div>
         <div class="mycode" id="mycode">generando…</div>
@@ -663,7 +674,7 @@ applyDisguise(false);
       </div>
       <div class="sect" id="addsec">Añadir contacto</div>
       <div class="box">
-        <input class="fld" id="peercode" placeholder="Pega aquí el código que te han enviado">
+        <input class="fld" id="peercode" placeholder="Código corto (K7M2-QX9P) o código largo" autocomplete="off" spellcheck="false">
         <input class="fld" id="peeralias" placeholder="¿Cómo quieres llamarle? (solo lo ves tú)">
         <button class="btn" onclick="addContact()">Añadir contacto</button>
         <button class="btn sec" onclick="scanHint()">Escanear QR (en persona)</button>
@@ -1162,7 +1173,7 @@ let LIC="", licState=null, licBlocked=false;
 try{ LIC=store.getItem("bo_lic")||""; }catch(e){}
 const _fetch=window.fetch.bind(window);
 window.fetch=function(u,o){ // el código de acceso viaja en cada envío y alta de avisos
-  try{ if(LIC && typeof u==="string" && (u===API+"/send"||u.startsWith(API+"/push-subscribe"))) o=Object.assign({},o,{headers:Object.assign({},o&&o.headers,{"x-lic":LIC})}); }catch(e){}
+  try{ if(LIC && typeof u==="string" && (u===API+"/send"||u===API+"/cod/crear"||u.startsWith(API+"/push-subscribe"))) o=Object.assign({},o,{headers:Object.assign({},o&&o.headers,{"x-lic":LIC})}); }catch(e){}
   return _fetch(u,o);
 };
 function setLic(c){ LIC=c||""; try{ if(c) store.setItem("bo_lic",c); else store.removeItem("bo_lic"); }catch(e){} }
@@ -1467,9 +1478,20 @@ async function dec(key,blob){
 
 async function addContact(){
   if(decoy){ idstatus("Sin conexión: no se puede añadir ahora."); return; }
-  const raw=$("#peercode").value.trim();
+  let raw=$("#peercode").value.trim();
   const customAlias=$("#peeralias").value.trim();
   if(!raw){idstatus("falta el código.");return;}
+  { const sc=raw.toUpperCase().replace(/[\s-]/g,"");   // código corto de 8 letras/números: se canjea en el servidor por el contacto
+    if(/^[A-Z0-9]{8}$/.test(sc)){
+      idstatus("Comprobando el código…");
+      try{
+        const r=await fetch(API+"/cod/canjear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({c:sc})});
+        if(r.status===429){ idstatus("demasiados intentos. Espera un minuto."); return; }
+        if(!r.ok){ idstatus("ese código no existe o ya caducó. Pídele uno nuevo (vale 15 minutos y una sola vez)."); return; }
+        raw=(await r.json()).v; if(typeof raw!=="string"||!raw){ idstatus("código no válido."); return; }
+        idstatus("");
+      }catch(e){ idstatus("no hay conexión para comprobar el código."); return; }
+    } }
   let memberPub=raw, verified=false, orgName="";
   const v=await parseCert(raw);
   if(v){ memberPub=v.memberPub; orgName=v.orgName; verified=!!(membership && v.orgPub===membership.orgPubB64); }
@@ -2244,6 +2266,45 @@ async function shareCode(){
   }
   // Este navegador no abre menú de compartir: copiamos y abrimos WhatsApp.
   copyCode(); shareWhatsApp();
+}
+/* ---- Código corto (8 letras/números, 15 min, un solo uso) ---- */
+let shortCur=null, shortTick=null;
+const shortFmt=c=>c.slice(0,4)+"-"+c.slice(4);
+function scSet(t){ const e=$("#scstatus"); if(e) e.textContent=t||""; }
+async function shortMake(){
+  if(decoy){ scSet("Sin conexión: no se puede crear ahora."); return; }
+  scSet("Creando el código…");
+  try{
+    const r=await fetch(API+"/cod/crear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({v:myCode()})});
+    if(r.status===402){ scSet("Tu acceso ha caducado: renuévalo para crear códigos."); return; }
+    if(r.status===429){ scSet("Has creado muchos códigos seguidos. Espera unos minutos."); return; }
+    if(!r.ok) throw 0;
+    const j=await r.json(); shortCur={code:j.code,exp:j.exp}; shortPaint(); scSet("");
+  }catch(e){ scSet("No se pudo crear el código. Comprueba la conexión."); }
+}
+function shortPaint(){
+  clearInterval(shortTick); const el=$("#scode"), has=!!shortCur;
+  for(const id of ["scShare","scCopy"]){ const b=$("#"+id); if(b) b.style.display=has?"":"none"; }
+  $("#scBtn").textContent=has?"Crear otro código (para otra persona)":"Crear código corto";
+  if(!has){ el.style.display="none"; return; }
+  el.style.display="block";
+  const upd=()=>{
+    const s=Math.max(0,Math.round((shortCur.exp-Date.now())/1000));
+    if(!s){ clearInterval(shortTick); shortCur=null; shortPaint(); scSet("El código ha caducado. Crea otro."); return; }
+    el.innerHTML=shortFmt(shortCur.code)+'<small>vale '+Math.floor(s/60)+':'+String(s%60).padStart(2,"0")+' más · un solo uso</small>';
+  };
+  upd(); shortTick=setInterval(upd,1000);
+}
+function shortMsg(){ return "Te invito a Sigilo (mensajería cifrada). Instala la app en "+location.origin+" y, en «Añadir contacto», escribe este código:\n\n"+shortFmt(shortCur.code)+"\n\n(Vale 15 minutos y solo para una persona.)"; }
+async function shortShare(){
+  if(!shortCur) return;
+  if(navigator.share){ try{ await navigator.share({title:"Mi código Sigilo",text:shortMsg()}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  openLink("https://wa.me/?text="+encodeURIComponent(shortMsg())); scSet("abriendo WhatsApp…");
+}
+function shortCopy(){
+  if(!shortCur) return; const t=shortFmt(shortCur.code);
+  const ok=()=>scSet("código copiado."), fail=()=>scSet(legacyCopy(t)?"código copiado.":"mantén pulsado el código para copiarlo.");
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,fail); else fail();
 }
 function scanHint(){
   idstatus("La cámara para escanear QR funciona en la app del móvil; aquí pega el código a mano.");
