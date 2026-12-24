@@ -255,6 +255,18 @@ applyDisguise(false);
   @keyframes agblink{50%{opacity:0}}
   #agdet .sheet-card>*:not(.agfx){position:relative}
   .agsel{width:100%;margin:6px 0 4px}
+  /* Presentar contactos: la tarjeta que recibe cada persona usa los mismos adornos que las citas */
+  #intsheet .sheet-card{position:relative;overflow:hidden;max-height:94%;overflow-y:auto}#intsheet .sheet-card>*:not(.agfx){position:relative}
+  #intsheet .sheet-card.ag-love{background:linear-gradient(160deg,#3d1228,#1a0a12 70%);border-color:#ff6b9a}
+  #intsheet .sheet-card.ag-work{background:#040b06;border-color:#2fbf7a;font-family:ui-monospace,Menlo,Consolas,monospace;color:#9dffc9}
+  #intsheet .sheet-card.ag-work p{color:#58b883}
+  #intsheet .sheet-card.ag-fr{background:linear-gradient(160deg,#3b2410,#26102c 75%);border-color:#ffb347}
+  #intsheet h3{line-height:1.25}.intq{font-size:17px;font-style:italic;margin:6px 0 10px}
+  .row.intr{border:1.5px solid var(--dorado);border-radius:18px;margin:6px 10px;background:var(--tarjeta2)}
+  .row.intr.k-love{border-color:#ff6b9a;background:linear-gradient(135deg,rgba(255,107,154,.2),var(--tarjeta2))}
+  .row.intr.k-work{border-color:#2fbf7a;background:#06120b}
+  .row.intr.k-fr{border-color:#ffb347;background:linear-gradient(135deg,rgba(255,179,71,.2),var(--tarjeta2))}
+  .row.intr .av{font-size:24px}
   .stav img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
   .stav b{font-weight:800}.stav .i{width:24px;height:24px;color:var(--dorado)}
   .sti.none .stav{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px var(--borde);border:0}
@@ -271,6 +283,15 @@ applyDisguise(false);
   #stlike{position:absolute;left:0;right:0;bottom:0;z-index:3;display:none;justify-content:center;gap:7px;padding:14px 10px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.65))}
   #stlike button{background:rgba(255,255,255,.14);border:0;border-radius:50%;width:46px;height:46px;font-size:23px;line-height:1;cursor:pointer;color:#fff;padding:0}
   #stlike button.on{background:rgba(255,255,255,.3);box-shadow:0 0 0 2px var(--dorado)}
+  #stlike{flex-wrap:wrap}
+  .strate{width:100%;display:flex;justify-content:center;align-items:center;gap:3px;margin-top:4px}
+  .strate span{font-size:11px;color:#fff;opacity:.85;margin-right:4px;white-space:nowrap}
+  #stlike .strate button{width:26px;height:26px;border-radius:50%;font-size:12px;font-weight:700;background:rgba(255,255,255,.14);color:#fff}
+  #stlike .strate button.on{background:var(--dorado);color:#000;box-shadow:none}
+  .rate{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0 4px}
+  .rate .rl{width:100%;font-size:13px;color:var(--gris);margin-bottom:2px}
+  .rate button{flex:1;min-width:0;max-width:34px;height:34px;border-radius:50%;border:1px solid var(--borde);background:var(--tarjeta2);color:var(--texto);font-size:13px;font-weight:700;padding:0;cursor:pointer}
+  .rate button.on{background:var(--dorado);color:#000;border-color:var(--dorado)}
   .stfloat{position:absolute;bottom:80px;z-index:5;font-size:34px;pointer-events:none}
   #stseen{white-space:pre-line;line-height:1.35}
   .sttap{position:absolute;top:70px;bottom:70px;z-index:2}.sttap.l{left:0;width:32%}.sttap.r{right:0;width:68%}
@@ -607,6 +628,7 @@ applyDisguise(false);
           <button class="it" type="button" onclick="closeAtt();lsOpen()"><svg class="i"><use href="#i-pin"/></svg>Ubicación</button>
           <button class="it" type="button" onclick="attEmotes()"><svg class="i"><use href="#i-smile"/></svg>Emotes grandes</button>
           <button class="it" type="button" onclick="closeAtt();agFromChat()"><svg class="i"><use href="#i-cal"/></svg>Cita o reunión</button>
+          <button class="it" type="button" onclick="closeAtt();intSendOpen()"><svg class="i"><use href="#i-user"/></svg>Presentar a un contacto</button>
           <button class="it" type="button" onclick="attVoice()"><svg class="i"><use href="#i-mic"/></svg>Voz de los audios</button>
         </div>
         <div id="atte" style="display:none"></div>
@@ -820,6 +842,7 @@ applyDisguise(false);
         <div class="pfgrid" id="pfGrid"></div>
         <input type="file" id="pfPhFile" accept="image/*" multiple style="display:none" onchange="pfPickPhotos(this)">
         <div class="hint" id="pfStat"></div>
+        <div class="hint" id="pfRateStat" style="color:var(--dorado)"></div>
         <div class="hint" id="pfErr" style="color:var(--rojo)"></div>
         <button class="btn" onclick="pfSaveMe()">Guardar y enviar a mis contactos</button>
         <button class="btn sec" id="pfDelBtn" onclick="pfRemoveMe()" style="display:none">Quitar mi perfil de mis contactos</button>
@@ -844,6 +867,7 @@ applyDisguise(false);
         <div id="prBio" style="white-space:pre-wrap;margin:10px 0;font-size:15px;line-height:1.5;color:var(--gris)"></div>
         <div class="pfgrid" id="prGrid"></div>
         <div class="hint" id="prStat"></div>
+        <div class="rate" id="prRate"></div>
       </div>
       <div style="height:40px"></div>
     </div>
@@ -1127,6 +1151,31 @@ applyDisguise(false);
       <button class="btn sec" onclick="novClose()">Cerrar</button>
     </div>
   </div>
+  <div class="sheet" id="intsheet" onclick="if(event.target===this)intClose()">
+    <div class="sheet-card">
+      <div class="grip"></div>
+      <h3 id="intT"></h3>
+      <div class="intq" id="intN"></div>
+      <p id="intH" style="font-size:14px"></p>
+      <div id="intB"></div>
+      <button class="btn sec" onclick="intClose()">Decidir más tarde</button>
+    </div>
+  </div>
+  <div class="sheet" id="intsend" onclick="if(event.target===this)intSendClose()">
+    <div class="sheet-card" style="max-height:94%;overflow-y:auto">
+      <div class="grip"></div>
+      <h3>Presentar a un contacto</h3>
+      <p id="intsP" style="font-size:14px"></p>
+      <div class="label" style="margin-top:10px">¿Con quién?</div>
+      <select class="fld" id="intsW" style="margin-top:6px"></select>
+      <div class="label" style="margin-top:12px">¿Qué tipo es?</div>
+      <div class="agk" id="intsK"></div>
+      <input class="fld" id="intsN" maxlength="140" autocomplete="off" placeholder="Un mensaje para los dos (opcional)">
+      <div class="hint" id="intsErr" style="color:var(--rojo)"></div>
+      <button class="btn" onclick="intSendDo()">Presentar</button>
+      <button class="btn sec" onclick="intSendClose()">Cancelar</button>
+    </div>
+  </div>
   <div class="sheet" id="agdet" onclick="if(event.target===this)agdClose()">
     <div class="sheet-card">
       <div class="grip"></div>
@@ -1336,7 +1385,7 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent","bo_int","bo_intout"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ indexedDB.deleteDatabase("bo"); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
@@ -1609,6 +1658,7 @@ function renderList(){
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>No te pedimos número, correo ni nombre. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>Sin número ni correo</span></div></div>'; return; }
   el.innerHTML="";
+  try{ intRows(el); }catch(e){}
   const lockedList=[...contacts.values()].filter(c=>c.locked);
   if(foldView && !lockedList.length) foldView=false;
   if(foldView){
@@ -2589,6 +2639,7 @@ async function handle(d){
     const from=d.from;
     if(typeof from==="string" && from && from!==me.pubB64 && !contacts.has(from)){
       await ensureContact(from);
+      try{ const ie=INT.find(x=>x.p===from&&x.st==="pend"&&x.sa); if(ie){ ie.oa=true; intComplete(ie); } }catch(e){}   // la otra persona ya aceptó y nos saluda: queda conectado
       renderList(); setTimeout(()=>{ try{ stResend(); }catch(e){} },1500);
     }
   }
@@ -2597,9 +2648,13 @@ async function handle(d){
   else if(d.k==="vm"){ onVan(d); }
   else if(d.k==="ty"){ onTyping(d); }
   else if(d.k==="lu"){ onLocUpd(d); }
-  else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"||d.k==="sl"){ onStoryMsg(d); }
+  else if(d.k==="s"||d.k==="sa"||d.k==="sx"||d.k==="sv"||d.k==="sl"||d.k==="sn"){ onStoryMsg(d); }
   else if(d.k==="pf"||d.k==="pp"||d.k==="pa"){ onProfileMsg(d); }
+  else if(d.k==="pn"){ onBookRate(d); }
   else if(d.k==="ev"||d.k==="evk"){ onEv(d); }
+  else if(d.k==="it"){ onIntro(d); }
+  else if(d.k==="ia"){ onIntroAcc(d); }
+  else if(d.k==="ik"){ onIntroAck(d); }
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c&&c.msgs.find(x=>x.id===d.id);
@@ -3437,6 +3492,12 @@ async function onStoryMsg(d){
     const s=ST.mine.find(x=>x.id===d.id); if(!s||!(s.to||[]).includes(from)) return;
     s.likes=s.likes||{}; if(v) s.likes[from]=v; else delete s.likes[from];
     await stSave(); if(stV&&stV.owner==="me"){ stFoot(); if(v) stFloat(v); }
+  }else if(d.k==="sn"){
+    let v=""; try{ v=await dec(c.key,d.blob); }catch(e){ return; }
+    if(v!==""&&!RATE_OK.test(v)) return;
+    const s=ST.mine.find(x=>x.id===d.id); if(!s||!(s.to||[]).includes(from)) return;
+    s.rate=s.rate||{}; if(v==="") delete s.rate[from]; else s.rate[from]=Number(v);
+    await stSave(); if(stV&&stV.owner==="me") stFoot();
   }else if(d.k==="sv"){
     const s=ST.mine.find(x=>x.id===d.id); if(s){ s.seen=s.seen||{}; if(!s.seen[from]){ s.seen[from]=Date.now(); stSave(); if(stV&&stV.owner==="me") stFoot(); } }
   }
@@ -3472,7 +3533,8 @@ function stFoot(){
   const s=stList()[stV.i]; if(!s) return;
   if(!mine){
     lk.innerHTML=REACTS.map(e=>'<button type="button" data-e="'+e+'" aria-label="Reaccionar '+e+'"'+(s.my===e?' class="on"':'')+'>'+e+'</button>').join("");
-    lk.onclick=ev=>{ const b=ev.target.closest("button"); if(b){ ev.stopPropagation(); stLike(b.dataset.e); } };
+    lk.insertAdjacentHTML("beforeend",rateRow(s.myr,"Tu nota"));
+    lk.onclick=ev=>{ const b=ev.target.closest("button"); if(b){ ev.stopPropagation(); if(b.dataset.n!==undefined) stRate(Number(b.dataset.n)); else stLike(b.dataset.e); } };
     return;
   }
   const names=Object.keys(s.seen||{}).map(p=>{ const c=contacts.get(p); return c?c.alias:"Contacto"; });
@@ -3480,6 +3542,7 @@ function stFoot(){
   let t = names.length?("Visto por "+names.join(", ")):("Entregado a "+ok+" de "+((s.to||[]).length)+" · nadie lo ha visto aún");
   const lks=Object.keys(s.likes||{}).map(p=>{ const c=contacts.get(p); return s.likes[p]+" "+(c?c.alias:"Contacto"); });
   if(lks.length) t+="\n"+lks.join("  ·  ");
+  const ra=rateAvg(s.rate); if(ra) t+="\n⭐ Nota media "+ra;
   $("#stseen").textContent=t;
 }
 function stFloat(e){
@@ -3497,6 +3560,27 @@ async function stLike(e){
   try{
     await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({to:c.routingId,data:{k:"sl",id:s.id,from:me.pubB64,blob:await enc(c.key,val)}})});
+  }catch(err){}
+}
+// ---- Nota de 0 a 10 (estados y book): quien mira puntúa; solo el dueño ve la MEDIA y cuántos votos, no quién votó qué ----
+const RATE_OK=/^(10|[0-9])$/;
+function rateAvg(r){
+  const v=Object.values(r||{}).filter(n=>Number.isInteger(n)&&n>=0&&n<=10); if(!v.length) return "";
+  return (v.reduce((a,b)=>a+b,0)/v.length).toFixed(1).replace(".",",")+" · "+v.length+(v.length===1?" voto":" votos");
+}
+function rateBtns(my){
+  let h=""; for(let n=0;n<=10;n++) h+='<button type="button" data-n="'+n+'" aria-label="Nota '+n+'"'+(my===n?' class="on"':'')+'>'+n+'</button>';
+  return h;
+}
+function rateRow(my,label){ return '<div class="strate"><span>'+label+'</span>'+rateBtns(my)+'</div>'; }
+async function stRate(n){
+  if(!stV||stV.owner==="me"||decoy||!Number.isInteger(n)||n<0||n>10) return;
+  const s=stList()[stV.i], c=contacts.get(stV.owner); if(!s||!c) return;
+  const val=(s.myr===n)?"":String(n);              // tocar la misma nota otra vez la quita
+  s.myr=val===""?undefined:n; stSave(); stFoot();
+  try{
+    await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({to:c.routingId,data:{k:"sn",id:s.id,from:me.pubB64,blob:await enc(c.key,val)}})});
   }catch(err){}
 }
 const stNext=()=>{ if(stV) stShow(stV.i+1); };
@@ -3577,6 +3661,7 @@ function pfSweep(){ // quita perfiles de contactos que ya no existen
   if(decoy||locked||pfBad) return;
   for(const p of Object.keys(PF.theirs)) if(!contacts.has(p)) delete PF.theirs[p];
   if(PF.mine&&PF.mine.ok) for(const p of Object.keys(PF.mine.ok)) if(!contacts.has(p)) delete PF.mine.ok[p];
+  if(PF.mine&&PF.mine.rate) for(const p of Object.keys(PF.mine.rate)) if(!contacts.has(p)) delete PF.mine.rate[p];
   pfSave();
 }
 function avInner(pub,c){ const T=PF.theirs[pub]; return (T&&T.av&&PF_IMG.test(T.av)) ? '<img alt="" src="'+T.av+'">' : esc(initial(c.alias)); }
@@ -3626,12 +3711,36 @@ async function onProfileMsg(d){
     const T={ver:p.ver,name:typeof p.name==="string"?p.name.slice(0,30):"",bio:typeof p.bio==="string"?p.bio.slice(0,240):"",
       av:(typeof p.av==="string"&&p.av.length<120000&&PF_IMG.test(p.av))?p.av:"",ids,photos:{},done:false,acked:0};
     if(old) for(const i of ids) if(old.photos&&typeof old.photos[i]==="string") T.photos[i]=old.photos[i];
+    if(old&&Number.isInteger(old.my)) T.my=old.my;   // tu nota al book se conserva aunque lo actualicen
     PF.theirs[from]=T; await done(T);
   }else if(d.k==="pp"){
     const T=PF.theirs[from]; if(!T||T.ver!==p.ver||typeof p.id!=="string"||!T.ids.includes(p.id)) return;
     if(typeof p.d!=="string"||p.d.length>400000||!PF_IMG.test(p.d)) return;
     T.photos[p.id]=p.d; await done(T);
   }
+}
+// ---- notas 0-10 al book: llegan cifradas; se guarda la última de cada persona y solo se enseña la media ----
+async function onBookRate(d){
+  const from=d.from, c=contacts.get(from);
+  if(!c||decoy||locked||pfBad||!me) return;
+  let v=""; try{ v=await dec(c.key,d.blob); }catch(e){ return; }
+  if(v!==""&&!RATE_OK.test(v)) return;
+  const M=PF.mine; if(!M||M.gone) return;
+  M.rate=M.rate||{}; if(v==="") delete M.rate[from]; else M.rate[from]=Number(v);
+  await pfSave(); if($("#scr-me").classList.contains("on")) pfStat();
+}
+async function pfRate(n){
+  const pub=profFrom, T=PF.theirs[pub], c=contacts.get(pub); if(!T||!c||decoy||!Number.isInteger(n)||n<0||n>10) return;
+  const val=(T.my===n)?"":String(n); T.my=val===""?undefined:n; await pfSave(); pfRateDraw();
+  try{
+    await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({to:c.routingId,data:{k:"pn",from:me.pubB64,blob:await enc(c.key,val)}})});
+  }catch(err){}
+}
+function pfRateDraw(){
+  const T=PF.theirs[profFrom], box=$("#prRate"); if(!box) return; if(!T){ box.innerHTML=""; return; }
+  box.innerHTML='<div class="rl">¿Qué nota le das a su book? (0 a 10)</div>'+rateBtns(T.my);
+  box.onclick=ev=>{ const b=ev.target.closest("button"); if(b&&b.dataset.n!==undefined) pfRate(Number(b.dataset.n)); };
 }
 // ---- mi perfil (editar) ----
 let pfBack="scr-id";
@@ -3656,7 +3765,8 @@ function pfRenderMe(){
   $("#pfDelBtn").style.display=(PF.mine&&!PF.mine.gone)?"":"none"; pfStat();
 }
 function pfStat(){
-  const M=PF.mine, el=$("#pfStat"); if(!el) return;
+  const M=PF.mine, el=$("#pfStat"), rs=$("#pfRateStat"); if(!el) return;
+  if(rs) rs.textContent=(M&&!M.gone&&rateAvg(M.rate))?("⭐ Nota media de tu book: "+rateAvg(M.rate)+". Solo ves la media, no quién votó."):"";
   if(!M||M.gone){ el.textContent=""; return; }
   const n=[...contacts.keys()].filter(p=>M.ok&&M.ok[p]===M.ver).length;
   el.textContent="Lo tienen al día "+n+" de "+contacts.size+" contactos. Les llega cuando abren la app.";
@@ -3678,7 +3788,7 @@ async function pfSaveMe(){
   if(!pfD) return; const err=$("#pfErr"); err.textContent="";
   const name=(pfD.name||"").trim().slice(0,30), bio=(pfD.bio||"").trim().slice(0,240);
   if(!name&&!bio&&!pfD.av&&!pfD.photos.length){ err.textContent="Añade al menos una foto, un nombre o una presentación."; return; }
-  PF.mine={ver:Date.now(),name,bio,av:pfD.av||"",photos:pfD.photos.map(p=>({id:p.id,d:p.d})),ok:{}};
+  PF.mine={ver:Date.now(),name,bio,av:pfD.av||"",photos:pfD.photos.map(p=>({id:p.id,d:p.d})),ok:{},rate:(PF.mine&&PF.mine.rate)||{}};
   pfLast={}; await pfSave(); pfResend(true); pfD=null; renderList(); show(pfBack);
   status("Perfil guardado: se envía a tus contactos"); setTimeout(()=>status(""),3500);
 }
@@ -3701,6 +3811,7 @@ function pfRenderProf(){
   $("#prBio").textContent=T.bio||"";
   const g=$("#prGrid"); g.innerHTML=""; const list=T.ids.map(i=>T.photos[i]).filter(Boolean);
   list.forEach((d,k)=>{ const t=document.createElement("div"); t.className="pfth"; const i=document.createElement("img"); i.src=d; t.appendChild(i); t.onclick=()=>pfLight(list,k); g.appendChild(t); });
+  pfRateDraw();
   $("#prStat").textContent = !T.ids.length ? "" : (T.done ? "" : "Recibiendo fotos… ("+list.length+" de "+T.ids.length+")");
 }
 function pfLight(list,i){ pfBoxList=list; pfBoxI=i; pfLightShow(); $("#pfbox").classList.add("on"); }
@@ -4113,6 +4224,144 @@ async function novShare(){
   try{ await navigator.clipboard.writeText(txt+" "+u); status("Enlace copiado"); }catch(e){}
 }
 setInterval(()=>{ novTry(); },6000);
+
+/* ===== Presentar contactos («celestina») =====
+   Tú presentas a dos contactos tuyos: cada uno recibe una tarjeta cifrada. Solo si LOS DOS aceptan se añaden el uno al otro.
+   Si alguien dice que no, nadie se entera (ni tú ni la otra persona), y tampoco se sabe quién aceptó antes de decidir.
+   El servidor solo ve mensajes cifrados de siempre. Todo lo que llega se trata como dato no fiable. */
+const INT_PUB=/^[A-Za-z0-9+\/]{80,90}={0,2}$/;
+const INT_K={
+  other:{ic:"🤝",chip:"🤝 Otro",tl:(s,a)=>"🤝 <b>"+s+"</b> quiere presentarte a <b>"+a+"</b>",yes:"Quiero conocerle",hint:""},
+  love:{ic:"💘",chip:"💘 Para ligar",tl:(s,a)=>"💘 <b>"+s+"</b> te quiere presentar a <b>"+a+"</b>",yes:"Quiero conocerle 💖",hint:" Si os conectáis, podréis hablar y proponeros una cita de amor. La primera vez, quedad en un sitio público y avisad a alguien de confianza."},
+  work:{ic:"💻",chip:"💻 Profesional",tl:(s,a)=>"&gt; <b>"+s+"</b> te recomienda conocer a <b>"+a+"</b>",yes:"[ ACEPTAR ]",hint:""},
+  fr:{ic:"🎉",chip:"🎉 Amistad",tl:(s,a)=>"🎉 <b>"+s+"</b> cree que os llevaríais genial: <b>"+a+"</b>",yes:"¡Vale, me apunto! 🎉",hint:""}
+};
+const intKy=k=>(typeof k==="string"&&Object.prototype.hasOwnProperty.call(INT_K,k))?k:"other";
+const intClean=(x,n)=>String(x==null?"":x).replace(/[\u0000-\u001f\u007f<>]/g,"").trim().slice(0,n);
+let INT=[], OUT=[], intEarly=new Map(), intSelKy="other";
+(function intLoad(){
+  const ok=(a,f)=>Array.isArray(a)?a.filter(x=>x&&typeof x==="object"&&f(x)):[];
+  const str=v=>typeof v==="string";
+  try{ INT=ok(JSON.parse(store.getItem("bo_int")||"[]"),x=>str(x.id)&&CH_ID.test(x.id)&&str(x.s)&&str(x.p)&&INT_PUB.test(x.p)); }catch(e){ INT=[]; }
+  try{ OUT=ok(JSON.parse(store.getItem("bo_intout")||"[]"),x=>str(x.id)&&str(x.to)&&x.pay&&typeof x.pay==="object"); }catch(e){ OUT=[]; }
+  const now=Date.now();
+  INT=INT.filter(x=>typeof x.t==="number"&&((x.st==="pend"&&now-x.t<14*864e5)||(x.st!=="pend"&&now-x.t<3*864e5)));
+  OUT=OUT.filter(x=>typeof x.t==="number"&&now-x.t<3*864e5);
+})();
+function intSave(){ if(decoy) return; try{ store.setItem("bo_int",JSON.stringify(INT)); store.setItem("bo_intout",JSON.stringify(OUT)); }catch(e){} }
+async function introSend(pub,obj,kind){   // sirve también para quien aún no es contacto: la clave sale de su código
+  try{
+    const c=contacts.get(pub); const key=c?c.key:await deriveKey(pub), to=c?c.routingId:await rid(pub);
+    const blob=await enc(key,JSON.stringify(obj));
+    fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to,data:{k:kind,from:me.pubB64,blob}})}).catch(()=>{});
+  }catch(e){}
+}
+// --- recibir la tarjeta ---
+async function onIntro(d){
+  if(decoy||typeof d.from!=="string") return;
+  const c=contacts.get(d.from); if(!c) return;   // solo te presentan personas que ya tienes
+  let p; try{ p=JSON.parse(await dec(c.key,d.blob)); }catch(e){ return; }
+  if(!p||typeof p!=="object"||typeof p.id!=="string"||!CH_ID.test(p.id)||typeof p.p!=="string"||!INT_PUB.test(p.p)) return;
+  introSend(d.from,{id:p.id},"ik");   // acuse: quien presenta deja de reenviar
+  if(p.p===me.pubB64||p.p===d.from||contacts.has(p.p)||INT.some(x=>x.id===p.id)) return;
+  if(INT.filter(x=>x.st==="pend").length>=20) return;
+  try{ await deriveKey(p.p); }catch(e){ return; }   // el código de la otra persona tiene que ser válido de verdad
+  if(INT.some(x=>x.id===p.id)||contacts.has(p.p)) return;   // llegaron dos iguales a la vez
+  const e={id:p.id,s:d.from,p:p.p,al:intClean(p.al,30)||"Alguien",no:intClean(p.no,140),ky:intKy(p.ky),t:Date.now(),sa:false,oa:intEarly.has(p.id+"|"+p.p),st:"pend"};
+  INT.push(e); intSave(); renderList();
+  if(!locked){ const sn=(c.locked&&!foldView)?"Un contacto":c.alias; agNote(INT_K[e.ky].tl(esc(sn),esc(e.al)),e.ky); }
+}
+async function onIntroAck(d){
+  if(typeof d.from!=="string") return; const c=contacts.get(d.from); if(!c) return;
+  let p; try{ p=JSON.parse(await dec(c.key,d.blob)); }catch(e){ return; }
+  const o=p&&typeof p.id==="string"&&OUT.find(x=>x.id===p.id&&x.to===d.from); if(o&&!o.ack){ o.ack=true; intSave(); }
+}
+// --- la otra persona ha aceptado (llega cifrado con SU clave: nadie puede falsificarlo) ---
+async function onIntroAcc(d){
+  if(decoy||typeof d.from!=="string"||d.from===me.pubB64) return;
+  let p; try{ const c=contacts.get(d.from); const key=c?c.key:await deriveKey(d.from); p=JSON.parse(await dec(key,d.blob)); }catch(e){ return; }
+  if(!p||typeof p.id!=="string"||!CH_ID.test(p.id)) return;
+  const e=INT.find(x=>x.id===p.id&&x.p===d.from);
+  if(!e){ if(intEarly.size<50) intEarly.set(p.id+"|"+d.from,1); return; }   // llegó antes que la tarjeta
+  if(e.st!=="pend") return;
+  e.oa=true; intSave();   // se guarda en silencio: no se enseña hasta que tú decidas
+  if(e.sa) await intComplete(e);
+}
+async function intComplete(e){
+  if(e.st!=="pend") return; e.st="done"; intSave();
+  let c; try{ c=await ensureContact(e.p); }catch(x){ return; }
+  if(c&&!c.named){ c.alias=e.al; c.named=true; }   // con el nombre con el que te lo presentaron
+  try{ fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{}); }catch(x){}
+  const sc=contacts.get(e.s), sn=sc?((sc.locked&&!foldView)?"un contacto":sc.alias):"alguien";
+  renderList();
+  addSys(e.p,"🤝 Os presentó "+sn+". ¡Ya podéis hablar!");
+  if(!locked) agNote("💖 ¡Ya puedes hablar con <b>"+esc(e.al)+"</b>!",e.ky);
+}
+// --- decidir ---
+async function intAccept(id){
+  const e=INT.find(x=>x.id===id); if(!e||e.st!=="pend") return;
+  e.sa=true; e.lt=Date.now(); intSave(); introSend(e.p,{id:e.id},"ia");
+  if(e.oa) await intComplete(e);
+  else if(!locked) agNote("✔ Hecho. Si <b>"+esc(e.al)+"</b> también quiere, quedaréis conectados.",e.ky);
+  renderList();
+}
+function intDecline(id){ const e=INT.find(x=>x.id===id); if(!e||e.st!=="pend") return; e.st="no"; intSave(); renderList(); }   // en silencio: nadie recibe aviso
+function intRows(el){
+  if(decoy) return;
+  for(const e of INT){
+    if(e.st!=="pend"||contacts.has(e.p)) continue;
+    const sc=contacts.get(e.s); if(!sc||!!sc.locked!==foldView) continue;
+    const K=INT_K[e.ky], d=document.createElement("div"); d.className="row intr "+agClsK(e.ky);
+    d.innerHTML='<div class="av">'+K.ic+'</div><div class="rtext"><div class="rtop"><span class="rname">Te quieren presentar a alguien</span><span class="badge">1</span></div><div class="rsnip">'+esc(sc.alias)+' · toca para verlo</div></div>';
+    d.onclick=()=>intOpen(e.id); el.appendChild(d);
+  }
+}
+function intOpen(id){
+  const e=INT.find(x=>x.id===id); if(!e||e.st!=="pend"||decoy) return;
+  const sc=contacts.get(e.s), sn=sc?((sc.locked&&!foldView)?"Un contacto":sc.alias):"Alguien", K=INT_K[e.ky];
+  $("#intT").innerHTML=K.tl(esc(sn),esc(e.al)); $("#intN").textContent=e.no?"«"+e.no+"»":"";
+  $("#intH").textContent="Solo si los dos aceptáis os conectaréis. Si dices que no, nadie se entera."+K.hint;
+  const card=$("#intsheet .sheet-card"); card.className="sheet-card"+(e.ky!=="other"?" ag-"+e.ky:""); for(const x of card.querySelectorAll(".agfx")) x.remove(); agFx(card,e.ky);
+  const B=$("#intB"); B.innerHTML="";
+  const add=(t,fn,cls)=>{ const b=document.createElement("button"); b.className="btn"+(cls?" "+cls:""); b.textContent=t; b.onclick=()=>{ intClose(); fn(); }; B.appendChild(b); };
+  add(K.yes,()=>intAccept(id)); add("No, gracias",()=>intDecline(id),"sec");
+  $("#intsheet").classList.add("on");
+}
+function intClose(){ $("#intsheet").classList.remove("on"); }
+// --- presentar tú ---
+function intSendOpen(){
+  const A=cur; if(!A||decoy||locked) return; const ca=contacts.get(A); if(!ca) return;
+  const w=$("#intsW"); w.innerHTML="";
+  for(const [pub,c] of contacts){ if(pub===A||c.locked) continue; const o=document.createElement("option"); o.value=pub; o.textContent=c.alias; w.appendChild(o); }
+  if(!w.options.length){ alert("Necesitas otro contacto para poder presentarlos."); return; }
+  $("#intsP").textContent="Vas a presentar a "+ca.alias+" con otra persona. A los dos les llega una tarjeta; solo si ambos aceptan se conocerán.";
+  $("#intsN").value=""; $("#intsErr").textContent=""; intSelKy="other"; intKPaint(); $("#intsend").dataset.a=A; $("#intsend").classList.add("on");
+}
+function intKPaint(){
+  const box=$("#intsK"); box.innerHTML="";
+  for(const k of ["love","work","fr","other"]){ const b=document.createElement("button"); b.type="button"; b.className=agClsK(k)+(intSelKy===k?" on":""); b.textContent=INT_K[k].chip; b.onclick=()=>{ intSelKy=k; intKPaint(); }; box.appendChild(b); }
+}
+function intSendClose(){ $("#intsend").classList.remove("on"); try{ $("#intsN").blur(); }catch(e){} }
+async function intSendDo(){
+  const A=$("#intsend").dataset.a, B=$("#intsW").value, err=$("#intsErr"); err.textContent="";
+  const ca=contacts.get(A), cb=contacts.get(B); if(!ca||!cb||A===B){ err.textContent="Elige a otra persona."; return; }
+  const now=Date.now(); if(OUT.filter(x=>now-x.t<864e5).length>=20){ err.textContent="Has presentado a mucha gente hoy. Espera un poco."; return; }
+  const id=crypto.randomUUID(), no=intClean($("#intsN").value,140), ky=intSelKy;
+  const nm=c=>c.named?intClean(c.alias,30):"";
+  const toA={id,p:B,al:nm(cb),no,ky}, toB={id,p:A,al:nm(ca),no,ky};
+  OUT.push({id,to:A,pay:toA,t:now,lt:now,ack:false},{id,to:B,pay:toB,t:now,lt:now,ack:false}); intSave();
+  introSend(A,toA,"it"); introSend(B,toB,"it");
+  intSendClose();
+  const line=INT_K[ky].ic+" Has presentado a "+ca.alias+" con "+cb.alias+". Si los dos aceptan, se conectarán.";
+  agChatLine(A,line); agChatLine(B,line);
+}
+function intResend(){   // reintenta hasta que llegue el acuse; las aceptaciones se repiten hasta quedar conectados
+  if(decoy||document.hidden||!me) return; const now=Date.now(); let ch=false;
+  for(const o of OUT){ if(!o.ack&&now-o.t<3*864e5&&now-(o.lt||0)>90000){ o.lt=now; introSend(o.to,o.pay,"it"); ch=true; } }
+  for(const e of INT){ if(e.st==="pend"&&e.sa&&now-e.t<3*864e5&&now-(e.lt||0)>120000){ e.lt=now; introSend(e.p,{id:e.id},"ia"); ch=true; } }
+  if(ch) intSave();
+}
+setInterval(intResend,60000);
 setInterval(()=>{ agResend(); },60000);
 setInterval(()=>{ agSync(); },300000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ agCheck(); setTimeout(agResend,1500); agSync(); } });

@@ -54,7 +54,7 @@ function cfIce() {
   })().finally(() => { cfBusy = null; });
   return cfBusy;
 }
-const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "pf", "pp", "pa", "ev", "evk", "vm"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
+const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "sn", "pf", "pp", "pa", "pn", "ev", "evk", "vm", "it", "ia", "ik"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
 const BUF_MAX_BYTES = 150 * 1024 * 1024;
 // Tamaño aproximado de lo guardado: TODOS los campos del mensaje cuentan (antes solo «blob» y se podía llenar la memoria con otro campo).
@@ -553,7 +553,7 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(buf.toString("utf8"));
         const ok = deliver(to, data);
-        const pushed = (data && (data.k === "m" || data.k === "ev" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
+        const pushed = (data && (data.k === "m" || data.k === "ev" || data.k === "it" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
       catch (e) { res.writeHead(400); res.end("bad"); }
