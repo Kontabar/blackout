@@ -83,6 +83,13 @@
     </div>
 
     <div class="box">
+      <h2>Actividad <span style="color:var(--gris2);letter-spacing:0">(anónima, solo la ves tú)</span></h2>
+      <div class="hint" style="margin-top:0" id="actInfo"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Día</th><th>Personas</th><th>Chats</th><th>Ida y vuelta</th><th>Mensajes</th><th>Contactos nuevos</th><th>Llamadas</th><th>Estados</th><th>Citas</th><th>Presentac.</th><th>Notas</th></tr></thead><tbody id="act"></tbody></table></div>
+      <div class="hint"><b>Personas</b>: distintas que enviaron algo ese día. <b>Chats</b>: parejas distintas que cruzaron mensajes. <b>Ida y vuelta</b>: parejas en las que los dos escribieron. No se guarda quién es nadie ni con quién habla.</div>
+    </div>
+
+    <div class="box">
       <h2>Códigos <span id="tot" style="color:var(--gris2);letter-spacing:0"></span></h2>
       <div style="overflow-x:auto"><table><thead><tr><th>Código</th><th>Plan / nota</th><th>Estado</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
       <div class="hint">«Liberar» deja que el código se canjee desde otra identidad (si la persona cambió de móvil y ya agotó sus 3 cambios).</div>
@@ -102,7 +109,7 @@ async function api(o){
 }
 async function entrar(){
   KEY=$("#k").value||KEY; const r=await api({accion:"listar"});
-  if(r.s===200){ try{ sessionStorage.setItem("bo_admin",KEY); }catch(e){} $("#login").style.display="none"; $("#panel").style.display="block"; pintar(r.j); }
+  if(r.s===200){ try{ sessionStorage.setItem("bo_admin",KEY); }catch(e){} $("#login").style.display="none"; $("#panel").style.display="block"; pintar(r.j); pintarAct(); }
   else { KEY=""; $("#lerr").textContent = r.s===503 ? "El servidor no tiene puesta la clave de administración (ADMIN_KEY)." : r.s===429 ? "Demasiados intentos. Espera unos minutos." : "Clave incorrecta."; }
 }
 function pintar(d){
@@ -127,7 +134,13 @@ $("#lista").addEventListener("click",async e=>{
   if(b.dataset.a==="lib"){ await api({accion:"liberar",code:c}); }
   refrescar();
 });
-async function refrescar(){ const r=await api({accion:"listar"}); if(r.s===200) pintar(r.j); }
+async function pintarAct(){
+  const r=await api({accion:"actividad"}); if(r.s!==200||!r.j) return;
+  const f=d=>{ const p=String(d).split("-"); return p.length===3?p[2]+"/"+p[1]:d; }, n=v=>v||0;
+  $("#actInfo").textContent="Móviles con avisos activados: "+r.j.avisos+". "+(r.j.nota||"");
+  $("#act").innerHTML=r.j.dias.map(x=>'<tr><td>'+esc(f(x.dia))+'</td><td>'+n(x.personas)+'</td><td>'+n(x.chats)+'</td><td>'+n(x.idayvuelta)+'</td><td>'+n(x.mensajes)+'</td><td>'+n(x.saludos)+'</td><td>'+n(x.llamadas)+'</td><td>'+n(x.estados)+'</td><td>'+n(x.citas)+'</td><td>'+n(x.presentaciones)+'</td><td>'+n(x.notas)+'</td></tr>').join("")||'<tr><td colspan="11" style="color:var(--gris2)">Todavía no hay datos: se empiezan a contar desde la subida de esta versión.</td></tr>';
+}
+async function refrescar(){ const r=await api({accion:"listar"}); if(r.s===200) pintar(r.j); pintarAct(); }
 function pintarCopia(d){
   let ult=0; try{ ult=+localStorage.getItem("bo_ult_copia")||0; }catch(e){}
   const dias=ult?Math.floor((Date.now()-ult)/864e5):null, r=d&&d.respaldos||{n:0,ultimo:null};

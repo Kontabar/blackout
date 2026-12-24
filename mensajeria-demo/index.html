@@ -1153,7 +1153,8 @@ applyDisguise(false);
       <h3 id="novT" style="margin-top:6px"></h3>
       <p id="novP" style="white-space:pre-line"></p>
       <div id="novV" style="margin:12px 0"></div>
-      <button class="btn" onclick="novShare()">Compartir Sigilo</button>
+      <button class="btn" id="novPush" style="display:none" onclick="novClose();enablePush()">Activar avisos ahora</button>
+      <button class="btn" id="novShare" onclick="novShare()">Compartir Sigilo</button>
       <button class="btn sec" onclick="novClose()">Cerrar</button>
     </div>
   </div>
@@ -4223,6 +4224,8 @@ async function novTry(){
     if(seen===j.id) return;
     novData={id:j.id,t:String(j.titulo||"").slice(0,80),p:String(j.texto||"").slice(0,400),v:NOV_OK.test(j.video||"")&&/\.mp4$/.test(j.video)?j.video:"",po:NOV_OK.test(j.poster||"")&&/\.jpg$/.test(j.poster)?j.poster:"",u:/^https:\/\/sigilo\.me\/?$/.test(j.url||"")?j.url:"https://sigilo.me"};
     $("#novT").textContent=novData.t; $("#novP").textContent=novData.p;
+    { const need=pushSupported()?(Notification.permission!=="granted"):(isIOS&&!isStandalone), show=j.avisos===true&&need;   // botón para activar avisos, solo si aún no los tienen
+      $("#novPush").style.display=show?"":"none"; $("#novShare").className="btn"+(show?" sec":""); }
     const box=$("#novV"); box.innerHTML="";
     if(novData.v){ const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="none"; if(novData.po) v.poster=novData.po; v.src=novData.v; v.style.cssText="width:100%;max-height:56vh;border-radius:18px;background:#000;display:block"; box.appendChild(v); }
     try{ store.setItem("bo_nov",j.id); }catch(e){}   // se marca como visto al enseñarlo: no vuelve a salir aunque lo cierres sin verlo

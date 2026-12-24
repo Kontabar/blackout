@@ -382,6 +382,10 @@ function rutaLic(req, res, u) {
           .map(([c, L]) => ({ code: fmtCode(c), plan: L.plan, nota: L.nota || "", creado: L.t, exp: L.exp, usado: !!L.rid, cambios: L.cambios || 0, estado: licEstado(L).estado }));
         return J(res, 200, { exigir: lic.exigir, pagoActivo: PAGO_ON, persistente: !!DATA_DIR, total: Object.keys(lic.codigos).length, codigos: lista, respaldos: respaldoInfo() });
       }
+      if (a === "actividad") {
+        const dias = Object.keys(ana).sort().reverse().slice(0, 30).map((k) => Object.assign({ dia: k }, ana[k]));
+        return J(res, 200, { dias, avisos: pushSubs.size, nota: "Solo totales. Si el servidor se reinicia a mitad de día, ese día puede contar de más a las personas y chats." });
+      }
       if (a === "respaldo") return J(res, 200, { version: 1, fecha: new Date().toISOString(), datos: lic });
       if (a === "restaurar") {
         const d = o.datos;
@@ -446,6 +450,45 @@ function rutaLic(req, res, u) {
     J(res, 200, { code: fmtCode(c) }); return true;
   }
   return false;
+}
+
+// --- Actividad: SOLO totales por día (nada de quién ni con quién) y solo visibles con la clave de administración.
+// Para contar "personas distintas" y "chats" se usan conjuntos EN MEMORIA con una sal que cambia cada día; esos conjuntos no se guardan nunca.
+const anaFile = () => path.join(DATA_DIR, "analiticas.json");
+let ana = {};
+try { if (DATA_DIR && fs.existsSync(anaFile())) { const o = JSON.parse(fs.readFileSync(anaFile(), "utf8")); if (o && typeof o === "object" && !Array.isArray(o)) ana = o; } } catch (e) { console.log("no puedo leer analiticas.json:", e.message); }
+const anaHoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+let anaDia = "", anaSal = null, anaPers = new Set(), anaPares = new Set(), anaDir = new Set(), anaBi = new Set(), anaTimer = 0;
+function anaSave() {
+  if (!DATA_DIR || anaTimer) return;
+  anaTimer = setTimeout(() => { anaTimer = 0; try { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(anaFile(), JSON.stringify(ana), { mode: 0o600 }); } catch (e) {} }, 5000);
+}
+function anaCuenta(to, data) {
+  try {
+    if (!data || typeof data.k !== "string") return;
+    const k = data.k;
+    const col = k === "m" ? "mensajes" : k === "hi" ? "saludos" : (k === "c" && data.sub === "offer") ? "llamadas" : k === "s" ? "estados" : k === "ev" ? "citas" : k === "it" ? "presentaciones" : (k === "sn" || k === "pn") ? "notas" : null;
+    if (!col) return;
+    const dia = anaHoy();
+    if (dia !== anaDia) {
+      anaDia = dia; anaSal = crypto.randomBytes(16); anaPers = new Set(); anaPares = new Set(); anaDir = new Set(); anaBi = new Set();
+      const ks = Object.keys(ana).sort(); while (ks.length > 120) delete ana[ks.shift()];   // se guardan como mucho 120 días
+    }
+    const d = ana[dia] || (ana[dia] = {});
+    d[col] = (d[col] || 0) + 1;
+    if (typeof data.from === "string" && data.from.length > 20 && data.from.length < 200 && typeof to === "string" && to.length < 80 && anaPers.size < 100000) {
+      const hf = crypto.createHash("sha256").update(data.from).digest("hex").slice(0, 16);
+      const h = (s) => crypto.createHmac("sha256", anaSal).update(s).digest("hex").slice(0, 16);
+      const hp = h("p" + hf); if (!anaPers.has(hp)) { anaPers.add(hp); d.personas = (d.personas || 0) + 1; }
+      if (k === "m") {
+        const par = h("c" + [hf, to].sort().join("|")), dir = h("d" + hf + ">" + to), rev = h("d" + to + ">" + hf);
+        if (!anaPares.has(par)) { anaPares.add(par); d.chats = (d.chats || 0) + 1; }
+        anaDir.add(dir);
+        if (anaDir.has(rev) && !anaBi.has(par)) { anaBi.add(par); d.idayvuelta = (d.idayvuelta || 0) + 1; }
+      }
+    }
+    anaSave();
+  } catch (e) {}
 }
 
 // --- Agenda: el servidor guarda SOLO horas sueltas (sin título, sin persona) por identidad para avisar con la app cerrada ---
@@ -553,6 +596,7 @@ http.createServer((req, res) => {
       try {
         const { to, data } = JSON.parse(buf.toString("utf8"));
         const ok = deliver(to, data);
+        anaCuenta(to, data);
         const pushed = (data && (data.k === "m" || data.k === "ev" || data.k === "it" || (data.k === "c" && data.sub === "offer"))) ? pushNotify(to, data.k === "c" ? "c" : "m") : 0; // aviso sin contenido (también al recibir una llamada)
         res.writeHead(200); res.end((ok ? "delivered" : "queued") + (pushed ? "+push" : ""));
       }
