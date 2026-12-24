@@ -549,7 +549,7 @@ applyDisguise(false);
     <div class="bar">
       <div class="brand">
         <div class="wordmark">Sigilo</div>
-        <div class="tag">MÁXIMA PRIVACIDAD</div>
+        <div class="tag">MENSAJERÍA CIFRADA</div>
       </div>
       <span id="connDot" class="pill wait"><i></i>Conectando</span>
       <button class="ic" id="meBtn" title="Mi foto de perfil" aria-label="Mi foto de perfil" onclick="pfOpenMe('scr-list')"><span class="meav" id="meAv"></span></button>
@@ -653,7 +653,7 @@ applyDisguise(false);
         <div class="hint" id="sharestatus"></div>
         <div class="hint">Comparte este código y que la otra persona lo pegue en “Añadir contacto”. El QR es solo para escanear en persona.</div>
         <div class="hint" id="memberline"></div>
-        <div class="hint">Anónimo: tu código no lleva tu número ni tu nombre. Se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
+        <div class="hint">Pseudónimo: tu código no lleva tu número ni tu nombre. Se guarda solo en este dispositivo y no cambia hasta que pulses «Borrar mis datos».</div>
         <div class="hint" id="myidline"></div>
         <button class="btn sec" onclick="testPush()">Probar avisos en este móvil</button>
         <button class="btn sec" onclick="openOrg()">Organización / invitaciones</button>
@@ -1166,10 +1166,12 @@ applyDisguise(false);
 <!-- Pantalla de inicio -->
 <div id="splash">
   <div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div>
-  <div><div class="wordmark">Sigilo</div><div class="tag">MÁXIMA PRIVACIDAD</div></div>
+  <div><div class="wordmark">Sigilo</div><div class="tag">MENSAJERÍA CIFRADA</div></div>
 </div>
 
 <script>
+// iPhone con iOS anterior a 15.4: no existe crypto.randomUUID y no se podía enviar ni un mensaje. Se crea aquí con el mismo generador seguro.
+if(window.crypto&&!crypto.randomUUID&&crypto.getRandomValues){ try{ crypto.randomUUID=function(){ const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128; const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join(""); return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20); }; }catch(e){} }
 const $=s=>document.querySelector(s);
 const b64=buf=>{ const u=new Uint8Array(buf); let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); }; // por trozos: los audios son grandes
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1605,7 +1607,7 @@ function renderMeAv(){
 function renderList(){
   saveContacts(); renderStrip(); renderMeAv();
   const el=$("#chatlist");
-  if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>Aquí no hay números, ni nombres, ni rastro. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>100% anónimo</span></div></div>'; return; }
+  if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>No te pedimos número, correo ni nombre. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>Sin número ni correo</span></div></div>'; return; }
   el.innerHTML="";
   const lockedList=[...contacts.values()].filter(c=>c.locked);
   if(foldView && !lockedList.length) foldView=false;
@@ -3782,7 +3784,10 @@ function suInstSetup(){
   if(hs.length){ box.style.display=""; $("#suCodeVal").value=location.origin+"/#"+hs.join("&"); $("#suCodeTxt").textContent="Copia este enlace y pégalo en la app donde te lo pida."; }
   else box.style.display="none";
 }
-function suCopy(){ const v=$("#suCodeVal"); try{ navigator.clipboard.writeText(v.value); }catch(e){ v.select(); try{ document.execCommand("copy"); }catch(_){} } }
+function suCopy(){   // antes: si el portapapeles rechazaba la copia (pasa en algunos móviles) no se hacía nada; ahora hay plan B
+  const v=$("#suCodeVal"); const fb=()=>{ try{ v.focus(); v.select(); v.setSelectionRange(0,99999); document.execCommand("copy"); }catch(_){} };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v.value).catch(fb); else fb(); }catch(e){ fb(); }
+}
 function suSkipInstall(){ try{ localStorage.setItem("bo_skipinst","1"); }catch(e){} suInited=false; show("scr-list"); }
 function suPrev(){
   const name=suNm(); $("#suLbl").textContent=name;
