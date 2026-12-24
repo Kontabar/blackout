@@ -1116,6 +1116,17 @@ applyDisguise(false);
       <button class="btn sec" onclick="agClose()">Cancelar</button>
     </div>
   </div>
+  <div class="sheet" id="novsheet" onclick="if(event.target===this)novClose()">
+    <div class="sheet-card" style="max-height:94%;overflow:auto">
+      <div class="grip"></div>
+      <div class="label" style="color:var(--dorado);letter-spacing:.2em">NOVEDADES · BETA</div>
+      <h3 id="novT" style="margin-top:6px"></h3>
+      <p id="novP"></p>
+      <div id="novV" style="margin:12px 0"></div>
+      <button class="btn" onclick="novShare()">Compartir Sigilo</button>
+      <button class="btn sec" onclick="novClose()">Cerrar</button>
+    </div>
+  </div>
   <div class="sheet" id="agdet" onclick="if(event.target===this)agdClose()">
     <div class="sheet-card">
       <div class="grip"></div>
@@ -1435,9 +1446,27 @@ function bellVisibility(){
       : "Activa los avisos para enterarte cuando te escriban, aunque tengas la app cerrada.";
   }
 }
+// Antes, si el navegador no llegaba a registrar el servicio de fondo, «Activar avisos» se quedaba esperando para siempre y el botón parecía muerto.
+// Ahora cada espera tiene límite y, si algo falla, se explica en español qué hacer.
+const withTimeout=(p,ms,tag)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(tag||"tiempo")),ms))]);
+async function getSwReg(){
+  try{ const r=await navigator.serviceWorker.getRegistration(); if(r&&r.active) return r; }catch(e){}
+  try{ await navigator.serviceWorker.register("sw.js"); }catch(e){ throw new Error("sw-registro"); }
+  try{ return await withTimeout(navigator.serviceWorker.ready,8000,"sw-tiempo"); }catch(e){ throw new Error("sw-tiempo"); }
+}
+function pushErrText(e){
+  const m=String(e&&e.message||e||""), n=e&&e.name||"";
+  if(/^sw-/.test(m)) return "Este navegador no ha podido preparar los avisos. Cierra Sigilo del todo y ábrela otra vez. Si sigue igual, ábrela desde Chrome o Safari (no desde el navegador interno de otra app) y no en modo privado.";
+  if(n==="NotAllowedError") return "Los avisos están bloqueados para Sigilo. Actívalos en los ajustes del móvil o del navegador y vuelve a pulsar la campana.";
+  if(n==="AbortError"||/push service|registration failed|subscribe/i.test(m)) return "Este navegador tiene desactivados los avisos del sistema. En Brave: Ajustes → Privacidad → «Usar los servicios de Google para mensajes push». En otros: comprueba que no estés en modo privado.";
+  if(/tiempo|Failed to fetch|NetworkError|Load failed/i.test(m)) return "No se ha podido conectar con el servidor. Comprueba tu conexión y vuelve a probar.";
+  return "No se pudieron activar los avisos"+(m?": "+m:"")+".";
+}
 async function registerPush(){
-  const reg=await navigator.serviceWorker.ready;
-  const key=(await (await fetch(API+"/vapid-public",{cache:"no-store"})).text()).trim();
+  const reg=await getSwReg();
+  const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),10000);
+  let key; try{ key=(await (await fetch(API+"/vapid-public",{cache:"no-store",signal:ctl.signal})).text()).trim(); } finally{ clearTimeout(to); }
+  if(!key) throw new Error("sin clave");
   let sub=await reg.pushManager.getSubscription();
   if(sub){
     const cur=sub.options&&sub.options.applicationServerKey;
@@ -1456,20 +1485,28 @@ async function enablePush(quiet){
       : "Este navegador no permite avisos.");
     return;
   }
+  if(enableBusy) return; enableBusy=true;
   try{
+    if(!quiet) status("Activando avisos…");
+    if(Notification.permission==="denied"){   // el navegador ya no vuelve a preguntar: hay que cambiarlo en los ajustes
+      if(!quiet) alert(isIOS?"Los avisos están bloqueados. En el iPhone: Ajustes → Notificaciones → Sigilo → Permitir notificaciones. Luego abre Sigilo y pulsa la campana.":"Los avisos están bloqueados. Toca el candado (o los tres puntos) junto a la dirección → Ajustes del sitio → Notificaciones → Permitir. Luego vuelve a pulsar la campana.");
+      bellVisibility(); return;
+    }
     const p=await Notification.requestPermission();
     if(p!=="granted"){ if(!quiet) alert("No has permitido los avisos. Puedes cambiarlo en los ajustes del navegador para este sitio."); bellVisibility(); return; }
     const ok=await registerPush();
     if(quiet){ bellVisibility(); return; }
-    alert(ok?"Avisos activados. Te llegará «Tienes un mensaje nuevo» o «Te está llegando una llamada» al móvil, sin decir de quién ni qué.":"No se pudieron activar los avisos. Inténtalo de nuevo.");
-  }catch(e){ alert("No se pudieron activar los avisos: "+(e&&e.message||e)); }
+    alert(ok?"Avisos activados. Te llegará «Tienes un mensaje nuevo» o «Te está llegando una llamada» al móvil, sin decir de quién ni qué.":"El servidor no ha aceptado este móvil para los avisos. Inténtalo otra vez en un minuto.");
+  }catch(e){ if(!quiet) alert(pushErrText(e)); }
+  finally{ enableBusy=false; if(!quiet) status(""); }
   bellVisibility();
 }
+let enableBusy=false;
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && typeof me!=="undefined" && me && pushSupported() && Notification.permission==="granted") registerPush().catch(()=>{}); });
 async function testPush(){
   if(!pushSupported()){ alert(isIOS&&!isStandalone?"En iPhone primero añade Sigilo a la pantalla de inicio y ábrela desde ese icono.":"Este navegador no permite avisos."); return; }
   if(Notification.permission!=="granted"){ await enablePush(); if(Notification.permission!=="granted") return; }
-  try{ await registerPush(); }catch(e){ alert("No se pudo registrar este móvil: "+(e&&e.message||e)); return; }
+  try{ await registerPush(); }catch(e){ alert(pushErrText(e)); return; }
   try{
     const r=await fetch(API+"/push-test",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId})});
     if(r.status===429){ alert("Espera unos segundos y vuelve a probar."); return; }
@@ -4042,6 +4079,35 @@ async function agAnswer(id,st,lead){ const e=AG.find(x=>x.id===id); if(!e) retur
 async function agCancel(id){ const e=AG.find(x=>x.id===id); if(!e) return; e.st="no"; e.cancel=true; agOut(e,"x",e.at); await agSave(); agSync(); agRender(); }
 async function agDelete(id){ AG=AG.filter(x=>x.id!==id); await agSave(); agSync(); agRender(); }
 setInterval(()=>{ agCheck(); },15000);
+/* Cartel de novedades: un archivo público (novedades/novedad.json) con un título, un texto y un vídeo. Cada app lo mira por su cuenta
+   (el servidor no sabe quién lo ha visto) y lo enseña UNA sola vez, cuando estás en la lista de chats y sin bloqueo. Solo texto plano. */
+let novData=null, novAt=0, novBusy=false;
+const NOV_OK=/^novedades\/[A-Za-z0-9_.-]{1,60}\.(mp4|jpg)$/;
+async function novTry(){
+  if(novBusy||locked||decoy||licBlocked||!termsOk||!setupOk||document.hidden) return;
+  if(!$("#scr-list").classList.contains("on")||document.querySelector(".sheet.on")) return;
+  if(Date.now()-novAt<3600e3) return;
+  novBusy=true;
+  try{
+    const r=await fetch("novedades/novedad.json?x="+Date.now(),{cache:"no-store"}); if(!r.ok) return; novAt=Date.now();
+    const j=await r.json(); if(!j||typeof j.id!=="string"||!/^[A-Za-z0-9_-]{1,40}$/.test(j.id)) return;
+    let seen=""; try{ seen=store.getItem("bo_nov")||""; }catch(e){}
+    if(seen===j.id) return;
+    novData={id:j.id,t:String(j.titulo||"").slice(0,80),p:String(j.texto||"").slice(0,400),v:NOV_OK.test(j.video||"")&&/\.mp4$/.test(j.video)?j.video:"",po:NOV_OK.test(j.poster||"")&&/\.jpg$/.test(j.poster)?j.poster:"",u:/^https:\/\/sigilo\.me\/?$/.test(j.url||"")?j.url:"https://sigilo.me"};
+    $("#novT").textContent=novData.t; $("#novP").textContent=novData.p;
+    const box=$("#novV"); box.innerHTML="";
+    if(novData.v){ const v=document.createElement("video"); v.controls=true; v.playsInline=true; v.setAttribute("playsinline",""); v.preload="none"; if(novData.po) v.poster=novData.po; v.src=novData.v; v.style.cssText="width:100%;max-height:56vh;border-radius:18px;background:#000;display:block"; box.appendChild(v); }
+    try{ store.setItem("bo_nov",j.id); }catch(e){}   // se marca como visto al enseñarlo: no vuelve a salir aunque lo cierres sin verlo
+    $("#novsheet").classList.add("on");
+  }catch(e){ } finally{ novBusy=false; }
+}
+function novClose(){ const v=document.querySelector("#novV video"); if(v){ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} } $("#novV").innerHTML=""; $("#novsheet").classList.remove("on"); }
+async function novShare(){
+  const u=(novData&&novData.u)||"https://sigilo.me", txt="Sigilo: mensajes cifrados de extremo a extremo. Pruébala 7 días gratis (está en beta).";
+  try{ if(navigator.share){ await navigator.share({title:"Sigilo",text:txt,url:u}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(txt+" "+u); status("Enlace copiado"); }catch(e){}
+}
+setInterval(()=>{ novTry(); },6000);
 setInterval(()=>{ agResend(); },60000);
 setInterval(()=>{ agSync(); },300000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ agCheck(); setTimeout(agResend,1500); agSync(); } });

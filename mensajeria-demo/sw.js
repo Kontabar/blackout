@@ -1,6 +1,6 @@
 // Service worker "network-first": siempre intenta la última versión de la red;
 // la caché es solo respaldo cuando no hay conexión. No toca el relay (tiempo real).
-const CACHE = "blackout-v30";
+const CACHE = "blackout-v31";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./qrcode.js"];
 
 self.addEventListener("install", e => {
@@ -60,7 +60,8 @@ self.addEventListener("fetch", e => {
   // No interceptar el relay (mensajes/llamadas en vivo) ni lo que no sea GET.
   if (e.request.method !== "GET" || url.pathname === "/subscribe" || url.pathname === "/send" ||
       url.pathname === "/vapid-public" || url.pathname === "/push-kind" || url.pathname === "/push-subscribe" || url.pathname === "/ice" ||
-      url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html") return;
+      url.pathname.startsWith("/lic/") || url.pathname.startsWith("/pago/") || url.pathname.startsWith("/admin") || url.pathname === "/gracias.html" ||
+      url.pathname.startsWith("/novedades/")) return;   // el vídeo se pide por trozos y lo sirve el servidor directamente; el cartel de novedades siempre fresco
   e.respondWith(
     fetch(e.request).then(res => {
       if (!res.ok) return caches.match(e.request).then(c => c || res); // error del servidor (p. ej. arrancando): no se guarda; se usa la copia buena si existe

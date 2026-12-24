@@ -14,6 +14,7 @@ const TYPES = {
   ".webmanifest": "application/manifest+json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
   ".woff2": "font/woff2",
   ".json": "application/json; charset=utf-8",
 };
@@ -640,6 +641,26 @@ http.createServer((req, res) => {
   let rel = u.pathname; if (rel === "/" || rel === "") rel = "/index.html";
   const file = path.join(ROOT, path.normalize(rel));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end("no"); }
+  if (path.extname(file) === ".mp4") {   // vídeo: se sirve por trozos (el iPhone exige «Range» para reproducirlo) y sin cargarlo entero en memoria
+    return fs.stat(file, (e, st) => {
+      if (e || !st.isFile()) { res.writeHead(404); return res.end("not found"); }
+      const size = st.size, m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ""));
+      let s = 0, en = size - 1, code = 200;
+      if (m && (m[1] || m[2])) {
+        if (m[1] === "") { s = Math.max(0, size - Number(m[2])); } else { s = Number(m[1]); if (m[2]) en = Math.min(size - 1, Number(m[2])); }
+        if (!(s <= en && s < size)) { res.writeHead(416, { "Content-Range": "bytes */" + size }); return res.end(); }
+        code = 206;
+      }
+      const h = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Content-Length": en - s + 1, "Cache-Control": "public, max-age=3600" };
+      if (code === 206) h["Content-Range"] = "bytes " + s + "-" + en + "/" + size;
+      res.writeHead(code, h);
+      if (req.method === "HEAD") return res.end();
+      const rs = fs.createReadStream(file, { start: s, end: en });
+      rs.on("error", () => res.destroy());
+      res.on("close", () => rs.destroy());
+      rs.pipe(res);
+    });
+  }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
