@@ -687,6 +687,12 @@ applyDisguise(false);
         <input class="fld" id="liccode2" placeholder="Código de acceso (BO-XXXX-XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" spellcheck="false">
         <button class="btn sec" onclick="redeem('liccode2','licstatus2')">Activar o renovar con un código</button>
         <div class="hint" id="licstatus2"></div>
+        <div id="licplanes2" style="display:none;margin-top:14px;border-top:1px solid var(--borde);padding-top:12px">
+          <div class="label" style="margin-bottom:4px">O renueva o compra tu acceso (pago único, sin renovación automática):</div>
+          <label class="tkrow" style="margin:8px 0"><input type="checkbox" id="payOk2" onchange="$('#licstatus2').textContent=''"><span>Pido que mi acceso <b>empiece ya</b>. Entiendo que si desisto de la compra dentro de los 14 días pagaré la parte proporcional del tiempo que haya disfrutado, y que pierdo el derecho de desistimiento cuando el servicio se haya prestado por completo.</span></label>
+          <div id="licplanlist2"></div>
+          <div class="hint">Pago seguro con tarjeta. El tiempo nuevo se suma al que te queda. Al terminar te mostramos tu código: guárdalo.</div>
+        </div>
         <div class="hint"><a href="terminos.html" target="_blank" rel="noopener" style="color:var(--dorado)">Términos de uso</a> · <a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--dorado)">Privacidad</a></div>
         <div class="hint">¿Dudas? Escríbenos a <a href="mailto:soporte@sigilo.me" style="color:var(--dorado)">soporte@sigilo.me</a></div>
       </div>
@@ -1145,7 +1151,7 @@ applyDisguise(false);
       <div class="grip"></div>
       <div class="label" style="color:var(--dorado);letter-spacing:.2em">NOVEDADES · BETA</div>
       <h3 id="novT" style="margin-top:6px"></h3>
-      <p id="novP"></p>
+      <p id="novP" style="white-space:pre-line"></p>
       <div id="novV" style="margin:12px 0"></div>
       <button class="btn" onclick="novShare()">Compartir Sigilo</button>
       <button class="btn sec" onclick="novClose()">Cerrar</button>
@@ -1332,6 +1338,7 @@ function licLine(st){
 }
 function renderLic(){
   const l=$("#licline"); if(l) l.textContent=licLine(licState);
+  try{ drawPlans(licState,"2"); }catch(e){}
   const bar=$("#licbar"); if(!bar) return;
   const aviso=licState&&licState.exigir&&licState.estado==="aviso";
   bar.style.display=aviso?"flex":"none";
@@ -1347,28 +1354,33 @@ function showPaywall(){
         :"Caducó el "+fmtDate(st.exp)+". Tus contactos siguen guardados: renueva y vuelves a estar conectado.")
     : trialDenied ? "La prueba gratuita ya se usó desde esta conexión. Elige un plan o introduce tu código de acceso para entrar."
     : "Sigilo es un servicio privado de pago. Introduce tu código de acceso para entrar.";
-  const pl=st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"), list=$("#licplanlist");
+  drawPlans(st,"");
+  show("scr-lic");
+}
+// Botones de plan: en la pantalla de acceso ("") y dentro de «Tu acceso» ("2"), para poder renovar sin esperar a que caduque
+function drawPlans(st,w){
+  const pl=st&&st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"+w), list=$("#licplanlist"+w); if(!box||!list) return;
   box.style.display=pl.length?"block":"none";
   const meses={m1:1,m6:6,m12:12}, base=pl.find(p=>p.id==="m1");
   list.innerHTML=pl.map(p=>{
     const m=meses[p.id]||1, pm=p.precio/m, ah=base&&m>1?Math.round((1-pm/base.precio)*100):0;
-    return '<button class="btn sec plan" onclick="buy('+JSON.stringify(p.id).replace(/"/g,"&quot;")+')"><span>'+esc(p.n)+'<small>'+euros(Math.round(pm))+' al mes'+(ah>0?' · ahorras un '+ah+' %':'')+'</small></span><b>'+euros(p.precio)+'</b></button>';
+    return '<button class="btn sec plan" onclick="buy('+JSON.stringify(p.id).replace(/"/g,"&quot;")+','+JSON.stringify(w).replace(/"/g,"&quot;")+')"><span>'+esc(p.n)+'<small>'+euros(Math.round(pm))+' al mes'+(ah>0?' · ahorras un '+ah+' %':'')+'</small></span><b>'+euros(p.precio)+'</b></button>';
   }).join("");
-  show("scr-lic");
 }
-async function buy(plan){
-  const ok=$("#payOk");
-  if(!ok||!ok.checked){ $("#licstatus").textContent="Marca la casilla de arriba para continuar con el pago."; try{ ok.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} return; }
-  $("#licstatus").textContent="Abriendo el pago seguro…";
+async function buy(plan,w){
+  w=(w==="2")?"2":"";
+  const ok=$("#payOk"+w), stEl=$("#licstatus"+(w?"2":""));
+  if(!ok||!ok.checked){ stEl.textContent="Marca la casilla de arriba para continuar con el pago."; try{ ok.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} return; }
+  stEl.textContent="Abriendo el pago seguro…";
   try{
     const r=await _fetch(API+"/pago/crear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({plan,consent:true})});
     const j=await r.json(); if(r.ok&&j.url){ location.href=j.url; return; }
   }catch(e){}
-  $("#licstatus").textContent="No se pudo abrir el pago. Inténtalo de nuevo en un momento.";
+  stEl.textContent="No se pudo abrir el pago. Inténtalo de nuevo en un momento.";
 }
 async function redeem(inp,stat){
   const el=$("#"+stat), code=$("#"+inp).value.trim();
-  if(!code){ el.textContent="Escribe tu código."; return; }
+  if(!code){ const pl=document.getElementById("licplanes"+(inp==="liccode2"?"2":"")); el.textContent=(pl&&pl.style.display!=="none")?"El campo está vacío. Si tienes un código, pégalo aquí; si quieres pagar, elige un plan más abajo.":"Escribe tu código."; return; }
   el.textContent="Comprobando…";
   const r=await redeemCode(code);
   if(r.ok){ $("#"+inp).value=""; el.textContent="Listo: acceso activo hasta el "+fmtDate(r.j.exp)+"."; await checkLic(); return; }
