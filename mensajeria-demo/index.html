@@ -670,7 +670,6 @@ applyDisguise(false);
         <input class="fld" id="shAcc" type="text" autocomplete="off" placeholder="Código de acceso para esta persona (opcional)" style="font-size:13px">
         <div class="hint" style="margin-top:0">Si lo pones, el enlace que compartas lleva <b>tu contacto y su acceso juntos</b>: ella solo tiene que abrirlo. Déjalo vacío para compartir solo tu contacto.</div>
         <button class="btn" onclick="shareCode()">Compartir mi código</button>
-        <button class="btn sec" onclick="shareWhatsApp()">Enviar por WhatsApp</button>
         <button class="btn sec" onclick="copyCode()">Copiar código</button>
         <div class="hint" id="sharestatus"></div>
         <div class="hint">Comparte este código y que la otra persona lo pegue en “Añadir contacto”. El QR es solo para escanear en persona.</div>
@@ -2501,17 +2500,18 @@ function copyCode(){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(code).then(()=>sharestatus(done),fail); }
   else fail();
 }
-function shareWhatsApp(){
-  openLink("https://wa.me/?text="+encodeURIComponent(shareMsg()));
-  sharestatus("abriendo WhatsApp…");
+// Compartir con el menú del propio móvil: ahí aparecen tus contactos y las apps que tengas (sin nombrar a ninguna).
+function copyText(text,okMsg,say){
+  const fail=()=>say(legacyCopy(text)?okMsg:"no se pudo copiar: mantén pulsado el código para copiarlo.");
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(()=>say(okMsg),fail); else fail();
 }
 async function shareCode(){
   if(navigator.share){
     try{ await navigator.share({title:"Mi código Sigilo", text:shareMsg()}); return; }
     catch(e){ if(e && e.name==="AbortError") return; }
   }
-  // Este navegador no abre menú de compartir: copiamos y abrimos WhatsApp.
-  copyCode(); shareWhatsApp();
+  // Este navegador no tiene menú de compartir: copiamos el mensaje para que lo pegues donde quieras.
+  copyText(shareMsg(),"mensaje copiado: pégalo en el chat de quien quieras.",sharestatus);
 }
 /* ---- Código corto (8 letras/números, 15 min, un solo uso) ---- */
 let shortCur=null, shortTick=null;
@@ -2545,7 +2545,7 @@ function shortMsg(){ return "Te invito a Sigilo (mensajería cifrada). Instala l
 async function shortShare(){
   if(!shortCur) return;
   if(navigator.share){ try{ await navigator.share({title:"Mi código Sigilo",text:shortMsg()}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
-  openLink("https://wa.me/?text="+encodeURIComponent(shortMsg())); scSet("abriendo WhatsApp…");
+  copyText(shortMsg(),"mensaje copiado: pégalo en el chat de quien quieras.",scSet);
 }
 function shortCopy(){
   if(!shortCur) return; const t=shortFmt(shortCur.code);
@@ -3097,15 +3097,28 @@ function confirmDelete(){ if(delPub){
   { const c0=contacts.get(delPub); if(c0) for(const m of c0.msgs) outIndex.delete(m.id); }
   contacts.delete(delPub); if(cur===delPub) cur=null; stSweep(); pfSweep(); } $("#delsheet").classList.remove("on"); delPub=null; openRow=null; renderList(); }
 // Teclado del móvil: ajusta el alto a la parte realmente visible para que la caja de escribir no quede tapada
+// Solo se reduce el alto si de verdad hay un teclado abierto (un campo de texto activo y la parte visible claramente menor).
+// En iPhone, al cerrar el teclado, volver de otra app o cerrar el menú de compartir, el móvil a veces no avisa del cambio
+// y la app se quedaba "cortada por la mitad" hasta tocar la pantalla: por eso se recomprueba en esos momentos y se vuelve a pantalla completa.
 if(window.visualViewport){
   const fit=()=>{
-    const vv=window.visualViewport;
-    document.documentElement.style.setProperty("--vh",Math.round(vv.height)+"px");
-    document.body.style.top=Math.round(vv.offsetTop)+"px";
-    if(vv.offsetTop) window.scrollTo(0,0);
-    const l=document.getElementById("msgs"); if(l&&document.activeElement&&document.activeElement.id==="msg") l.scrollTop=l.scrollHeight;
+    const vv=window.visualViewport, ae=document.activeElement;
+    const typing=!!ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.isContentEditable);
+    const kb=typing && vv.height < window.innerHeight-80;
+    const root=document.documentElement.style;
+    if(kb){ root.setProperty("--vh",Math.round(vv.height)+"px"); document.body.style.top=Math.round(vv.offsetTop)+"px"; if(vv.offsetTop) window.scrollTo(0,0); }
+    else { root.removeProperty("--vh"); document.body.style.top="0px"; if(window.scrollY||vv.offsetTop) window.scrollTo(0,0); }
+    const l=document.getElementById("msgs"); if(l&&ae&&ae.id==="msg") l.scrollTop=l.scrollHeight;
   };
-  window.visualViewport.addEventListener("resize",fit); window.visualViewport.addEventListener("scroll",fit); fit();
+  let fitT=[];
+  const fitSoon=()=>{ fit(); fitT.forEach(clearTimeout); fitT=[80,300,700,1500].map(ms=>setTimeout(fit,ms)); };
+  const vv=window.visualViewport;
+  vv.addEventListener("resize",fit); vv.addEventListener("scroll",fit);
+  window.addEventListener("resize",fitSoon); window.addEventListener("orientationchange",fitSoon);
+  window.addEventListener("focus",fitSoon); window.addEventListener("pageshow",fitSoon);
+  document.addEventListener("focusin",fit); document.addEventListener("focusout",fitSoon);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) fitSoon(); });
+  fitSoon();
 }
 // ===== PIN, PIN señuelo, notas privadas y colores =====
 // El PIN no se guarda: solo se guarda una "llave de notas" aleatoria cifrada con él (PBKDF2 + AES-GCM).
