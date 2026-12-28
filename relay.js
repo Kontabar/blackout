@@ -235,7 +235,7 @@ function licRespaldo(prefijo) { // sin prefijo: la copia diaria; con prefijo: co
     if (!prefijo && fs.existsSync(f)) return false;
     fs.writeFileSync(f, JSON.stringify(lic), { mode: 0o600 });
     const dia = respaldoLista(); for (const v of dia.slice(0, Math.max(0, dia.length - 14))) { try { fs.unlinkSync(path.join(respaldoDir(), v)); } catch (e) {} }
-    const puntuales = fs.readdirSync(respaldoDir()).filter((x) => x.startsWith("antes-de-restaurar-")).sort();
+    const puntuales = fs.readdirSync(respaldoDir()).filter((x) => x.startsWith("antes-de-")).sort();
     for (const v of puntuales.slice(0, Math.max(0, puntuales.length - 5))) { try { fs.unlinkSync(path.join(respaldoDir(), v)); } catch (e) {} }
     return true;
   } catch (e) { console.log("no puedo hacer la copia de seguridad:", e.message); return false; }
@@ -376,6 +376,16 @@ function rutaLic(req, res, u) {
       }
       if (a === "revocar") { const c = norm(o.code); if (!lic.codigos[c]) return J(res, 404, { error: "codigo" }); delete lic.codigos[c]; licGuardar(); return J(res, 200, { ok: true }); }
       if (a === "liberar") { const L = lic.codigos[norm(o.code)]; if (!L) return J(res, 404, { error: "codigo" }); L.rid = null; L.cambios = 0; licGuardar(); return J(res, 200, { ok: true }); }
+      if (a === "ampliar") { // suma días a todas las pruebas gratuitas ya canjeadas (en uso y caducadas). Sin confirmar: solo cuenta.
+        const d = Math.max(1, Math.min(60, parseInt(o.dias, 10) || 10)), ahora = Date.now();
+        const ids = Object.keys(lic.codigos).filter((k) => { const L = lic.codigos[k]; return L && L.exp && (L.plan === "gratis7" || L.plan === "prueba"); });
+        const enUso = ids.filter((k) => lic.codigos[k].exp > ahora).length;
+        if (o.confirmar !== true) return J(res, 200, { enUso, caducadas: ids.length - enUso, dias: d });
+        licRespaldo("antes-de-ampliar"); // por si te equivocas
+        for (const k of ids) { const L = lic.codigos[k]; L.exp = Math.max(L.exp, ahora) + d * 864e5; } // las caducadas cuentan desde hoy
+        licGuardar();
+        return J(res, 200, { ok: true, ampliadas: ids.length, enUso, caducadas: ids.length - enUso, dias: d });
+      }
       if (a === "exigir") { lic.exigir = !!o.valor; licGuardar(); return J(res, 200, { exigir: lic.exigir }); }
       if (a === "listar") {
         const lista = Object.entries(lic.codigos).sort((x, y) => y[1].t - x[1].t).slice(0, 500)

@@ -74,6 +74,13 @@
     </div>
 
     <div class="box">
+      <h2>Ampliar pruebas</h2>
+      <div class="hint" style="margin-top:0">Suma 10 días a todas las pruebas gratuitas ya activadas: las que siguen en uso y también las caducadas (esas cuentan desde hoy). No toca los accesos de pago ni los códigos sin usar.</div>
+      <div class="row" style="margin-top:10px"><button onclick="ampliar()">Dar 10 días más a las pruebas</button></div>
+      <div class="hint" id="aerr"></div>
+    </div>
+
+    <div class="box">
       <h2>Copia de seguridad</h2>
       <div class="hint" style="margin-top:0">Cada día el servidor guarda una copia de los códigos (se conservan 14 días). Por si falla el disco, <b>descarga una copia a tu ordenador</b> de vez en cuando y guárdala en un sitio seguro: contiene los códigos de acceso.</div>
       <div class="row" style="margin-top:10px"><button onclick="bajarCopia()">Descargar copia</button><button class="sec" onclick="document.getElementById('rfile').click()">Restaurar desde un archivo</button></div>
@@ -166,6 +173,17 @@ async function restaurar(inp){
   if(!confirm("Vas a sustituir los códigos actuales por los de esta copia ("+n+" códigos, hecha el "+fd(j.fecha)+"). Se guarda antes una copia de lo actual. ¿Seguro?")) return;
   const r=await api({accion:"restaurar",datos:d,confirmar:true});
   $("#rerr").textContent = r.s===200 ? "Restaurado: "+r.j.codigos+" códigos." : "No se pudo restaurar (archivo no válido).";
+  refrescar();
+}
+async function ampliar(){
+  $("#aerr").textContent="";
+  const p=await api({accion:"ampliar",dias:10});
+  if(p.s!==200||!p.j){ $("#aerr").textContent="No se pudo consultar."; return; }
+  const t=p.j.enUso+p.j.caducadas;
+  if(!t){ $("#aerr").textContent="No hay pruebas activadas."; return; }
+  if(!confirm("Vas a dar "+p.j.dias+" días más a "+t+" pruebas ("+p.j.enUso+" en uso y "+p.j.caducadas+" caducadas). Se guarda antes una copia. ¿Seguro?")) return;
+  const r=await api({accion:"ampliar",dias:10,confirmar:true});
+  $("#aerr").textContent = r.s===200 ? "Hecho: "+r.j.ampliadas+" pruebas con "+r.j.dias+" días más." : "No se pudo ampliar.";
   refrescar();
 }
 async function alternar(){
