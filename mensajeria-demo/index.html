@@ -1405,7 +1405,7 @@ setInterval(licRecheck,10*60*1000);
 async function wipeMyData(){
   if(decoy) return;
   if(!confirm("Se borrarán tu identidad (tu código) y tus contactos de este dispositivo. Tendrás un código nuevo y los demás tendrán que añadirte otra vez. ¿Seguro?")) return;
-  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent","bo_int","bo_intout"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
+  try{ for(const k of ["bo_id","bo_ct","bo_pin","bo_pin_f","bo_pinf","bo_notes","bo_fid","bo_st","bo_autolock","bo_app","bo_setup","bo_fold","bo_ag","bo_agtok","bo_agsent","bo_int","bo_intout","bo_pend"]) store.removeItem(k); sessionStorage.clear(); }catch(e){}
   try{ indexedDB.deleteDatabase("bo"); }catch(e){}
   try{ const reg=await navigator.serviceWorker.getRegistration(); const s=reg&&await reg.pushManager.getSubscription(); if(s) await s.unsubscribe(); }catch(e){}
   location.href=location.pathname;
@@ -1435,7 +1435,7 @@ async function init(){
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
   renderIdentity();
-  if(!hasPin()){ await stLoad(); await pfLoad(); await agLoad(); }
+  if(!hasPin()){ await stLoad(); await pfLoad(); await agLoad(); await pdLoad(); }
   voiceUI();
   { let t0=null; try{ t0=store.getItem("bo_theme"); }catch(e){} if(!t0&&xmasWanted()) document.documentElement.setAttribute("data-theme","navidad"); applySnow(); }
   renderList();
@@ -1455,6 +1455,94 @@ function saveContacts(){
   if(decoy) return; // en modo señuelo nunca se toca lo guardado
   try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified,locked:!!c.locked,bg:c.bg||"0",vm:c.vm||0,la:c.la||0})))); }catch(e){}
 }
+/* ===== Mensajes sin leer: se guardan en el móvil hasta que se leen =====
+   Antes los mensajes vivían solo en memoria: si el móvil cerraba la app en segundo plano (o se recargaba), desaparecían los que aún no se habían
+   leído, tanto los enviados como los recibidos. Ahora se guardan SOLO los que están pendientes (recibidos sin abrir y enviados que la otra
+   persona aún no ha leído). Cuando se leen, dejan de guardarse. Con PIN se guardan cifrados con él; sin PIN, sin esa protección extra.
+   Caducan a las 72 h. En modo señuelo o con la app bloqueada nunca se toca lo guardado. */
+const PD_TTL=72*3600e3, PD_MAX=2200000, PD_ONE=420000;
+let pdReady=false, pdBad=false, pdT=null, pdSeq=0;
+function pdSoon(){ clearTimeout(pdT); pdT=setTimeout(pdSave,250); }
+function pdSnap(){
+  const now=Date.now(), out=[]; let total=0;
+  for(const [pub,c] of contacts){
+    const ms=[];
+    for(const m of c.msgs){
+      if(m.sys||m.loc||!m.id||now-(m.ts||0)>PD_TTL) continue;
+      const pend = m.dir==="in" ? (!m.read || (!!m.aud && !m.delSched)) : (m.dir==="out" && (m.stage||0)<2);   // un audio recibido cuenta como pendiente hasta oírlo
+      if(!pend) continue;
+      const o={id:m.id,dir:m.dir,ts:m.ts||now,read:!!m.read,acked:!!m.acked,stage:m.stage||0};
+      if(m.status) o.status=String(m.status).slice(0,40);
+      if(m.img) o.img=m.img; else if(m.aud) o.aud={src:m.aud.src,dur:m.aud.dur,wave:m.aud.wave}; else o.text=m.text;
+      const n=JSON.stringify(o).length; if(n>PD_ONE) continue;
+      ms.push(o); total+=n;
+    }
+    if(ms.length) out.push({pub,ms});
+  }
+  if(total>PD_MAX){ // demasiado: se quedan los más recientes
+    const all=[]; for(const e of out) for(const o of e.ms) all.push([e,o]); all.sort((a,b)=>b[1].ts-a[1].ts);
+    let t=0; const keep=new Set(); for(const [e,o] of all){ t+=JSON.stringify(o).length; if(t<=PD_MAX) keep.add(o); }
+    for(const e of out) e.ms=e.ms.filter(o=>keep.has(o));
+    return out.filter(e=>e.ms.length);
+  }
+  return out;
+}
+async function pdSave(){
+  clearTimeout(pdT);
+  if(decoy||locked||!me||!pdReady||pdBad) return;
+  if(hasPin()&&!NK) return;
+  const tk=++pdSeq;
+  try{
+    const list=pdSnap();
+    if(!list.length){ store.removeItem("bo_pend"); return; }
+    const j=JSON.stringify(list);
+    if(hasPin()){ const v="p"+await sealRaw(NK,new TextEncoder().encode(j)); if(tk!==pdSeq) return; store.setItem("bo_pend",v); }
+    else store.setItem("bo_pend","j"+j);
+  }catch(e){}
+}
+async function pdLoad(){
+  if(decoy) return;
+  try{
+    const s0=store.getItem("bo_pend");
+    if(!s0){ pdReady=true; return; }
+    let list;
+    if(s0[0]==="p"){ if(!NK){ pdBad=true; return; } list=JSON.parse(new TextDecoder().decode(await openRaw(NK,s0.slice(1)))); }
+    else list=JSON.parse(s0.slice(1));
+    if(!Array.isArray(list)) throw 0;
+    const now=Date.now(), resend=[];
+    for(const e of list){
+      const c=e&&contacts.get(e.pub); if(!c||!Array.isArray(e.ms)) continue;
+      for(const o of e.ms){
+        if(!o||typeof o.id!=="string"||!CH_ID.test(o.id)||(o.dir!=="in"&&o.dir!=="out")||now-(+o.ts||0)>PD_TTL) continue;
+        if(c.msgs.some(x=>x.id===o.id)) continue;
+        const m={id:o.id,dir:o.dir,ts:+o.ts||now,read:!!o.read,acked:!!o.acked,stage:(o.stage===1||o.stage===2)?o.stage:0};
+        if(typeof o.status==="string") m.status=o.status.slice(0,40);
+        if(typeof o.img==="string"){ if(!CH_IMG.test(o.img)) continue; m.img=o.img; }
+        else if(o.aud&&typeof o.aud.src==="string"){ const a=parseAudio(JSON.stringify({a:o.aud.src,d:o.aud.dur,w:o.aud.wave})); if(!a) continue; m.aud=a; }
+        else if(typeof o.text==="string") m.text=o.text.slice(0,20000); else continue;
+        c.msgs.push(m);
+        if(m.dir==="in"){ if(!m.read) c.unread=(c.unread||0)+1; }
+        else{ outIndex.set(m.id,e.pub); if(m.text&&m.status==="enviando…") resend.push([e.pub,m]); }
+      }
+      c.msgs.sort((a,b)=>(a.ts||0)-(b.ts||0));
+    }
+    pdReady=true; renderList(); if(cur) renderMessages();
+    for(const [pub,m] of resend) pdResend(pub,m);
+  }catch(e){ pdBad=true; }   // si no se puede leer lo guardado, no se pisa
+}
+// Un mensaje que estaba «enviando…» cuando se cerró la app se vuelve a enviar con el mismo identificador (el otro móvil ignora los repetidos)
+async function pdResend(pub,m){
+  const c=contacts.get(pub); if(!c||!me) return;
+  try{
+    const blob=await enc(c.key,m.text);
+    const r=await fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:c.routingId,data:{k:"m",t:"txt",id:m.id,from:me.pubB64,blob}})});
+    const t=await r.text();
+    m.status = r.status===402 ? "acceso caducado ⚠" : !r.ok ? "no enviado ⚠" : sendStatus(t);
+  }catch(e){ m.status="no enviado ⚠"; }
+  if(cur===pub) renderMessages(); renderList();
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) pdSave(); });
+window.addEventListener("pagehide",()=>{ pdSave(); });
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
   const idl=$("#myidline"); if(idl) idl.textContent="Tu ID: "+me.pubB64.slice(0,6)+" (si dos móviles muestran el mismo ID, son la misma identidad).";
@@ -1674,6 +1762,7 @@ function renderMeAv(){
   else a.innerHTML='<svg class="i"><use href="#i-user"/></svg>';
 }
 function renderList(){
+  pdSoon();
   for(const c of contacts.values()){ const l=c.msgs[c.msgs.length-1]; if(l&&l.ts>(c.la||0)) c.la=l.ts; } // última actividad: el chat que recibe o envía sube arriba
   saveContacts(); renderStrip(); renderMeAv();
   const el=$("#chatlist");
@@ -2118,7 +2207,7 @@ function togglePlay(m,d){
 // Audio recibido y oído hasta el final: se borra 15 s después y se avisa a quien lo mandó para que también desaparezca el suyo
 function heardAudio(pub,m){
   if(m.dir!=="in"||m.delSched) return;
-  m.delSched=true; m.vanishing=true; if(cur===pub) renderMessages(); scheduleDelete(pub,m.id);
+  m.delSched=true; m.read=true; pdSoon(); m.vanishing=true; if(cur===pub) renderMessages(); scheduleDelete(pub,m.id);
   const c=contacts.get(pub); if(c&&me) fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},
     body:JSON.stringify({to:c.routingId,data:{k:"r",id:m.id,from:me.pubB64,l:1}})}).catch(()=>{});
 }
@@ -2659,7 +2748,7 @@ async function handle(d){
   else if(d.k==="d"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c&&c.msgs.find(x=>x.id===d.id);
-    if(m && !m.stage){ m.stage=1; if(cur===pub)renderMessages(); }
+    if(m && !m.stage){ m.stage=1; pdSoon(); if(cur===pub)renderMessages(); }
   }
   else if(d.k==="hi"){
     const from=d.from;
@@ -2684,7 +2773,7 @@ async function handle(d){
   else if(d.k==="r"){
     const pub=outIndex.get(d.id); if(!pub)return;
     const c=contacts.get(pub); const m=c&&c.msgs.find(x=>x.id===d.id);
-    if(m){ m.stage=2; if(cur===pub)renderMessages(); if(m.loc&&locActive(m)) locHold(pub,m); else if(!m.aud||d.l) scheduleDelete(pub,d.id); }
+    if(m){ m.stage=2; pdSoon(); if(cur===pub)renderMessages(); if(m.loc&&locActive(m)) locHold(pub,m); else if(!m.aud||d.l) scheduleDelete(pub,d.id); }
   }
 }
 
@@ -2705,7 +2794,7 @@ function onBackVisible(){
 document.addEventListener("visibilitychange",onBackVisible);
 window.addEventListener("pageshow",onBackVisible);
 async function markRead(pub,m){
-  if(m.read)return; m.read=true;
+  if(m.read)return; m.read=true; pdSoon();
   const c=contacts.get(pub); if(!c) return;
   // El acuse de lectura se reintenta unas veces si falla la red; pase lo que pase, el mensaje se borra aquí (promesa de «se borra al leer»).
   for(let i=0;i<4;i++){
@@ -3289,7 +3378,7 @@ async function fidToggle(){
 function fidUI(){ const b=$("#fidLockBtn"); if(b) b.style.display=(locked&&fidHas())?"":"none"; }
 async function unlockReal(raw){
   locked=false; $("#pinMsg").textContent="";
-  NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad();
+  NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad(); pdBad=false; await pdLoad();
   if(needSub){ needSub=false; subscribe(); }
   document.body.classList.remove("decoy"); renderList(); renderSecurity(); show("scr-list");
 }
@@ -3333,7 +3422,7 @@ async function pinUnlock0(){
   try{ store.removeItem("bo_pinf"); }catch(e){}
   msg.textContent=""; locked=false;
   if(kind==="real"){
-    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad();
+    NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad(); pdBad=false; await pdLoad();
     if(needSub){ needSub=false; subscribe(); }
   }else{
     decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset(); pfReset();
