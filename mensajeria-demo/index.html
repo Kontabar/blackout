@@ -121,6 +121,9 @@ applyDisguise(false);
   .rtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .rname{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rsnip{color:var(--gris);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .row.new{border-color:var(--dorado);background:var(--tarjeta) linear-gradient(135deg,rgba(227,194,126,.18),rgba(227,194,126,.04));box-shadow:0 0 0 1px rgba(227,194,126,.25)}
+  .row.new .rname{color:var(--dorado)}
+  .row.new .rsnip{color:#f4f2ec;font-weight:600}
   .badge{background:var(--grad);color:#1a1407;border-radius:999px;font-size:12px;font-weight:800;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0 7px}
   .namechip{font-size:11px;font-weight:800;color:var(--dorado);border:1px solid var(--dorado-osc);border-radius:999px;padding:3px 9px;white-space:nowrap}
   .rowwrap{position:relative;margin-bottom:10px;border-radius:22px;overflow:hidden}
@@ -1422,7 +1425,7 @@ async function init(){
   try{
     const saved=JSON.parse(store.getItem("bo_ct")||"[]");
     for(const s of saved){
-      try{ contacts.set(s.pub,{alias:(/^Anónimo /.test(s.alias||"")?"Contacto nuevo":s.alias),named:(s.named!==undefined?!!s.named:!/^Anónimo /.test(s.alias||"")),routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,verified:!!s.verified,locked:!!s.locked,bg:(/^[0-5]$/.test(s.bg||"")?s.bg:"0"),vm:(VAN_OK.has(s.vm)?s.vm:0)}); }catch(e){}
+      try{ contacts.set(s.pub,{alias:(/^Anónimo /.test(s.alias||"")?"Contacto nuevo":s.alias),named:(s.named!==undefined?!!s.named:!/^Anónimo /.test(s.alias||"")),routingId:await rid(s.pub),key:await deriveKey(s.pub),msgs:[],unread:0,la:(Number.isFinite(+s.la)?+s.la:0),verified:!!s.verified,locked:!!s.locked,bg:(/^[0-5]$/.test(s.bg||"")?s.bg:"0"),vm:(VAN_OK.has(s.vm)?s.vm:0)}); }catch(e){}
     }
   }catch(e){}
   try{ lastSeq=Number(store.getItem("bo_seq_"+me.routingId))||0; }catch(e){ lastSeq=0; }
@@ -1445,7 +1448,7 @@ async function init(){
 }
 function saveContacts(){
   if(decoy) return; // en modo señuelo nunca se toca lo guardado
-  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified,locked:!!c.locked,bg:c.bg||"0",vm:c.vm||0})))); }catch(e){}
+  try{ store.setItem("bo_ct",JSON.stringify([...contacts].map(([pub,c])=>({pub,alias:c.alias,named:!!c.named,verified:!!c.verified,locked:!!c.locked,bg:c.bg||"0",vm:c.vm||0,la:c.la||0})))); }catch(e){}
 }
 function renderIdentity(){
   $("#mycode").textContent=me.pubB64;
@@ -1666,6 +1669,7 @@ function renderMeAv(){
   else a.innerHTML='<svg class="i"><use href="#i-user"/></svg>';
 }
 function renderList(){
+  for(const c of contacts.values()){ const l=c.msgs[c.msgs.length-1]; if(l&&l.ts>(c.la||0)) c.la=l.ts; } // última actividad: el chat que recibe o envía sube arriba
   saveContacts(); renderStrip(); renderMeAv();
   const el=$("#chatlist");
   if(!contacts.size){ el.innerHTML='<div class="hero"><div class="emblem"><svg class="i"><use href="#i-lock"/></svg></div><h2>Tu espacio privado</h2><p>No te pedimos número, correo ni nombre. Añade a alguien con su código para empezar.</p><button class="btn" style="max-width:260px" onclick="openIdentity(true)">Añadir contacto</button><div class="feats"><span class="feat"><svg class="i"><use href="#i-lock"/></svg>Cifrado de extremo a extremo</span><span class="feat"><svg class="i"><use href="#i-timer"/></svg>Se borra al leerse</span><span class="feat"><svg class="i"><use href="#i-user"/></svg>Sin número ni correo</span></div></div>'; return; }
@@ -1682,13 +1686,13 @@ function renderList(){
     b.innerHTML='<div class="av"><svg class="i"><use href="#i-lock"/></svg></div><div class="rtext"><div class="rtop"><span class="rname">Chats bloqueados</span>'+(n?'<span class="badge">'+n+'</span>':'')+'</div><div class="rsnip">Protegidos con tu clave</div></div>';
     b.onclick=foldAsk; el.appendChild(b);
   }
-  for(const [pub,c] of contacts){
-    if(!!c.locked!==foldView) continue;
+  const orden=[...contacts].filter(([,c])=>!!c.locked===foldView).sort((a,b)=>((b[1].unread>0)-(a[1].unread>0))||((b[1].la||0)-(a[1].la||0))); // primero los de mensajes nuevos, luego por actividad
+  for(const [pub,c] of orden){
     const last=c.msgs[c.msgs.length-1];
     const snip=last? (last.aud?"🎤 Audio · "+mmss(last.aud.dur):last.img?"📷 Foto":esc(last.text||"")) : "Toca para chatear";
     const w=document.createElement("div"); w.className="rowwrap";
     w.innerHTML='<button class="rowdel" aria-label="Borrar contacto"><svg class="i"><use href="#i-trash"/></svg>Borrar</button>';
-    const d=document.createElement("div"); d.className="row";
+    const d=document.createElement("div"); d.className="row"+(c.unread?" new":"");
     d.innerHTML='<div class="av">'+avInner(pub,c)+'</div>'+
       '<div class="rtext"><div class="rtop"><span class="rname">'+esc(c.alias)+'</span>'+
       (c.unread?'<span class="badge">'+c.unread+'</span>':(!c.named?'<span class="namechip">Ponle nombre</span>':''))+'</div>'+
