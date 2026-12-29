@@ -190,7 +190,7 @@ const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || "";   // cobro con tarjeta (
 const STRIPE_WH = process.env.STRIPE_WEBHOOK_SECRET || "";
 const STRIPE_API = process.env.STRIPE_API || "https://api.stripe.com";
 const PUBLIC_URL = (process.env.PUBLIC_URL || "https://blackout-rrxv.onrender.com").replace(/\/+$/, "");
-const PLANES = { gratis7: { n: "Prueba gratuita 7 días", dias: 7 }, prueba: { n: "Prueba 15 días", dias: 15 }, m1: { n: "1 mes", meses: 1 }, m6: { n: "6 meses", meses: 6 }, m12: { n: "12 meses", meses: 12 } };
+const PLANES = { gratis7: { n: "Prueba gratuita 20 días", dias: 20 }, prueba: { n: "Prueba 15 días", dias: 15 }, m1: { n: "1 mes", meses: 1 }, m6: { n: "6 meses", meses: 6 }, m12: { n: "12 meses", meses: 12 } };
 const PRECIOS = { m1: Number(process.env.PRECIO_M1) || 0, m6: Number(process.env.PRECIO_M6) || 0, m12: Number(process.env.PRECIO_M12) || 0 }; // céntimos, IVA incluido
 const PAGO_ON = !!(STRIPE_KEY && STRIPE_WH && (PRECIOS.m1 || PRECIOS.m6 || PRECIOS.m12));
 const planesPago = () => PAGO_ON ? ["m1", "m6", "m12"].filter((p) => PRECIOS[p] > 0).map((p) => ({ id: p, n: PLANES[p].n, precio: PRECIOS[p] })) : [];
@@ -320,7 +320,7 @@ function rutaLic(req, res, u) {
     return true;
   }
 
-  // Prueba gratuita de 7 días: solo cuando el cobro está encendido. Una por identidad y como mucho 3 por conexión cada 30 días
+  // Prueba gratuita de 20 días (id interno «gratis7» por compatibilidad): solo cuando el cobro está encendido. Una por identidad y como mucho 3 por conexión cada 30 días
   // (de la conexión solo se guarda un resumen irreconocible, no la dirección, y se borra a los 30 días).
   if (p === "/lic/prueba" && req.method === "POST") {
     leerJson(req, res, 1024, (o) => {
@@ -338,7 +338,7 @@ function rutaLic(req, res, u) {
       // Tope global: protege de que alguien (con la IP falseada) cree miles de pruebas. Con PRUEBAS_DIA=0 no hay tope.
       if (PRUEBAS_DIA > 0) { let hoy = 0; for (const L of Object.values(lic.codigos)) if (L.plan === "gratis7" && L.t > n - 864e5) hoy++; if (hoy >= PRUEBAS_DIA) return J(res, 429, { error: "limite" }); }
       const c = crearCodigo("gratis7", "prueba automática"), L = lic.codigos[c];
-      L.rid = id; L.exp = n + 7 * 864e5; lst.push(n); lic.ips[h] = lst; licGuardar();
+      L.rid = id; L.exp = n + PLANES.gratis7.dias * 864e5; lst.push(n); lic.ips[h] = lst; licGuardar();
       J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
     });
     return true;
@@ -377,7 +377,19 @@ function rutaLic(req, res, u) {
       if (a === "revocar") { const c = norm(o.code); if (!lic.codigos[c]) return J(res, 404, { error: "codigo" }); delete lic.codigos[c]; licGuardar(); return J(res, 200, { ok: true }); }
       if (a === "liberar") { const L = lic.codigos[norm(o.code)]; if (!L) return J(res, 404, { error: "codigo" }); L.rid = null; L.cambios = 0; licGuardar(); return J(res, 200, { ok: true }); }
       if (a === "ampliar") { // suma días a todas las pruebas gratuitas ya canjeadas (en uso y caducadas). Sin confirmar: solo cuenta.
-        const d = Math.max(1, Math.min(60, parseInt(o.dias, 10) || 10)), ahora = Date.now();
+        const ahora = Date.now();
+        if (o.total !== undefined) { // «llevar a N días en total»: cada prueba automática pasa a durar N días desde que se activó (nunca se acorta)
+          const T = Math.max(1, Math.min(60, parseInt(o.total, 10) || 20));
+          const ids = Object.keys(lic.codigos).filter((k) => { const L = lic.codigos[k]; return L && L.exp && L.plan === "gratis7"; });
+          const cambian = ids.filter((k) => { const L = lic.codigos[k]; return L.t + T * 864e5 > L.exp; });
+          const caducadas = cambian.filter((k) => lic.codigos[k].exp <= ahora).length;
+          if (o.confirmar !== true) return J(res, 200, { pruebas: ids.length, cambian: cambian.length, caducadas, total: T });
+          licRespaldo("antes-de-ampliar"); // por si te equivocas
+          for (const k of cambian) { const L = lic.codigos[k]; L.exp = L.t + T * 864e5; }
+          licGuardar();
+          return J(res, 200, { ok: true, pruebas: ids.length, ampliadas: cambian.length, caducadas, total: T });
+        }
+        const d = Math.max(1, Math.min(60, parseInt(o.dias, 10) || 10));
         const ids = Object.keys(lic.codigos).filter((k) => { const L = lic.codigos[k]; return L && L.exp && (L.plan === "gratis7" || L.plan === "prueba"); });
         const enUso = ids.filter((k) => lic.codigos[k].exp > ahora).length;
         if (o.confirmar !== true) return J(res, 200, { enUso, caducadas: ids.length - enUso, dias: d });

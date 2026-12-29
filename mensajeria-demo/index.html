@@ -1304,7 +1304,7 @@ async function redeemCode(code){ // -> {ok,status,j}
   }catch(e){ return {ok:false,status:0,j:null}; }
 }
 let trialDenied=false;
-async function startTrial(){ // prueba gratuita de 7 días (solo existe cuando el cobro está encendido)
+async function startTrial(){ // prueba gratuita de 20 días (solo existe cuando el cobro está encendido)
   try{
     const r=await _fetch(API+"/lic/prueba",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId})});
     let j=null; try{ j=await r.json(); }catch(e){}
@@ -4251,7 +4251,7 @@ async function novTry(){
 }
 function novClose(){ const v=document.querySelector("#novV video"); if(v){ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} } $("#novV").innerHTML=""; $("#novsheet").classList.remove("on"); }
 async function novShare(){
-  const u=(novData&&novData.u)||"https://sigilo.me", txt="Sigilo: mensajes cifrados de extremo a extremo. Pruébala 7 días gratis (está en beta).";
+  const u=(novData&&novData.u)||"https://sigilo.me", txt="Sigilo: mensajes cifrados de extremo a extremo. Pruébala 20 días gratis (está en beta).";
   try{ if(navigator.share){ await navigator.share({title:"Sigilo",text:txt,url:u}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(txt+" "+u); status("Enlace copiado"); }catch(e){}
 }

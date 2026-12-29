@@ -62,7 +62,7 @@
     <div class="box">
       <h2>Crear códigos</h2>
       <div class="row">
-        <select id="plan"><option value="gratis7">Prueba gratuita 7 días</option><option value="prueba">Prueba 15 días</option><option value="m1">1 mes</option><option value="m6">6 meses</option><option value="m12" selected>12 meses</option></select>
+        <select id="plan"><option value="gratis7">Prueba gratuita 20 días</option><option value="prueba">Prueba 15 días</option><option value="m1">1 mes</option><option value="m6">6 meses</option><option value="m12" selected>12 meses</option></select>
         <input id="n" type="number" min="1" max="50" value="1" placeholder="Cantidad">
       </div>
       <input id="nota" placeholder="Nota para ti (p. ej. el nombre de la persona)" maxlength="60">
@@ -75,8 +75,8 @@
 
     <div class="box">
       <h2>Ampliar pruebas</h2>
-      <div class="hint" style="margin-top:0">Suma 10 días a todas las pruebas gratuitas ya activadas: las que siguen en uso y también las caducadas (esas cuentan desde hoy). No toca los accesos de pago ni los códigos sin usar.</div>
-      <div class="row" style="margin-top:10px"><button onclick="ampliar()">Dar 10 días más a las pruebas</button></div>
+      <div class="hint" style="margin-top:0">La prueba nueva dura 20 días. Este botón lleva también a 20 días en total (contando desde que la activaron) las pruebas automáticas que ya existían con menos. Nunca acorta una prueba, y no toca los accesos de pago ni los códigos sin usar.</div>
+      <div class="row" style="margin-top:10px"><button onclick="ampliar()">Llevar las pruebas a 20 días en total</button></div>
       <div class="hint" id="aerr"></div>
     </div>
 
@@ -104,7 +104,7 @@
   </div>
 </div>
 <script>
-const NOMBRES={gratis7:"Prueba gratuita 7 días",prueba:"Prueba 15 días",m1:"1 mes",m6:"6 meses",m12:"12 meses"};
+const NOMBRES={gratis7:"Prueba gratuita 20 días",prueba:"Prueba 15 días",m1:"1 mes",m6:"6 meses",m12:"12 meses"};
 let KEY=""; try{ KEY=sessionStorage.getItem("bo_admin")||""; }catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -177,13 +177,12 @@ async function restaurar(inp){
 }
 async function ampliar(){
   $("#aerr").textContent="";
-  const p=await api({accion:"ampliar",dias:10});
+  const p=await api({accion:"ampliar",total:20});
   if(p.s!==200||!p.j){ $("#aerr").textContent="No se pudo consultar."; return; }
-  const t=p.j.enUso+p.j.caducadas;
-  if(!t){ $("#aerr").textContent="No hay pruebas activadas."; return; }
-  if(!confirm("Vas a dar "+p.j.dias+" días más a "+t+" pruebas ("+p.j.enUso+" en uso y "+p.j.caducadas+" caducadas). Se guarda antes una copia. ¿Seguro?")) return;
-  const r=await api({accion:"ampliar",dias:10,confirmar:true});
-  $("#aerr").textContent = r.s===200 ? "Hecho: "+r.j.ampliadas+" pruebas con "+r.j.dias+" días más." : "No se pudo ampliar.";
+  if(!p.j.cambian){ $("#aerr").textContent="Las "+p.j.pruebas+" pruebas ya duran 20 días o más. No hay nada que cambiar."; return; }
+  if(!confirm("Vas a llevar a "+p.j.total+" días en total "+p.j.cambian+" de "+p.j.pruebas+" pruebas ("+p.j.caducadas+" de ellas caducadas, que volverían a estar activas). Se guarda antes una copia. ¿Seguro?")) return;
+  const r=await api({accion:"ampliar",total:20,confirmar:true});
+  $("#aerr").textContent = r.s===200 ? "Hecho: "+r.j.ampliadas+" pruebas ahora duran "+r.j.total+" días en total." : "No se pudo ampliar.";
   refrescar();
 }
 async function alternar(){
