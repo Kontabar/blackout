@@ -1459,8 +1459,8 @@ function saveContacts(){
    Antes los mensajes vivían solo en memoria: si el móvil cerraba la app en segundo plano (o se recargaba), desaparecían los que aún no se habían
    leído, tanto los enviados como los recibidos. Ahora se guardan SOLO los que están pendientes (recibidos sin abrir y enviados que la otra
    persona aún no ha leído). Cuando se leen, dejan de guardarse. Con PIN se guardan cifrados con él; sin PIN, sin esa protección extra.
-   Caducan a las 72 h. En modo señuelo o con la app bloqueada nunca se toca lo guardado. */
-const PD_TTL=72*3600e3, PD_MAX=2200000, PD_ONE=420000;
+   Caducan a las 12 h. En modo señuelo o con la app bloqueada nunca se toca lo guardado. */
+const PD_TTL=12*3600e3, PD_MAX=2200000, PD_ONE=420000;
 let pdReady=false, pdBad=false, pdT=null, pdSeq=0;
 function pdSoon(){ clearTimeout(pdT); pdT=setTimeout(pdSave,250); }
 function pdSnap(){
