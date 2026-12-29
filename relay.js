@@ -54,6 +54,7 @@ function cfIce() {
   })().finally(() => { cfBusy = null; });
   return cfBusy;
 }
+const BUF_LOW = new Set(["s", "sa", "sx", "sv", "sl", "sn", "pf", "pp", "pa", "pn"]);   // estados y perfil: se reenvían solos cada pocos minutos, se pueden perder antes que un mensaje
 const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "sn", "pf", "pp", "pa", "pn", "ev", "evk", "vm", "it", "ia", "ik"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
 const BUF_MAX_BYTES = 150 * 1024 * 1024;
@@ -170,7 +171,10 @@ function deliver(id, data) {
     if (!bufs.has(id)) bufs.set(id, []);
     const arr = bufs.get(id);
     const nb = bufSz(data); arr.push({ seq, t: Date.now(), data, n: nb }); bufTotal++; bufBytes += nb;
-    if (arr.length > BUF_MAX_PER_ID) { const o = arr.shift(); bufTotal--; bufBytes -= (o.n || 0); }
+    if (arr.length > BUF_MAX_PER_ID) { // al pasar el tope se tira antes lo que se reenvía solo (estados y perfil) que un mensaje de texto
+      let qi = arr.findIndex(e => e.data && BUF_LOW.has(e.data.k)); if (qi < 0) qi = 0;
+      const o = arr.splice(qi, 1)[0]; bufTotal--; bufBytes -= (o.n || 0);
+    }
     while ((bufTotal > BUF_MAX_TOTAL || bufBytes > BUF_MAX_BYTES) && bufs.size) { // tope global (nº y bytes): descarta los más antiguos
       const k = bufs.keys().next().value; const g = bufs.get(k); bufTotal -= g.length; for (const e of g) bufBytes -= (e.n || 0); bufs.delete(k);
     }

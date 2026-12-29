@@ -156,12 +156,15 @@ applyDisguise(false);
   .tab:active{transform:scale(.94)}
   /* conversación */
   .chead{display:flex;align-items:center;gap:10px;padding:8px 12px 10px;border-bottom:1px solid var(--borde);background:rgba(14,14,13,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-  .chead .av{width:42px;height:42px;font-size:17px}
+  .chead{gap:4px;padding-left:6px;padding-right:8px}
+  .chead .ic{width:38px;height:38px}
+  .chead .back{margin-left:0;width:34px}
+  .chead .av{width:40px;height:40px;font-size:17px;margin-right:4px}
   .who{flex:1;min-width:0;background:none;border:0;text-align:left;cursor:pointer;padding:2px 0}
   .who b{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .who b .i{width:14px;height:14px;color:var(--gris2)}
   .who b span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-  .who small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--gris2);white-space:nowrap}
+  .who small{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--gris2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .who small .i{width:12px;height:12px;color:var(--dorado)}
   #msgs>:first-child{margin-top:auto}   /* con pocos mensajes, se quedan abajo (junto a la caja de escribir), como en WhatsApp */
   #msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:16px 14px;display:flex;flex-direction:column;gap:8px}
@@ -251,7 +254,7 @@ applyDisguise(false);
   #agdet .sheet-card.ag-work{background:#040b06;border-color:#2fbf7a;font-family:ui-monospace,Menlo,Consolas,monospace;color:#9dffc9}
   #agdet .sheet-card.ag-work h3::before{content:"> ";color:#3dff9a}#agdet .sheet-card.ag-work p{color:#58b883}
   #agdet .sheet-card.ag-fr{background:linear-gradient(160deg,#3b2410,#26102c 75%);border-color:#ffb347}
-  #agdet .sheet-card{position:relative;overflow:hidden}
+  #agdet .sheet-card{position:relative;overflow-x:hidden;overflow-y:auto}
   .agfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .agfx i{position:absolute;bottom:-18px;font-style:normal;font-size:18px;opacity:0;animation:agrise 3.2s ease-in infinite}
   @keyframes agrise{0%{transform:translateY(0) scale(.7);opacity:0}15%{opacity:.9}100%{transform:translateY(-130px) scale(1.15) rotate(12deg);opacity:0}}
@@ -259,7 +262,7 @@ applyDisguise(false);
   #agdet .sheet-card>*:not(.agfx){position:relative}
   .agsel{width:100%;margin:6px 0 4px}
   /* Presentar contactos: la tarjeta que recibe cada persona usa los mismos adornos que las citas */
-  #intsheet .sheet-card{position:relative;overflow:hidden;max-height:94%;overflow-y:auto}#intsheet .sheet-card>*:not(.agfx){position:relative}
+  #intsheet .sheet-card{position:relative;overflow-x:hidden;max-height:94%;overflow-y:auto}#intsheet .sheet-card>*:not(.agfx){position:relative}
   #intsheet .sheet-card.ag-love{background:linear-gradient(160deg,#3d1228,#1a0a12 70%);border-color:#ff6b9a}
   #intsheet .sheet-card.ag-work{background:#040b06;border-color:#2fbf7a;font-family:ui-monospace,Menlo,Consolas,monospace;color:#9dffc9}
   #intsheet .sheet-card.ag-work p{color:#58b883}
@@ -339,7 +342,7 @@ applyDisguise(false);
   #callov.ended .cst{color:var(--gris)}
   .clock{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12.5px;font-weight:600;color:var(--gris2)}
   .clock .i{width:13px;height:13px;color:var(--dorado)}
-  .cbtns{display:flex;gap:38px;align-items:flex-end;justify-content:center;min-height:100px}
+  .cbtns{display:flex;gap:clamp(8px,4vw,38px);align-items:flex-end;justify-content:center;min-height:100px}
   .cbw{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--gris)}
   .cb{width:68px;height:68px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--tarjeta2);color:var(--texto);box-shadow:0 6px 20px rgba(0,0,0,.5);transition:transform .15s;position:relative}
   .cb:active{transform:scale(.92)}
@@ -487,6 +490,7 @@ applyDisguise(false);
   .vanishing{animation:fade 15s linear forwards}
   @keyframes fade{0%,70%{opacity:1}100%{opacity:.12}}
   .composer{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--tarjeta);border-top:1px solid var(--borde);flex-shrink:0}
+  body.kbd .composer{padding-bottom:8px}
   .composer input[type=text]{flex:1;min-width:0;background:var(--fondo);border:2px solid #3d3a33;border-radius:24px;outline:0;color:var(--texto);padding:11px 16px;font-size:17px;font-weight:600;font-family:inherit;transition:border-color .15s}
   .composer input[type=text]:focus{border-color:var(--dorado)}
   .composer input::placeholder{color:var(--gris2)}
@@ -527,7 +531,7 @@ applyDisguise(false);
   /* hoja para ponerle nombre a un contacto */
   .sheet{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s}
   .sheet.on{opacity:1;pointer-events:auto}
-  .sheet-card{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-bottom:0;border-radius:30px 30px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(60px);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .sheet-card{width:100%;background:var(--tarjeta);border:1px solid var(--borde);border-bottom:0;border-radius:30px 30px 0 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));max-height:calc(100% - env(safe-area-inset-top) - 8px);overflow-y:auto;overscroll-behavior:contain;transform:translateY(60px);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
   .sheet.on .sheet-card{transform:none}
   .grip{width:42px;height:5px;border-radius:3px;background:var(--borde);margin:0 auto 16px}
   .sheet-card h3{margin:0 0 4px;font-size:22px;font-weight:800;letter-spacing:-.3px}
@@ -1247,6 +1251,7 @@ const API=(typeof window!=="undefined" && window.BLACKOUT_RELAY) || "";
 let me=null;
 const contacts=new Map();
 let cur=null;
+const drafts=new Map();   // lo que se estaba escribiendo en cada chat: solo en memoria, nunca se guarda
 const outIndex=new Map();
 
 const TERMS_V="3"; // súbelo cuando cambien los textos legales: todos tendrán que aceptar otra vez
@@ -1269,7 +1274,7 @@ let suCarried=false, suInited=false, suEdit=false, suPre=false, suSteps=[], suI=
 const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function needGate(){ try{ return IS_MOBILE && !isStandalone && !termsOk && !setupOk && localStorage.getItem("bo_skipinst")!=="1"; }catch(e){ return false; } }
 let locked=false, decoy=false; // bloqueo con PIN / modo señuelo
-function show(id){ if(!termsOk && needGate()) id="scr-setup"; else if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; else if(!locked && termsOk && !setupOk && id!=="scr-setup") id="scr-setup"; if(id==="scr-setup" && !suInited){ suInit(false); if(!suSteps.length){ setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){} suInited=false; id="scr-list"; } } if(id==="scr-pin") padBuild("padLock"); if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat") cur=null; for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
+function show(id){ if(!termsOk && needGate()) id="scr-setup"; else if(!termsOk && id!=="scr-terms") id="scr-terms"; else if(locked && id!=="scr-pin") id="scr-pin"; else if(!locked && termsOk && !setupOk && id!=="scr-setup") id="scr-setup"; if(id==="scr-setup" && !suInited){ suInit(false); if(!suSteps.length){ setupOk=true; try{ localStorage.setItem("bo_setup","1"); }catch(e){} suInited=false; id="scr-list"; } } if(id==="scr-pin") padBuild("padLock"); if(typeof licBlocked!=="undefined" && licBlocked && id!=="scr-lic") id="scr-lic"; if(id!=="scr-chat"){ if(cur){ const dt=$("#msg").value; if(dt&&!locked) drafts.set(cur,dt); else drafts.delete(cur); } cur=null; } for(const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id===id); }
 function status(m){$("#status").textContent=m||"";}
 function idstatus(m){$("#idstatus").textContent=m||"";}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -1705,6 +1710,8 @@ function renderList(){
 }
 
 function openChat(pub){
+  const prev=cur; if(prev&&prev!==pub){ const t=$("#msg").value; if(t) drafts.set(prev,t); else drafts.delete(prev); $("#msg").value=drafts.get(pub)||""; }
+  else if(!prev) $("#msg").value=drafts.get(pub)||"";
   cur=pub; renderedFor=null; const c=contacts.get(pub); c.unread=0;
   $("#chatname").textContent=c.alias;
   $("#chatav").innerHTML=avInner(pub,c);
@@ -1767,6 +1774,7 @@ function enterBubble(d,m){
 function renderMessages(){
   const log=$("#msgs"), c=contacts.get(cur);
   if(!c||!c.msgs.length){ log.innerHTML=heroHtml(cur); renderedFor=cur; return; }
+  let stick=renderedFor!==cur||log.scrollHeight-log.scrollTop-log.clientHeight<160;     // solo baja solo si ya estabas abajo (o es un chat recién abierto)
   let animate=true;
   if(renderedFor!==cur){ stopPlay(); log.innerHTML=""; renderedFor=cur; animate=false; }       // chat recién abierto: sin animar lo que ya había
   else if(log.querySelector(".hero")) log.innerHTML="";
@@ -1804,7 +1812,8 @@ function renderMessages(){
     if(log.children[idx]!==d) log.insertBefore(d,log.children[idx]||null);
     idx++;
   }
-  log.scrollTop=log.scrollHeight;
+  if(fresh.some(([d,m])=>m.dir==="out")) stick=true;
+  if(stick) log.scrollTop=log.scrollHeight;
   if(!animate) { flyFrom=null; return; }
   for(const [d,m] of fresh){
     enterBubble(d,m);
@@ -2688,6 +2697,8 @@ function sendAck(from,m){
 }
 function onBackVisible(){
   if(!appVisible()||!me) return;
+  if(typeof locked!=="undefined"&&locked) return;                                                   // con la app bloqueada no se marca nada como leído
+  try{ if(hasPin()&&hideAt&&Date.now()-hideAt>getAutolock()*1000) return; }catch(e){}                // si va a pedir el PIN, tampoco: primero se desbloquea
   for(const [pub,c] of contacts) for(const m of c.msgs) if(m.dir==="in"&&!m.acked) sendAck(pub,m);
   if(cur){ const c=contacts.get(cur); if(c){ c.unread=0; for(const m of c.msgs) if(m.dir==="in"&&!m.read) markRead(cur,m); renderMessages(); renderList(); } }
 }
@@ -2824,7 +2835,7 @@ function toggleMute(){
 }
 
 // --- tonos (sintetizados, sin ficheros) ---
-function tone(freq,t0,dur,vol){
+function ringTone(freq,t0,dur,vol){
   const o=ringCtx.createOscillator(), g=ringCtx.createGain(); o.type="sine"; o.frequency.value=freq;
   g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol,t0+.03); g.gain.setValueAtTime(vol,t0+dur-.05); g.gain.linearRampToValueAtTime(0,t0+dur);
   o.connect(g); g.connect(ringCtx.destination); o.start(t0); o.stop(t0+dur+.02);
@@ -2840,8 +2851,8 @@ function ringStart(kind){                 // "in": suena al recibir · "back": l
   const once=()=>{
     if(ringCtx){
       const t=ringCtx.currentTime+.05;
-      if(kind==="in"){ tone(659,t,.22,.18); tone(523,t+.25,.22,.18); tone(659,t+.8,.22,.18); tone(523,t+1.05,.22,.18); }
-      else{ tone(425,t,1.1,.09); }
+      if(kind==="in"){ ringTone(659,t,.22,.18); ringTone(523,t+.25,.22,.18); ringTone(659,t+.8,.22,.18); ringTone(523,t+1.05,.22,.18); }
+      else{ ringTone(425,t,1.1,.09); }
     }
     if(kind==="in"){ try{ navigator.vibrate&&navigator.vibrate([350,150,350]); }catch(e){} }
   };
@@ -3105,12 +3116,25 @@ function confirmDelete(){ if(delPub){
 // En iPhone, al cerrar el teclado, volver de otra app o cerrar el menú de compartir, el móvil a veces no avisa del cambio
 // y la app se quedaba "cortada por la mitad" hasta tocar la pantalla: por eso se recomprueba en esos momentos y se vuelve a pantalla completa.
 if(window.visualViewport){
+  // "base" = alto de pantalla que se veía la última vez sin teclado (así se detecta el teclado aunque el móvil
+  // también encoja window.innerHeight, algo que hacen algunos iPhone y Android). Se reinicia al girar el móvil.
+  let base=0, baseW=0;
   const fit=()=>{
-    const vv=window.visualViewport, ae=document.activeElement;
+    const vv=window.visualViewport, ae=document.activeElement, root=document.documentElement.style;
     const typing=!!ae&&(ae.tagName==="INPUT"||ae.tagName==="TEXTAREA"||ae.isContentEditable);
-    const kb=typing && vv.height < window.innerHeight-80;
-    const root=document.documentElement.style;
-    if(kb){ root.setProperty("--vh",Math.round(vv.height)+"px"); document.body.style.top=Math.round(vv.offsetTop)+"px"; if(vv.offsetTop) window.scrollTo(0,0); }
+    if(Math.abs(vv.width-baseW)>40){ base=0; baseW=vv.width; }                     // giro de pantalla: se vuelve a medir
+    if(!typing) base=Math.round(vv.height+vv.offsetTop);                           // sin teclado: esta es la pantalla completa
+    const full=Math.max(window.innerHeight, document.documentElement.clientHeight, base);
+    const kb=typing && vv.height < full-80;
+    document.body.classList.toggle("kbd",kb);                                      // con teclado abierto se quita el margen inferior del iPhone
+    if(kb){
+      root.setProperty("--vh",Math.round(vv.height)+"px"); document.body.style.top=Math.round(vv.offsetTop)+"px"; if(vv.offsetTop) window.scrollTo(0,0);
+      // Comprobación: si aun así el campo donde se escribe queda por debajo de lo visible, se sube lo que falte
+      try{ const bottom=vv.offsetTop+vv.height, r=ae.getBoundingClientRect(), comp=ae.closest&&ae.closest(".composer"), rb=comp?comp.getBoundingClientRect().bottom:r.bottom;
+        if(comp){ if(rb>bottom+2) root.setProperty("--vh",Math.max(200,Math.round(vv.height-(rb-bottom)))+"px"); }
+        else if(r.bottom>bottom-8||r.top<vv.offsetTop){ ae.scrollIntoView({block:"center"}); }          // otros campos (perfil, notas, añadir contacto…): se desplazan hasta verse, no se encoge más la app
+      }catch(e){}
+    }
     else { root.removeProperty("--vh"); document.body.style.top="0px"; if(window.scrollY||vv.offsetTop) window.scrollTo(0,0); }
     const l=document.getElementById("msgs"); if(l&&ae&&ae.id==="msg") l.scrollTop=l.scrollHeight;
   };
@@ -3324,7 +3348,7 @@ function lockNow(manual){   // manual = lo pulsó la persona: no se pide Face ID
   if(pc) hangup(true); else if(incomingOffer) rejectCall(); callHide();
   if(decoy){ contacts.clear(); if(stash) for(const [k,v] of stash) contacts.set(k,v); stash=null; decoy=false; needSub=true; document.body.classList.remove("decoy"); }
   locked=true; foldView=false; AG=[]; agLoaded=false; agBannerClose(); agdClose(); agClose(); NK=null; NKraw=null; notes=[]; noteId=null; cur=null;
-  $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
+  $("#msgs").innerHTML=""; renderedFor=null; $("#msg").value=""; drafts.clear(); $("#noteText").value=""; $("#pinInput").value=""; $("#pinMsg").textContent="";
   for(const s of document.querySelectorAll(".sheet.on")) s.classList.remove("on");
   show("scr-pin"); renderStrip(); fidUI();
   if(fidHas()&&manual!==true) setTimeout(()=>fidUnlock(true),400);   // si el móvil lo permite sin tocar, pide Face ID solo; si no, queda el botón
@@ -3336,7 +3360,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!hasPin()) return;
   const al=getAutolock();
   if(document.hidden){ hideAt=Date.now(); document.body.classList.add("cover"); if(al===0&&!locked) lockNow(); }
-  else{ document.body.classList.remove("cover"); if(!locked&&hideAt&&Date.now()-hideAt>al*1000) lockNow(); }
+  else{ document.body.classList.remove("cover"); if(!locked&&hideAt&&Date.now()-hideAt>al*1000) lockNow(); hideAt=0; }   // hideAt se pone a 0 al volver: así no queda un valor viejo
 });
 
 async function loadNotes(){
