@@ -129,7 +129,7 @@ function pintar(d){
   pintarCopia(d);
   $("#lista").innerHTML = d.codigos.map(c=>
     '<tr><td><code>'+esc(c.code)+'</code></td><td>'+esc(NOMBRES[c.plan]||c.plan)+(c.nota?'<br><span style="color:var(--gris2)">'+esc(c.nota)+'</span>':'')+'</td>'+
-    '<td>'+(c.estado==="nueva"?'<span class="tag">sin usar</span>':'<span class="tag t-'+c.estado+'">'+c.estado+'</span><br><span style="color:var(--gris2)">hasta '+fd(c.exp)+'</span>')+'</td>'+
+    '<td>'+(c.estado==="nueva"?'<span class="tag">sin usar</span>':'<span class="tag t-'+c.estado+'">'+c.estado+'</span><br><span style="color:var(--gris2)">hasta '+fd(c.exp)+'</span>')+(c.refs?'<br><span style="color:var(--dorado)">🎁 '+c.refs+' invitaciones</span>':'')+(c.fund?'<br><span style="color:var(--dorado)">🏅 fundador</span>':'')+'</td>'+
     '<td style="white-space:nowrap"><button class="mini sec" data-a="msg" data-c="'+esc(c.code)+'">Mensaje</button> '+
     (c.usado?'<button class="mini sec" data-a="lib" data-c="'+esc(c.code)+'">Liberar</button> ':'')+
     '<button class="mini red" data-a="rev" data-c="'+esc(c.code)+'">Anular</button></td></tr>').join("") || '<tr><td colspan="4" style="color:var(--gris2)">Todavía no hay códigos.</td></tr>';

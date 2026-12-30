@@ -690,6 +690,7 @@ applyDisguise(false);
       <div class="sect" id="licsec">Tu acceso</div>
       <div class="box" id="licbox">
         <div id="licline" style="font-weight:700"></div>
+        <div id="licref" class="hint" style="display:none;margin:8px 0"><span id="licrefTxt"></span> <a href="#" onclick="shareCode();return false" style="color:var(--dorado)">Invitar ahora</a></div>
         <input class="fld" id="liccode2" placeholder="Código de acceso (BO-XXXX-XXXX-XXXX-XXXX)" autocapitalize="characters" autocomplete="off" spellcheck="false">
         <button class="btn sec" onclick="redeem('liccode2','licstatus2')">Activar o renovar con un código</button>
         <div class="hint" id="licstatus2"></div>
@@ -1155,12 +1156,13 @@ applyDisguise(false);
   <div class="sheet" id="novsheet" onclick="if(event.target===this)novClose()">
     <div class="sheet-card" style="max-height:94%;overflow:auto">
       <div class="grip"></div>
-      <div class="label" style="color:var(--dorado);letter-spacing:.2em">NOVEDADES · BETA</div>
+      <div class="label" id="novL" style="color:var(--dorado);letter-spacing:.2em">NOVEDADES · BETA</div>
       <h3 id="novT" style="margin-top:6px"></h3>
       <p id="novP" style="white-space:pre-line"></p>
       <div id="novV" style="margin:12px 0"></div>
       <button class="btn" id="novPush" style="display:none" onclick="novClose();enablePush()">Activar avisos ahora</button>
       <button class="btn" id="novShare" onclick="novShare()">Compartir Sigilo</button>
+      <button class="btn sec" id="novRen" style="display:none" onclick="novClose();goRenew()">Ver planes</button>
       <button class="btn sec" onclick="novClose()">Cerrar</button>
     </div>
   </div>
@@ -1329,6 +1331,7 @@ async function checkLic(){
     st=(await fetchLicState())||st;
   }
   licState=st;
+  try{ const rf=Number(st.refs)||0, seen=Number(store.getItem("bo_refs")||0); if(rf>seen){ store.setItem("bo_refs",String(rf)); if(!decoy&&!locked) setTimeout(()=>alert("🎁 Alguien se ha apuntado con tu invitación: has ganado "+(st.refDias||5)+" días más."),700); } }catch(e){}
   const bloquea=!!st.exigir && !(st.estado==="activa"||st.estado==="aviso");
   const was=licBlocked; licBlocked=bloquea;
   renderLic();
@@ -1346,6 +1349,8 @@ function licLine(st){
 }
 function renderLic(){
   const l=$("#licline"); if(l) l.textContent=licLine(licState);
+  const rl=$("#licref"); if(rl){ const st=licState, ok=st&&st.exigir&&(st.estado==="activa"||st.estado==="aviso"); rl.style.display=ok?"":"none";
+    if(ok){ const mx=st.refMax||10, dd=st.refDias||5, n=st.refs||0; $("#licrefTxt").textContent="🎁 Invita y ganad: cuando alguien se apunte con tu enlace, los dos ganáis "+dd+" días. Invitaciones premiadas: "+n+" de "+mx+"."; } }
   try{ drawPlans(licState,"2"); }catch(e){}
   const bar=$("#licbar"); if(!bar) return;
   const aviso=licState&&licState.exigir&&licState.estado==="aviso";
@@ -1370,9 +1375,10 @@ function drawPlans(st,w){
   const pl=st&&st.pago&&st.pago.activo?st.pago.planes:[]; const box=$("#licplanes"+w), list=$("#licplanlist"+w); if(!box||!list) return;
   box.style.display=pl.length?"block":"none";
   const meses={m1:1,m6:6,m12:12}, base=pl.find(p=>p.id==="m1");
-  list.innerHTML=pl.map(p=>{
+  const fo=st&&st.fund?'<div class="hint" style="margin:0 0 8px;color:var(--dorado)">🏅 Oferta de fundadores: −'+st.fund.dto+' % en todos los planes, y el precio se te queda al renovar. Quedan '+st.fund.quedan+' plazas de 100.</div>':"";
+  list.innerHTML=fo+pl.map(p=>{
     const m=meses[p.id]||1, pm=p.precio/m, ah=base&&m>1?Math.round((1-pm/base.precio)*100):0;
-    return '<button class="btn sec plan" onclick="buy('+JSON.stringify(p.id).replace(/"/g,"&quot;")+','+JSON.stringify(w).replace(/"/g,"&quot;")+')"><span>'+esc(p.n)+'<small>'+euros(Math.round(pm))+' al mes'+(ah>0?' · ahorras un '+ah+' %':'')+'</small></span><b>'+euros(p.precio)+'</b></button>';
+    return '<button class="btn sec plan" onclick="buy('+JSON.stringify(p.id).replace(/"/g,"&quot;")+','+JSON.stringify(w).replace(/"/g,"&quot;")+')"><span>'+esc(p.n)+'<small>'+euros(Math.round(pm))+' al mes'+(ah>0?' · ahorras un '+ah+' %':'')+'</small></span><b>'+(p.antes?'<s style="opacity:.55;font-weight:400">'+euros(p.antes)+'</s> ':'')+euros(p.precio)+'</b></button>';
   }).join("");
 }
 async function buy(plan,w){
@@ -1381,7 +1387,7 @@ async function buy(plan,w){
   if(!ok||!ok.checked){ stEl.textContent="Marca la casilla de arriba para continuar con el pago."; try{ ok.scrollIntoView({block:"center",behavior:"smooth"}); }catch(e){} return; }
   stEl.textContent="Abriendo el pago seguro…";
   try{
-    const r=await _fetch(API+"/pago/crear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({plan,consent:true})});
+    const r=await _fetch(API+"/pago/crear",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({plan,consent:true,lic:LIC})});
     const j=await r.json(); if(r.ok&&j.url){ location.href=j.url; return; }
   }catch(e){}
   stEl.textContent="No se pudo abrir el pago. Inténtalo de nuevo en un momento.";
@@ -1698,6 +1704,20 @@ async function handleInviteLink(){
   }catch(e){}
 }
 
+// Invita y ganad: la primera vez que añades a alguien, se avisa al servidor; si esa persona te invitó y tu cuenta es nueva, los dos ganáis días.
+async function refTry(invRid){
+  try{
+    if(!me||decoy||locked||licBlocked) return;
+    if(store.getItem("bo_ref")) return;
+    const n=Number(store.getItem("bo_ref_n")||0); if(n>=3) return;
+    store.setItem("bo_ref_n",String(n+1));
+    const r=await _fetch(API+"/lic/referido",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:me.routingId,inv:invRid})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(!r.ok||!j) return;
+    if(j.ok){ store.setItem("bo_ref","1"); try{ await checkLic(); }catch(e){} setTimeout(()=>alert("🎁 ¡Invitación premiada! Tú y quien te invitó ganáis "+j.dias+" días más. Tu acceso llega hasta el "+fmtDate(j.exp)+"."),600); }
+    else if(j.motivo==="nuevo"||j.motivo==="mismo") store.setItem("bo_ref","1");
+  }catch(e){}
+}
 async function deriveKey(pubB64){
   const pub=await crypto.subtle.importKey("raw",unb64(pubB64),{name:"ECDH",namedCurve:"P-256"},true,[]);
   return crypto.subtle.deriveKey({name:"ECDH",public:pub},me.priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
@@ -1749,7 +1769,7 @@ async function addContact0(){
     const rc=contacts.get(memberPub); setTimeout(()=>{ try{ stResend(); }catch(e){} },2500);
     fetch(API+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({to:rc.routingId,data:{k:"hi",from:me.pubB64}})}).catch(()=>{});
     $("#peercode").value="";$("#peeralias").value="";
-    renderList(); openChat(memberPub);
+    renderList(); openChat(memberPub); refTry(rid0);
   }catch(e){idstatus("código no válido.");}
 }
 
@@ -2581,7 +2601,7 @@ function shareAcc(){ const e=$("#shAcc"); const v=e?(e.value||"").trim().toUpper
 function shareMsg(){
   const acc=shareAcc();
   const link=location.origin+"/#"+(acc?"a="+encodeURIComponent(acc)+"&":"")+"i="+encodeURIComponent(myCode());
-  return "Te invito a Sigilo (mensajería cifrada). Abre este enlace"+(acc?" (incluye tu acceso)":"")+" y te añado automáticamente:\n\n"+link+"\n\n(Si no se abre solo, copia este código y pégalo en «Añadir contacto»:)\n"+myCode();
+  return "Te invito a Sigilo (mensajería cifrada, 20 días gratis). Si te apuntas con mi enlace, los dos ganamos 5 días más. Abre este enlace"+(acc?" (incluye tu acceso)":"")+" y te añado automáticamente:\n\n"+link+"\n\n(Si no se abre solo, copia este código y pégalo en «Añadir contacto»:)\n"+myCode();
 }
 function sharestatus(t){ const e=$("#sharestatus"); if(e) e.textContent=t; }
 function openLink(url){
@@ -2643,7 +2663,7 @@ function shortPaint(){
   };
   upd(); shortTick=setInterval(upd,1000);
 }
-function shortMsg(){ return "Te invito a Sigilo (mensajería cifrada). Instala la app en "+location.origin+" y, en «Añadir contacto», escribe este código:\n\n"+shortFmt(shortCur.code)+"\n\n(Vale 15 minutos y solo para una persona.)"; }
+function shortMsg(){ return "Te invito a Sigilo (mensajería cifrada, 20 días gratis; si te apuntas con mi invitación, los dos ganamos 5 días más). Instala la app en "+location.origin+" y, en «Añadir contacto», escribe este código:\n\n"+shortFmt(shortCur.code)+"\n\n(Vale 15 minutos y solo para una persona.)"; }
 async function shortShare(){
   if(!shortCur) return;
   if(navigator.share){ try{ await navigator.share({title:"Mi código Sigilo",text:shortMsg()}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
@@ -3098,7 +3118,12 @@ function addSys(pub,text){
   if(cur===pub) renderMessages(); else c.unread++;
   renderList();
 }
+// Llamadas que llegan con la app bloqueada con PIN: se guardan unos segundos en memoria (nada en disco) y se procesan al desbloquear,
+// así quien abre la app desde el aviso y pone el PIN ve la llamada sonando, o «Llamada perdida» si ya colgaron o pasó mucho rato.
+let lockedCalls=[];
+async function replayLockedCalls(){ const q=lockedCalls; lockedCalls=[]; for(const d of q){ try{ await onCallSignal(d); }catch(e){} } }
 async function onCallSignal(d){
+  if(locked&&!decoy){ if(d&&(d.sub==="offer"||d.sub==="ice"||d.sub==="end")){ lockedCalls.push(d); if(lockedCalls.length>80) lockedCalls.shift(); if(d.sub==="offer"){ try{ $("#pinMsg").textContent="📞 Te están llamando. Pon tu PIN para contestar."; }catch(e){} } } return; }
   if(d.sub==="offer"){
     if(locked||decoy) return;
     if(typeof d.from!=="string"||!d.from) return;
@@ -3381,6 +3406,7 @@ async function unlockReal(raw){
   NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad(); pdBad=false; await pdLoad();
   if(needSub){ needSub=false; subscribe(); }
   document.body.classList.remove("decoy"); renderList(); renderSecurity(); show("scr-list");
+  replayLockedCalls();
 }
 let fidBusy=false;
 async function fidUnlock(silent){
@@ -3425,11 +3451,12 @@ async function pinUnlock0(){
     NKraw=raw; NK=await nkFrom(raw); decoy=false; await loadNotes(); await stLoad(); await pfLoad(); await agLoad(); pdBad=false; await pdLoad();
     if(needSub){ needSub=false; subscribe(); }
   }else{
-    decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset(); pfReset();
+    lockedCalls=[]; decoy=true; stash=new Map(contacts); contacts.clear(); notes=[]; NK=null; NKraw=null; stReset(); pfReset();
     try{ if(es) es.close(); }catch(e){} conn(false);
   }
   document.body.classList.toggle("decoy",decoy);
   renderList(); renderSecurity(); show("scr-list");
+  if(!decoy) replayLockedCalls();
 }
 function lockNow(manual){   // manual = lo pulsó la persona: no se pide Face ID sola (si no, el botón «Bloquear» no bloquearía nada)
   if(!hasPin()) return;
@@ -4362,13 +4389,31 @@ async function novTry(){
     $("#novsheet").classList.add("on");
   }catch(e){ } finally{ novBusy=false; }
 }
-function novClose(){ const v=document.querySelector("#novV video"); if(v){ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} } $("#novV").innerHTML=""; $("#novsheet").classList.remove("on"); }
+function novClose(){ try{ $("#novL").textContent="NOVEDADES · BETA"; $("#novShare").textContent="Compartir Sigilo"; $("#novRen").style.display="none"; }catch(e){}  const v=document.querySelector("#novV video"); if(v){ try{ v.pause(); v.removeAttribute("src"); v.load(); }catch(e){} } $("#novV").innerHTML=""; $("#novsheet").classList.remove("on"); }
 async function novShare(){
+  if(novData&&novData.cad){ novClose(); shareCode(); return; }
   const u=(novData&&novData.u)||"https://sigilo.me", txt="Sigilo: mensajes cifrados de extremo a extremo. Pruébala 20 días gratis (está en beta).";
   try{ if(navigator.share){ await navigator.share({title:"Sigilo",text:txt,url:u}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(txt+" "+u); status("Enlace copiado"); }catch(e){}
 }
-setInterval(()=>{ novTry(); },6000);
+// Aviso cuando quedan 7, 3 y 1 días: invitar a alguien (+5 días para los dos) o elegir plan. Una vez por umbral y caducidad.
+function capTry(){
+  const st=licState; if(novBusy||!st||!st.exigir||!(st.estado==="activa"||st.estado==="aviso")||locked||decoy||!termsOk||!setupOk||document.hidden||licBlocked) return false;
+  if(!$("#scr-list").classList.contains("on")||document.querySelector(".sheet.on")) return false;
+  const d=st.dias, th=d<=1?1:d<=3?3:d<=7?7:0; if(!th) return false;
+  let seen={}; try{ seen=JSON.parse(store.getItem("bo_cad")||"{}")||{}; }catch(e){}
+  const key=String(Math.floor(st.exp/864e5)); if(seen[th]===key) return false;
+  seen[th]=key; try{ store.setItem("bo_cad",JSON.stringify(seen)); }catch(e){}
+  const mx=st.refMax||10, dd=st.refDias||5, puede=(st.refs||0)<mx, tr=!!st.prueba;
+  novData={cad:true,u:"https://sigilo.me"}; $("#novL").textContent="TU ACCESO";
+  $("#novT").textContent="⏳ "+(d<=1?"Te queda 1 día":"Te quedan "+d+" días")+(tr?" de prueba":" de acceso");
+  $("#novP").textContent=(puede?"Invita a un amigo con tu enlace: cuando se apunte, los dos ganáis "+dd+" días más (hasta "+mx+" invitaciones).\n\n":"")+"O elige un plan para no perder la conexión: pago único, sin renovación automática."+(st.fund?"\n\n🏅 Oferta de fundadores: −"+st.fund.dto+" % para las primeras 100 compras; quedan "+st.fund.quedan+".":"");
+  $("#novV").innerHTML=""; $("#novPush").style.display="none";
+  const b=$("#novShare"); b.textContent=puede?"Invitar a un amigo (+"+dd+" días)":"Compartir Sigilo"; b.className="btn";
+  const rn=$("#novRen"); rn.style.display=""; rn.className="btn sec";
+  $("#novsheet").classList.add("on"); return true;
+}
+setInterval(()=>{ if(!capTry()) novTry(); },6000);
 
 /* ===== Presentar contactos («celestina») =====
    Tú presentas a dos contactos tuyos: cada uno recibe una tarjeta cifrada. Solo si LOS DOS aceptan se añaden el uno al otro.

@@ -54,6 +54,8 @@ function cfIce() {
   })().finally(() => { cfBusy = null; });
   return cfBusy;
 }
+const CALL_TTL_MS = 90 * 1000;   // las señales de una llamada (oferta, candidatos de red, colgar) se guardan solo 90 s: si contestan tarde, la app ve la oferta y el «colgar»
+const isCallSig = (d) => !!d && d.k === "c" && (d.sub === "offer" || d.sub === "ice" || d.sub === "end");
 const BUF_LOW = new Set(["s", "sa", "sx", "sv", "sl", "sn", "pf", "pp", "pa", "pn"]);   // estados y perfil: se reenvían solos cada pocos minutos, se pueden perder antes que un mensaje
 const BUFFERED_KINDS =new Set(["m", "hi", "r", "d", "e", "s", "sa", "sx", "sv", "sl", "sn", "pf", "pp", "pa", "pn", "ev", "evk", "vm", "it", "ia", "ik"]); // mensajes, saludo, acuses, reacciones y estados de 12 h (cifrados, 10 min como todo; no señales de llamada)
 let lastSeq = 0, bufTotal = 0, bufBytes = 0;
@@ -157,6 +159,10 @@ function pruneBuf(id) {
   const lim = Date.now() - BUF_TTL_MS;
   let i = 0; while (i < arr.length && arr[i].t < lim) i++;
   if (i) { for (const e of arr.splice(0, i)) bufBytes -= (e.n || 0); bufTotal -= i; }
+  const lim2 = Date.now() - CALL_TTL_MS;
+  if (arr.some(e => e.t < lim2 && isCallSig(e.data))) {   // señales de llamada ya viejas: fuera (los mensajes siguen sus 10 min)
+    for (let j = arr.length - 1; j >= 0; j--) if (arr[j].t < lim2 && isCallSig(arr[j].data)) { bufBytes -= (arr[j].n || 0); bufTotal--; arr.splice(j, 1); }
+  }
   if (!arr.length) bufs.delete(id);
 }
 setInterval(() => { try { for (const id of [...bufs.keys()]) pruneBuf(id); const lim = Date.now() - 300000; for (const [k, v] of lastPush) if (v.t < lim) lastPush.delete(k); } catch (e) {} }, 60000).unref();
@@ -166,13 +172,13 @@ function evt(seq, data) { return "id: " + seq + "\ndata: " + JSON.stringify(Obje
 // Devuelve true si había alguna conexión abierta (no garantiza que no esté muerta: por eso el búfer).
 function deliver(id, data) {
   const seq = nextSeq();
-  if (data && (BUFFERED_KINDS.has(data.k) || (data.k === "c" && data.sub === "offer"))) { // las llamadas se guardan solo al ofrecerse: si contestan tarde, la app lo ve como «perdida»
+  if (data && (BUFFERED_KINDS.has(data.k) || isCallSig(data))) { // la oferta de llamada, sus candidatos de red y el «colgar» se guardan 90 s: quien abre la app desde el aviso puede contestar y ve si ya colgaron
     pruneBuf(id);
     if (!bufs.has(id)) bufs.set(id, []);
     const arr = bufs.get(id);
     const nb = bufSz(data); arr.push({ seq, t: Date.now(), data, n: nb }); bufTotal++; bufBytes += nb;
     if (arr.length > BUF_MAX_PER_ID) { // al pasar el tope se tira antes lo que se reenvía solo (estados y perfil) que un mensaje de texto
-      let qi = arr.findIndex(e => e.data && BUF_LOW.has(e.data.k)); if (qi < 0) qi = 0;
+      let qi = arr.findIndex(e => e.data && (BUF_LOW.has(e.data.k) || (e.data.k === "c" && e.data.sub === "ice"))); if (qi < 0) qi = 0;
       const o = arr.splice(qi, 1)[0]; bufTotal--; bufBytes -= (o.n || 0);
     }
     while ((bufTotal > BUF_MAX_TOTAL || bufBytes > BUF_MAX_BYTES) && bufs.size) { // tope global (nº y bytes): descarta los más antiguos
@@ -197,7 +203,14 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || "https://blackout-rrxv.onrender.co
 const PLANES = { gratis7: { n: "Prueba gratuita 20 días", dias: 20 }, prueba: { n: "Prueba 15 días", dias: 15 }, m1: { n: "1 mes", meses: 1 }, m6: { n: "6 meses", meses: 6 }, m12: { n: "12 meses", meses: 12 } };
 const PRECIOS = { m1: Number(process.env.PRECIO_M1) || 0, m6: Number(process.env.PRECIO_M6) || 0, m12: Number(process.env.PRECIO_M12) || 0 }; // céntimos, IVA incluido
 const PAGO_ON = !!(STRIPE_KEY && STRIPE_WH && (PRECIOS.m1 || PRECIOS.m6 || PRECIOS.m12));
-const planesPago = () => PAGO_ON ? ["m1", "m6", "m12"].filter((p) => PRECIOS[p] > 0).map((p) => ({ id: p, n: PLANES[p].n, precio: PRECIOS[p] })) : [];
+// Oferta de fundadores: las primeras FUND_MAX compras tienen FUND_DTO % de descuento, y quien la consigue la conserva al renovar.
+const FUND_MAX = 100, FUND_DTO = 30;
+const fundUsados = () => { let n = 0; for (const L of Object.values(lic.codigos)) if (L && L.fund === true) n++; return n; };
+const fundAplica = (L) => (!!L && L.fund === true) || fundUsados() < FUND_MAX;
+const precioDe = (plan, fund) => fund ? Math.round(PRECIOS[plan] * (100 - FUND_DTO) / 100) : PRECIOS[plan];
+const planesPago = (fund) => PAGO_ON ? ["m1", "m6", "m12"].filter((p) => PRECIOS[p] > 0).map((p) => Object.assign({ id: p, n: PLANES[p].n, precio: precioDe(p, !!fund) }, fund ? { antes: PRECIOS[p] } : {})) : [];
+// Invita y ganad: quien se apunta con el enlace de otra persona y la añade como contacto, y esa persona, ganan REF_DIAS días cada uno. Tope REF_MAX invitaciones por persona.
+const REF_DIAS = 5, REF_MAX = 10;
 const PRUEBAS_DIA = process.env.PRUEBAS_DIA === undefined ? 300 : Math.max(0, parseInt(process.env.PRUEBAS_DIA, 10) || 0); // tope de pruebas gratuitas nuevas cada 24 h
 const AVISO_DIAS = 7, CORTESIA_MS = 3 * 864e5;           // aviso 7 días antes; 3 días de cortesía tras caducar
 const lic = { exigir: false, codigos: {}, sesiones: {}, ips: {}, salt: "" };  // codigos[codigo] = {plan, t, rid, exp, cambios, nota}
@@ -320,7 +333,8 @@ function rutaLic(req, res, u) {
     const code = norm(req.headers["x-lic"] || u.searchParams.get("lic")), id = u.searchParams.get("id") || "";
     const L = lic.codigos[code];
     const e = (L && (!L.rid || L.rid === id)) ? licEstado(L) : { estado: "sin" };
-    J(res, 200, Object.assign({ exigir: lic.exigir }, e, { pago: { activo: PAGO_ON, planes: planesPago() } }));
+    const fOn = PAGO_ON && fundAplica(L);
+    J(res, 200, Object.assign({ exigir: lic.exigir }, e, { pago: { activo: PAGO_ON, planes: planesPago(fOn) } }, fOn ? { fund: { dto: FUND_DTO, quedan: Math.max(0, FUND_MAX - fundUsados()), mio: !!(L && L.fund) } } : {}, (L && (!L.rid || L.rid === id)) ? { refs: L.refs || 0, refMax: REF_MAX, refDias: REF_DIAS } : {}));
     return true;
   }
 
@@ -344,6 +358,28 @@ function rutaLic(req, res, u) {
       const c = crearCodigo("gratis7", "prueba automática"), L = lic.codigos[c];
       L.rid = id; L.exp = n + PLANES.gratis7.dias * 864e5; lst.push(n); lic.ips[h] = lst; licGuardar();
       J(res, 200, Object.assign({ code: fmtCode(c), exigir: true }, licEstado(L)));
+    });
+    return true;
+  }
+
+  // Invita y ganad. id = quien se apunta; inv = identidad (routingId) de la persona que lo invitó.
+  if (p === "/lic/referido" && req.method === "POST") {
+    leerJson(req, res, 1024, (o) => {
+      if (!limite(ipc + "rf", 10, 60000)) return J(res, 429, { error: "espera" });
+      const id = String(o.id || ""), inv = String(o.inv || "");
+      if (id.length < 8 || id.length > 64 || inv.length < 8 || inv.length > 64) return J(res, 400, { error: "formato" });
+      if (id === inv) return J(res, 200, { ok: false, motivo: "mismo" });
+      let LN = null, LI = null;
+      for (const L of Object.values(lic.codigos)) { if (!L || !L.rid) continue; if (L.rid === id && (!LN || L.plan === "gratis7")) LN = L; if (L.rid === inv && (!LI || (L.exp || 0) > (LI.exp || 0))) LI = L; }
+      if (!LN || LN.plan !== "gratis7" || LN.ref || LN.t < Date.now() - 7 * 864e5) return J(res, 200, { ok: false, motivo: "nuevo" });   // solo cuentas nuevas (prueba de menos de 7 días) y una vez
+      if (!LI) return J(res, 200, { ok: false, motivo: "invitador" });
+      const eI = licEstado(LI).estado; if (eI !== "activa" && eI !== "aviso") return J(res, 200, { ok: false, motivo: "invitador" });
+      if ((LI.refs || 0) >= REF_MAX) return J(res, 200, { ok: false, motivo: "tope" });
+      const d = REF_DIAS * 864e5;
+      LN.exp = Math.max(LN.exp || 0, Date.now()) + d; LN.ref = 1;
+      LI.exp = Math.max(LI.exp || 0, Date.now()) + d; LI.refs = (LI.refs || 0) + 1;
+      licGuardar();
+      J(res, 200, Object.assign({ ok: true, dias: REF_DIAS }, licEstado(LN)));
     });
     return true;
   }
@@ -405,7 +441,7 @@ function rutaLic(req, res, u) {
       if (a === "exigir") { lic.exigir = !!o.valor; licGuardar(); return J(res, 200, { exigir: lic.exigir }); }
       if (a === "listar") {
         const lista = Object.entries(lic.codigos).sort((x, y) => y[1].t - x[1].t).slice(0, 500)
-          .map(([c, L]) => ({ code: fmtCode(c), plan: L.plan, nota: L.nota || "", creado: L.t, exp: L.exp, usado: !!L.rid, cambios: L.cambios || 0, estado: licEstado(L).estado }));
+          .map(([c, L]) => ({ code: fmtCode(c), plan: L.plan, nota: L.nota || "", creado: L.t, exp: L.exp, usado: !!L.rid, cambios: L.cambios || 0, estado: licEstado(L).estado, refs: L.refs || 0, fund: L.fund === true }));
         return J(res, 200, { exigir: lic.exigir, pagoActivo: PAGO_ON, persistente: !!DATA_DIR, total: Object.keys(lic.codigos).length, codigos: lista, respaldos: respaldoInfo() });
       }
       if (a === "actividad") {
@@ -436,12 +472,13 @@ function rutaLic(req, res, u) {
       if (!PAGO_ON) return J(res, 503, { error: "pago-no-activo" });
       if (!limite(ipc + "pg", 10, 60000)) return J(res, 429, { error: "espera" });
       const plan = o.plan; if (!["m1", "m6", "m12"].includes(plan) || !(PRECIOS[plan] > 0)) return J(res, 400, { error: "plan" });
+      const fund = fundAplica(lic.codigos[norm(o.lic)]);
       if (o.consent !== true) return J(res, 400, { error: "consentimiento" }); // sin la casilla de acceso inmediato / desistimiento no se cobra
       const f = new URLSearchParams({
         mode: "payment", success_url: PUBLIC_URL + "/gracias.html?s={CHECKOUT_SESSION_ID}", cancel_url: PUBLIC_URL + "/",
         "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "eur",
-        "line_items[0][price_data][unit_amount]": String(PRECIOS[plan]),
-        "line_items[0][price_data][product_data][name]": "Sigilo · acceso " + PLANES[plan].n, "metadata[plan]": plan,
+        "line_items[0][price_data][unit_amount]": String(precioDe(plan, fund)),
+        "line_items[0][price_data][product_data][name]": "Sigilo · acceso " + PLANES[plan].n + (fund ? " (precio de fundador −" + FUND_DTO + " %)" : ""), "metadata[plan]": plan, "metadata[fundador]": fund ? "si" : "no",
         "metadata[consent_inicio_inmediato]": "si", "metadata[consent_fecha]": new Date().toISOString(), "metadata[consent_texto]": "v1",
         "custom_text[submit][message]": "Pides que tu acceso empiece ya. Si desistes dentro de 14 días pagarás la parte proporcional del tiempo disfrutado; pierdes el derecho cuando el servicio se haya prestado por completo. Pago único, sin renovación automática.",
       });
@@ -460,7 +497,7 @@ function rutaLic(req, res, u) {
       if (ev.type === "checkout.session.completed" || ev.type === "checkout.session.async_payment_succeeded") {
         if (s && s.id && s.payment_status === "paid" && !lic.sesiones[s.id]) {
           const plan = s.metadata && PLANES[s.metadata.plan] && s.metadata.plan !== "prueba" ? s.metadata.plan : null;
-          if (plan) { lic.sesiones[s.id] = crearCodigo(plan, "stripe"); licGuardar(); }
+          if (plan) { const cc = crearCodigo(plan, "stripe"); lic.sesiones[s.id] = cc; if (s.metadata && s.metadata.fundador === "si") lic.codigos[cc].fund = true; licGuardar(); }
           else console.log("pago sin plan reconocible:", s.id);
         }
       }
